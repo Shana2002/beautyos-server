@@ -1,6 +1,8 @@
 # BeautyOS implementation status
 
-The latest implementation checkpoint is **4917654** on main. Read the local documentation commit with `git rev-parse --short HEAD`. This repository is independent and has no configured remote. External deployment is off. No live resources were used.
+The latest implementation checkpoint is **18873e8** on main. Read the local documentation commit with `git rev-parse --short HEAD`. This repository is independent and has no configured remote. External deployment is off. No live resources were used.
+
+Start with the [10-step deployment guide](deployment-steps.md). The next hosted step is to prepare the new repository with all deployment switches off, run clean CI and configure a fresh staging server. Use `pnpm deploy:check staging bootstrap` there before the first start. Existing hosts use the release check.
 
 | Commit | Work |
 |---|---|
@@ -9,13 +11,16 @@ The latest implementation checkpoint is **4917654** on main. Read the local docu
 | a37d1e6 | API, sessions, provisioning and real database integration |
 | 10830b6 | Operator lifecycle, mail, migration preflight, delivery, recovery, imports and automation |
 | 4917654 | Mobile and application release outcomes, shared deployment request, TLS rehearsal and restored report exports |
+| 83f3e77 | Setup, API, parity and operating guides |
+| 18873e8 | Read-only deployment checks and physical database names in the administrator CLI |
 
 The reference was clean on integration/beautyos-features at 25ed3e5cb0fc1a6f7a6f8a17a4d2356f10e173d9. Local main was 3762b4b. Cached origin/main was 9b70e66. No remote branch or PR state was queried. The original folder, repository, application, credentials and hosted services were left untouched.
 
 ## Evidence from this workstation
 
 - Node 24.19.0, pnpm 10.34.9, PostgreSQL 18.3 and synthetic shops. The ignored local runtime contains independent copies of public tools and packages. A frozen offline install accepted the lock, then failed fetching a missing Fastify tarball. Exact-version cached package files supplied the missing local dependencies. A fresh, isolated manifest checkout passed pnpm install --offline --lockfile-only --frozen-lockfile. A full clean registry install remains open.
-- pnpm lint, pnpm typecheck, pnpm scan and pnpm test passed. The 53 tests include staff persistence and queue behavior, reports, Android update rules, signed workflow authorization and React rendering. Type checks cover the TypeScript projects. Server modules run as Node ESM and are exercised through the integration tests.
+- pnpm lint, pnpm typecheck, pnpm scan and pnpm test passed. The 56 tests include staff persistence and queue behavior, reports, Android update rules, signed workflow authorization, React rendering and server configuration checks. Type checks cover the TypeScript projects. Server modules run as Node ESM and are exercised through the integration tests.
+- The deployment follow-up passed the PostgreSQL release rehearsal with three distinct active database names and matching versions. Temporary wildcard TLS fixtures passed both bootstrap and release file checks. A mismatched key and a missing host configuration were rejected. Both Compose configurations validated. No server or GitHub credentials were used.
 - pnpm build passed with a direct Windows esbuild fallback after Vite could not spawn its helper. node tools/dev.mjs --check passed with two real physical databases, local SMTP, API and portal entry routes. An index checkout under .local/standalone, without a BeautyOS sibling and with independent copies of the dependencies, passed a second web build, TypeScript checks and all 53 tests. The Node build driver was limited to that checkout for file reads and writes. Native compiler subprocesses were enabled. The original repository was never renamed. The standard Vite build on Ubuntu is open.
 - pnpm test:db passed. Covered real owner and staff onboarding, a cancelled reservation, crash retry, TOTP, credential rotation, same-email isolation, restricted logins, private receipts, calendar access, revoked sessions, HTTP sale and SQL race tests. Replaying the LKR 3,900 bill returned LKR 100 change, 11 bottles and LKR 8,900 expected cash. Reviewing the LKR 2,500 expense left LKR 6,400.
 - pnpm test:release passed with temporary Git history, actual PostgreSQL and the deployment coordinator. It tested a repair-only push after a schema change, a locked environment, missing credentials, drift, a wrong binding, an invalid additive change, canary order, interrupted commits, retries, Orchid joining at the current version and the second release reaching all three. The run serialized the same deployment request as the GitHub sender and checked the stored mobile and rollback outcomes. It did not transmit an SSH command. Test migrations stay outside the shipping manifest. Restricted Windows runners cannot signal the WAL writer during DROP DATABASE. Only on Windows disposable tests, validation databases retire with their test cluster. Linux scratch cleanup remains to be exercised.

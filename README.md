@@ -4,6 +4,8 @@ Self-hosted BeautyOS for a salon operator, salon owners and staff. The web porta
 
 **Read [implementation status](docs/implementation-status.md) before release.** Hosted deployment, clean registry installation, browser parity and device acceptance are open. The external release switch defaults to off.
 
+**[Deploy BeautyOS step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
+
 ## Start locally
 
 Use Node 24, pnpm 10.34.9, Git and PostgreSQL 18 including btree_gist, pg_dump, pg_restore and psql. Use a non-root account. On this prepared Windows workspace, start directly with `pnpm.cmd dev` using the available local dependencies. A fresh installation needs registry access. Set PG_BIN to the binaries directory when they are outside PATH. The Windows fallback is C:/Program Files/PostgreSQL/18/bin. In this workspace the separate local copy under .local/pg18/bin also works.
@@ -32,6 +34,7 @@ pnpm dev
 | pnpm test:db | Disposable cluster, multi-shop HTTP checks and PostgreSQL business races |
 | pnpm test:release | Temporary Git history and multi-database coordinator rehearsal |
 | pnpm test:restore | Encrypted backups, fresh restores, normalized import and repeatability |
+| pnpm deploy:check staging bootstrap | Read-only VPS configuration, key and TLS checks. Select staging or production and bootstrap or release |
 | pnpm test:e2e | Build first and install Playwright Chromium. Uses temporary shops and writes screenshots to .local/visual |
 | pnpm shops:status · pnpm db:migrations:preview | Read the registry or run a preview. Preview records its report in the control DB |
 | pnpm backup | Encrypted local backup. Off-site transfer uses infra/backup.sh |

@@ -1,5 +1,7 @@
 # Ubuntu deployment and releases
 
+Follow the [step-by-step deployment guide](deployment-steps.md) for the first installation and the first automatic release. This reference covers the settings, server permissions and rollout rules.
+
 ## First installation
 
 Use separate Ubuntu 24.04 LTS VPS instances for staging and production. Start with x86-64, 2 vCPU, 4 GB RAM and a monitored SSD. This is a starting profile only. Load test projected concurrent checkouts, reports and backup I/O before launch. PostgreSQL and application storage on one host share a failure domain.
@@ -13,6 +15,8 @@ Use separate Ubuntu 24.04 LTS VPS instances for staging and production. Start wi
 ```sh
 cd /srv/beautyos
 pnpm install --prod --frozen-lockfile --ignore-scripts --filter beautyos-server
+pnpm deploy:check staging bootstrap
+docker compose --env-file .env -f infra/compose.yaml config --quiet
 docker build -f infra/Dockerfile --build-arg BOS_ENV=staging -t beautyos-server:local .
 bash infra/start.sh
 docker compose --env-file .env -f infra/compose.yaml ps

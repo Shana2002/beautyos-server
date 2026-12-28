@@ -25,6 +25,8 @@ pnpm.cmd dev
 
 ## Ubuntu 24.04 LTS
 
+[පියවර 10කින් BeautyOS සේවාදායකයේ පිහිටුවන මාර්ගෝපදේශය](deployment-steps.md) අනුව මුලින් staging සේවාදායකය සකසන්න. සැලෝන් දෙකට වෙනම දත්ත සමුදා තිබෙන බවත් උපස්ථයකින් දත්ත නැවත ලබාගත හැකි බවත් පරීක්ෂා කරන්න. පසුව GitHub හරහා තුන්වැනි සැලෝනයටත් යාවත්කාලීන ලැබෙන බව තහවුරු කරන්න.
+
 අලුත් repository එක පමණක් වෙනම directory එකකට ගන්න. Docker Engine, Compose v2 හෝ ඊට පසු අනුවාදයක්, Node 24, pnpm 10.34.9 සහ Git ස්ථාපනය කරන්න. පහත උදාහරණය staging සඳහායි.
 
 ```sh
@@ -39,9 +41,13 @@ chmod 700 .local/keys
 .env ගොනුවේ අලුත් domain එක සහ environment එක සකසන්න. අලුත් wildcard TLS සහතිකය සහ private key එක `.local/certs` තුළ තබන්න. SMTP පරිශීලකයා, ලිපිනය සහ සේවාදායකය සකසා රහස් අගය `.local/keys/smtp` තුළ තබන්න. Firewall එකෙන් PostgreSQL ප්‍රසිද්ධ කරන්න එපා.
 
 ```sh
+pnpm deploy:check staging bootstrap
+docker compose --env-file .env -f infra/compose.yaml config --quiet
 docker build -f infra/Dockerfile --build-arg BOS_ENV=staging -t beautyos-server:local .
 bash infra/start.sh
 ```
+
+`bootstrap` පියවර මුල් ස්ථාපනයට පමණයි. දැනටමත් ක්‍රියාත්මක සේවාදායකයක යාවත්කාලීනයකට පෙර `pnpm deploy:check staging release` භාවිතා කරන්න. Production සඳහා වෙනම සේවාදායකයේ `staging` වෙනුවට `production` යොදන්න.
 
 GitHub සඳහා staging සහ production වෙනම Environments දෙකක් සාදන්න. අලුත් repository එකේ BEAUTYOS_REPOSITORY සහ server එකේ BOS_REPOSITORY එකම අගයට සකසන්න. අලුත් GitHub repository එකේ අංකය server එකේ BOS_REPOSITORY_ID ලෙසත් සකසන්න. BEAUTYOS_RELEASE_BRANCH අගය main විය යුතුයි. මුලින් BEAUTYOS_AUTO_DEPLOY අගය off ලෙස තබන්න. [Deployment උපදෙස්](deployment.md) අනුව staging push එක තහවුරු කළ පසු පමණක් enabled කරන්න. Production දත්ත ඇතුළත් කිරීමට පෙර උපස්ථයක් නැවත යථා තත්ත්වයට පත් කර පරීක්ෂා කරන්න.
 
