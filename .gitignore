@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.local/
+.pnpm-store/
+.env*
+!.env.example
+.expo/
+android/
+ios/
+*.key
+*.jks
+*.keystore
+*.pem
+*.log
+*.dump
