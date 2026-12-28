@@ -1,0 +1,41 @@
+{
+  "name": "beautyos-server",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "admin": "pnpm --filter @beautyos/admin dev",
+    "staff": "pnpm --filter @beautyos/staff start",
+    "lint": "prettier --check apps/api apps/worker packages/db tools tests/integration.mjs packages/shared/src/client.ts",
+    "typecheck": "tsc -p packages/shared && tsc -p apps/admin && tsc -p apps/staff && tsc -p packages/db",
+    "test": "node --test --test-isolation=none tests/*.test.mjs",
+    "test:db": "node tests/integration.mjs db",
+    "test:e2e": "node tests/integration.mjs browser",
+    "test:release": "node tests/integration.mjs release",
+    "build": "pnpm --filter @beautyos/admin build",
+    "build:mobile": "pnpm --filter @beautyos/staff exec expo export --platform all",
+    "scan": "node tools/scan.mjs",
+    "shops:status": "node tools/manage.mjs status",
+    "db:migrations:preview": "node tools/manage.mjs preview",
+    "backup": "node tools/backup.mjs backup",
+    "test:restore": "node tests/integration.mjs restore",
+    "build:android": "pnpm --filter @beautyos/staff export:android"
+  },
+  "dependencies": {
+    "pg": "8.16.3",
+    "fastify": "5.6.2",
+    "jose": "6.2.15",
+    "qrcode": "1.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "@types/pg": "8.15.6"
+  }
+}

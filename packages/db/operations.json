@@ -1,0 +1,122 @@
+{
+  "book_visit": [
+    "request_key",
+    "visit"
+  ],
+  "cash_overview": [
+    "day"
+  ],
+  "catalog_snapshot": [],
+  "checkout_action": [
+    "request_key",
+    "action",
+    "payload"
+  ],
+  "checkout_settings": [],
+  "close_drawer": [
+    "request_key",
+    "payload"
+  ],
+  "confirm_deposit": [
+    "request_key",
+    "payload"
+  ],
+  "count_drawer": [
+    "request_key",
+    "payload"
+  ],
+  "customer_visits": [
+    "customer_id"
+  ],
+  "day_schedule": [
+    "day"
+  ],
+  "dispatch_deposit": [
+    "request_key",
+    "payload"
+  ],
+  "drawer_status": [],
+  "find_customers": [
+    "search",
+    "mode"
+  ],
+  "import_catalog": [
+    "request_key",
+    "items"
+  ],
+  "invite_target": [
+    "employee"
+  ],
+  "issue_invoice": [
+    "request_key",
+    "payload"
+  ],
+  "list_employees": [],
+  "my_access": [],
+  "open_drawer": [
+    "request_key",
+    "opening"
+  ],
+  "owner_report": [
+    "day",
+    "monthly"
+  ],
+  "owner_summary": [],
+  "posting_result": [
+    "request_key",
+    "operation",
+    "payload"
+  ],
+  "price_queue": [],
+  "record_expense": [
+    "request_key",
+    "payload"
+  ],
+  "record_stock": [
+    "request_key",
+    "movement"
+  ],
+  "refund_sale": [
+    "request_key",
+    "payload"
+  ],
+  "replace_payment": [
+    "request_key",
+    "payload"
+  ],
+  "save_catalog_item": [
+    "request_key",
+    "item"
+  ],
+  "save_customer": [
+    "request_key",
+    "profile"
+  ],
+  "save_employee": [
+    "request_key",
+    "profile"
+  ],
+  "set_availability": [
+    "request_key",
+    "entry"
+  ],
+  "set_bank_opening": [
+    "request_key",
+    "payload"
+  ],
+  "stock_history": [
+    "item_id"
+  ],
+  "transaction_history": [
+    "kind",
+    "search"
+  ],
+  "verify_transfer": [
+    "request_key",
+    "payload"
+  ],
+  "visit_action": [
+    "request_key",
+    "change"
+  ]
+}

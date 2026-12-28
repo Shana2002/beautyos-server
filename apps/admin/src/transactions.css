@@ -1,0 +1,80 @@
+.transactions {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.transactions small {
+  color: var(--muted);
+}
+.transactions details {
+  border-bottom: 1px solid var(--border);
+}
+.transactions summary {
+  cursor: pointer;
+  padding: 18px 0;
+}
+.transactions summary b {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.transactions .catalog-bar {
+  flex-wrap: wrap;
+}
+.transactions .catalog-bar h2 {
+  margin: 0;
+}
+.transaction-search {
+  flex: 1;
+  flex-direction: row;
+  gap: 8px;
+  justify-content: end;
+  min-width: 220px;
+}
+.transaction-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 0;
+}
+.transaction-body .movement {
+  margin: 0;
+}
+.transaction-body h2 {
+  margin: 0;
+}
+.transactions p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.transactions .payment-note {
+  color: #864700;
+  background: #fff1d9;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 0;
+}
+.settlement,
+.settlement fieldset {
+  align-items: stretch;
+}
+.settlement .stat strong {
+  min-width: 0;
+  text-align: right;
+}
+.transactions .credit {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.record-tools select {
+  width: auto;
+}
+@media (max-width: 1100px) {
+  .editor.transactions {
+    grid-template-columns: 1fr;
+  }
+}
