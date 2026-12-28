@@ -356,7 +356,9 @@ function MobileOutcome({ release, platform }: { release: Release; platform: 'and
 
 export function Releases({ data, showShop }: View) {
   const [commit, choose] = useState('')
-  const reports = [...data.releases].reverse()
+  const [query,filter]=useState('')
+  const history=[...data.releases].reverse()
+  const reports = query?history.filter(r=>[r.commit,r.phase,r.attemptAt].join(' ').includes(query)):history.slice(0,5)
   const report =
     commit === 'current'
       ? undefined
@@ -370,7 +372,7 @@ export function Releases({ data, showShop }: View) {
         schema: s.schema,
       }))
   return (
-    <div className="op-box op-release">
+    <div className="op-box op-release"><input type="search" aria-label="Search release history" placeholder="Search release history" value={query} onChange={e=>filter(e.target.value)}/>
       <div className="op-line">
         {report ? (
           <div className="op-row">
@@ -455,7 +457,7 @@ export function Releases({ data, showShop }: View) {
       {targets.length ? (
         <div className="op-table">
           {targets.map((row) => {
-            const shop = data.shops.find((s) => s.installationId === row.ref)
+            const shop = data.shops.find((s) => s.installationId === row.ref||s.shopId===row.ref)
             return (
               <div key={row.ref}>
                 <div>

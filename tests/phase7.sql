@@ -72,6 +72,7 @@ begin
     values(who,'bank','2024-02-03 10:00+05:30',-390000,credit);
 end $$;
 
+insert into identity.sessions(id,user_id,verified) values('20000000-0000-4000-8000-000000000099','00000000-0000-4000-8000-000000000001',false);
 set role anon;
 do $$ begin
   begin perform public.owner_report('2024-01-31',true); assert false; exception when insufficient_privilege then null; end;
@@ -99,7 +100,7 @@ begin
     (select sum((l->>'quantity')::int*(l->>'price')::int) from jsonb_array_elements(feb->'lines') l);
   assert jsonb_array_length(feb->'trend')=29;
   assert exists(select from files.objects where bucket_id='receipts');
-  perform set_config('beautyos.claims',replace(admin,'aal2','aal1'),true);
+  perform set_config('beautyos.claims',jsonb_set(admin::jsonb,'{session_id}',to_jsonb('20000000-0000-4000-8000-000000000099'::text))::text,true);
   begin perform public.owner_report('2024-01-31',false); assert false; exception when insufficient_privilege then null; end;
   perform set_config('beautyos.claims','{"sub":"00000000-0000-4000-8000-000000000002","session_id":"20000000-0000-4000-8000-000000000004","aal":"aal1"}',true);
   begin perform public.owner_report('2024-01-31',true); assert false; exception when insufficient_privilege then null; end;
@@ -108,8 +109,10 @@ set role bos_owner;
 
 -- Simulate a lost administrator device with a previously valid MFA token.
 
+begin;
 delete from identity.sessions where id='20000000-0000-4000-8000-000000000001';
 
+set local role bos_runtime;
 set local beautyos.claims='{"sub":"00000000-0000-4000-8000-000000000001","session_id":"20000000-0000-4000-8000-000000000001","aal":"aal2"}';
 do $$ begin
   assert not exists(select from files.objects);
