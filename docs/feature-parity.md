@@ -1,0 +1,36 @@
+# BeautyOS feature and visual coverage
+
+The read-only reference was the local integration branch at 25ed3e5. The local main at 3762b4b included staff password reset. The integration branch also included quick customer creation during Android billing, workspace renaming and Windows formatting changes. The cached origin/main at 9b70e66 included the stock history time index. The staff reset, workspace naming and multi-account migration branches were visible locally. Remote PR status was unavailable. No old merge or checkout was performed.
+
+## Audit files
+
+- [Reference index](reference-index.json) contains paths, line counts and normalized SHA-256 for 179 text files. The final comparison recomputed all 179 hashes from the read-only reference.
+- [Machine checklist](feature-checklist.json) groups 2,498 source anchors under 105 entries, including all 27 TSX components and 14 SQL migrations. Each group records the source, replacement, access, API, relevant test files and result. Anchors are source line and text pairs. They include generated menu loops, prompts, inputs, disabled and offline states, validation, functions, constraints, policies and tasks. The list is a source audit. A matched line does not establish that every runtime branch has passed. Former development destinations were removed from the excerpts.
+- [Screen index](screen-map.json) records all 104 reference pages by size, title and form factor. The first launcher is excluded. Tablet, phone and admin sample pages 2, 44 and 79 were visually inspected. Full screenshot matching is pending.
+- [Asset manifest](visual-assets.json) records all 23 source UI stylesheets, fonts, logos, icons and splash assets. They matched the reference byte for byte on this workstation. CSS keeps the 980, 820 and 740 px page-specific breakpoints. Staff uses the original 760 dp switch. Inter, Manrope, the plum and gold palette, Lucide controls and source navigation are retained.
+- [Routine map](rpc-map.md) and [OpenAPI](openapi.json) describe all 36 business operations and supporting HTTP entry points. Provider-specific invitation transport was replaced by the isolated mail outbox. Per-installation binding is enforced before requests. The two source time indexes are in the new business baseline.
+
+## Workflows and evidence
+
+| Surface | Replacement and access | Covered behavior | Verification still needed |
+|---|---|---|---|
+| Operator | Operator, ShopDirectory, OperatorWorkflows and DatabaseMigrations under apps/admin/src. One-time operator exchange on admin | Local demo, directory, filter, active QR, brand editor, request review, setup status, failure, retry, cancel, suspend, reactivate, revoke, migration progress and release history | Browser interactions, installed branding, manually connected existing databases, complete component timeline |
+| Portal access | main, passwordLink, apps/api/auth.mjs and workers. Shop-bound web account and admin TOTP | Welcome, reset, expiry, challenge, invitation, scheduling-only profiles, password reset email, deactivation, re-login | Browser delivery, idle and password manager behavior |
+| Overview and Reports | Workspace and Reports. Admin only | Daily and monthly topics, linked drilldowns, employee and product attribution, cutoff and totals, CSV escaping, printable styles | Browser download and actual printed/PDF comparison |
+| Appointments | Appointments, Calendar and visits. Active salon member | Shift overrides, leave, block, timing, consecutive services, conflicts, status transitions and one linked invoice | Two real screens, reconnect and minute fallback |
+| Customers | Customers on both platforms. Active salon member | Search and shared numbers, birthday and consent handling, NIC suggestion, booking and bill entry | Touch keyboard, quick-add and real network privacy inspection |
+| Catalog and Employees | Catalog, Directory and Workspace. Admin writes, staff use checkout lists | Import, validation, categories, activation, movement history, role, shifts, invitation and access checks | File picker, edit conflicts and disabled action review |
+| Bills & payments | Transactions, Settlement, Till and Payment. Staff attribution and admin review | Price reason, products, cash, pending transfers, replacement, credits, actual returns and payouts | Receipt display and interrupted device posting |
+| Expenses | Transactions, AddExpense and Expenses. Account upload, authorized read and admin review | Content and size checks, original private bytes, cash and bank entries, review and reversal | Camera, retake, file chooser and browser preview |
+| Cash & bank | CashPage and ClosingCount. Admin-only unlock, match and close | Float, count mode, recount, variance, carry-forward, deposits and shared statement identifiers | Multiple physical staff devices |
+| Staff navigation | Activation, App, Layout, Controls and AppUpdates | Today opens first. New bill, Today, Customers, Expenses and Cash share the source cart model. Account menu includes bills, sync, switch, sign out and safe update checks | Portrait and landscape, split layouts, native back, QR permission and installation |
+| Offline | Work, binding, device, offline and sync. Environment, shop, installation, account and employee scope | Durable draft, queue, dependency order, attachments, uncertain response, rejected items, estimates and switch guard | Native encrypted restart, active loss of connectivity, physical storage migration and lost device response |
+| Operations | apps/worker, tools, infra and protected GitHub workflows | Real database provisioning, delivery capture, registry discovery, canary, drift rejection, recovery drill and import | Docker, hosted pushes, host outage, mobile publication and off-site recovery |
+
+The operator form now asks for an approved handle for external placement. No database password is entered in a browser. The local demo targets real synthetic local databases. An activation code grants no data access. Calendar refresh uses authorized long polling with a revision and periodic refetch. The staff app has a distinct ID, data scope, EAS channels and signing path. Neither an old session nor an unsynced sale can be transferred by a code scan.
+
+## Visual review procedure
+
+Run pnpm build and pnpm test:e2e after installing Chromium. tests/browser.mjs captures isolated operator, sign-in, desktop, compact and portal views in .local/visual. Set VISUAL_BASELINE to a reviewed directory using the same browser, fonts, viewport, clock and synthetic content for exact comparisons. The harness masks passwords, MFA and activation controls. Replace ephemeral fixture identifiers before retaining or sharing evidence. The current exact comparison requires stable inputs and a reviewed baseline. It does not yet provide stable snapshots for all changing values. Never capture a real invitation, password, user record or MFA seed.
+
+Use the reference device sizes in screen-map.json for the separate phone and tablet acceptance run. Compare loaded and empty states, overflow, text scaling, error and retry behavior, drafts during rotation, taken slots, offline estimates and reconciliation. The current local React tests confirm initial screen markup. Browser, tablet and phone screenshot sign-off remains open.

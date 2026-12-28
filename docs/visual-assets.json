@@ -1,0 +1,94 @@
+[
+  {
+    "path": "apps/admin/public/apple-touch-icon.png",
+    "sha256": "ebf4ec4f00cd4142debc2992b954df0262cfe530c6afef8234f882ec183d551e"
+  },
+  {
+    "path": "apps/admin/public/beautyos-dark.svg",
+    "sha256": "d1b8fbefdb236baa5484c9da0e621a19340b3063810aea1aee59a6504a39fab0"
+  },
+  {
+    "path": "apps/admin/public/beautyos-primary.svg",
+    "sha256": "cc35e216c648f18d3d85e742ba4e297ad553ab920c9a100544112774195e28cc"
+  },
+  {
+    "path": "apps/admin/public/favicon-16.png",
+    "sha256": "340754433e5ec36ed931e12e0fa4a91eef8b2f2d04150a0ed307ee609af5bf70"
+  },
+  {
+    "path": "apps/admin/public/favicon-32.png",
+    "sha256": "596257a9a1fe0bee17f426f9e5c8f364ca09febb042e1c5ead1ffd60213b9c5b"
+  },
+  {
+    "path": "apps/admin/src/cash.css",
+    "sha256": "d259fed36268b53761bf4fb4837bf7cd904aea5b0b40fdc6519ffc50b4c55a1e"
+  },
+  {
+    "path": "apps/admin/src/catalog.css",
+    "sha256": "694deac49ba2a95b01a785278ad1330a1df8c9a0be81fb2421f80f441627ffb3"
+  },
+  {
+    "path": "apps/admin/src/directory.css",
+    "sha256": "1d46906d3a7c33841a229185418bb4e063c4491f72835d30bf22b70a8728412e"
+  },
+  {
+    "path": "apps/admin/src/migrations.css",
+    "sha256": "ae1d6d5b2abcf390aeffc68401236aa239103078d3c4a60c51b198b3457fe0ae"
+  },
+  {
+    "path": "apps/admin/src/operator.css",
+    "sha256": "aa5f1ae0da3599f594a0c3eda554a3b8942fa1afa5e441ba5672afbee6e48844"
+  },
+  {
+    "path": "apps/admin/src/reports.css",
+    "sha256": "6dcceb5cc15efbf1fcb79f50acdb4a1dd7c37419864b20e7562aa7bac58aeda3"
+  },
+  {
+    "path": "apps/admin/src/style.css",
+    "sha256": "a47dcb698f1785bc6c2c6c41da598d608b2eeb63c79c334795752a6dfa8655ce"
+  },
+  {
+    "path": "apps/admin/src/transactions.css",
+    "sha256": "b99b4e6bf6ca563bfa7689779bb3570ed97d8198e553fdf77214533dbccced51"
+  },
+  {
+    "path": "apps/admin/src/visits.css",
+    "sha256": "add494e734deee63238b42e57a2508e4854d64f25a3312d819b4ab555ff045f7"
+  },
+  {
+    "path": "apps/staff/assets/adaptive-icon-background.png",
+    "sha256": "c647c582e9c1c54e3d56340129f583768448746247b9e7633ec173c8647fa3ff"
+  },
+  {
+    "path": "apps/staff/assets/adaptive-icon.png",
+    "sha256": "a7d4daac770cd14af1d6e1d7bed2e6edfac449bc8b6ba749d703a89ab431bff0"
+  },
+  {
+    "path": "apps/staff/assets/icon.png",
+    "sha256": "bb7097b7a6ae404d8bd4d81fd3ff364e7c9d223877ccd1cc302a12fad9b97220"
+  },
+  {
+    "path": "apps/staff/assets/monochrome-icon.png",
+    "sha256": "68349685302e4180c60ebaab122e60afed7b015710644eb0c90052110469621c"
+  },
+  {
+    "path": "apps/staff/assets/splash-icon.png",
+    "sha256": "08d4215f36148ca5de5e2b128d166039ac83360b18566f74eb3554f2f1ecf1f0"
+  },
+  {
+    "path": "packages/shared/assets/fonts/Inter-Regular.otf",
+    "sha256": "d4f2b9e148059a15f014cb0f0b8fea8cd11bfa447dd483bedf1b0adc0e2ba799"
+  },
+  {
+    "path": "packages/shared/assets/fonts/Inter-SemiBold.otf",
+    "sha256": "0a4d30778fa2dc239368d90fd854b88b27e7ede737450da72686a90eca66f02c"
+  },
+  {
+    "path": "packages/shared/assets/fonts/Manrope-Bold.ttf",
+    "sha256": "283f3a80868eb5822c60deaad94f288116495477fe2d11535e65c33d3bc50cc1"
+  },
+  {
+    "path": "packages/shared/assets/fonts/Manrope-Medium.ttf",
+    "sha256": "dc7f951360a595153153d1a7833efbbedc86bc63e81cbaa35f8c100173edaa29"
+  }
+]

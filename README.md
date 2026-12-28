@@ -1,0 +1,49 @@
+# BeautyOS
+
+Self-hosted BeautyOS for a salon operator, salon owners and staff. The web portal is a single React build. The Expo client serves Android and iOS. Fastify handles access to an isolated PostgreSQL database for each installation. Local development needs no paid service or account.
+
+**Read [implementation status](docs/implementation-status.md) before release.** Hosted deployment, clean registry installation, browser parity and device acceptance are open. The external release switch defaults to off.
+
+## Start locally
+
+Use Node 24, pnpm 10.34.9, Git and PostgreSQL 18 including btree_gist, pg_dump, pg_restore and psql. Use a non-root account. On this prepared Windows workspace, start directly with `pnpm.cmd dev` using the available local dependencies. A fresh installation needs registry access. Set PG_BIN to the binaries directory when they are outside PATH. The Windows fallback is C:/Program Files/PostgreSQL/18/bin. In this workspace the separate local copy under .local/pg18/bin also works.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+1. Open [Operator sign in](http://admin.localhost:5173). Choose Open local demo or use the single-use token printed by the local process. The local demo is restricted to the loopback development service. It controls real local fixtures.
+2. Open the .eml files in `.local/dev/inbox` in a text editor. Use the full welcome URL including its fragment. Each invitation lasts one hour and can be opened once. Set a unique password of at least 12 characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
+3. In Shops choose Add shop. Enter Orchid Salon and an owner email. Check the slug and select Create new on this server. Review, Confirm and queue, then refresh Setup queue. View shop shows the code and QR. Each new database starts with an owner reservation and reference settings only. Check physical names with `pnpm shops:status` and compare the installation suffixes.
+4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
+5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For a physical iPhone use an isolated HTTPS staging build with a new identifier and a synthetic shop. Keep the public demo off all LAN interfaces.
+6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| pnpm dev | Build and serve the web app with the API, worker, local mail catcher, PostgreSQL and fixtures |
+| pnpm admin | Web-only hot reload on 5173, proxying an independently started API on 4810 |
+| pnpm staff | Expo development server |
+| pnpm build · pnpm build:mobile | Admin production build and Android/iOS Expo export |
+| pnpm lint · pnpm typecheck · pnpm test · pnpm scan | Formatting, type checks, unit tests and local source checks |
+| pnpm test:db | Disposable cluster, multi-shop HTTP checks and PostgreSQL business races |
+| pnpm test:release | Temporary Git history and multi-database coordinator rehearsal |
+| pnpm test:restore | Encrypted backups, fresh restores, normalized import and repeatability |
+| pnpm test:e2e | Build first and install Playwright Chromium. Uses temporary shops and writes screenshots to .local/visual |
+| pnpm shops:status · pnpm db:migrations:preview | Read the registry or run a preview. Preview records its report in the control DB |
+| pnpm backup | Encrypted local backup. Off-site transfer uses infra/backup.sh |
+| pnpm api:spec · pnpm db:types | Rebuild the API reference and verify public SQL signatures |
+
+All integration tests launch their own loopback cluster with random credentials. They do not accept a production connection string. Tests use isolated .local/test-* directories. Keep this directory private and remove completed test clusters when no process uses them.
+
+## Guides
+
+- [සිංහලෙන් ආරම්භ කිරීම](docs/setup-si.md)
+- [System boundaries, API and security](docs/architecture.md) · [OpenAPI](docs/openapi.json) · [RPC map](docs/rpc-map.md)
+- [Parity and evidence](docs/feature-parity.md) · [Screen index](docs/screen-map.json) · [Feature checklist](docs/feature-checklist.json)
+- [Ubuntu, GitHub and releases](docs/deployment.md)
+- [Shop operations, recovery and cutover](docs/operations.md)
+- [Offline import format](legacy/README.md)

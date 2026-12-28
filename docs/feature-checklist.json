@@ -1,11 +1,16 @@
 [
  {
   "source": ".github/workflows/ci.yaml",
-  "destination": ".github/workflows/ci.yaml",
+  "destination": ".github/workflows/release.yaml",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     68,
@@ -19,11 +24,16 @@
  },
  {
   "source": "api/mobile/resolve.js",
-  "destination": "apps/api/",
+  "destination": "apps/api/server.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -33,11 +43,16 @@
  },
  {
   "source": "api/operator.js",
-  "destination": "apps/api/",
+  "destination": "apps/api/operator.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -47,11 +62,16 @@
  },
  {
   "source": "api/shop-config.js",
-  "destination": "apps/api/",
+  "destination": "apps/api/server.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -61,11 +81,17 @@
  },
  {
   "source": "apps/admin/api/mobile/resolve.js",
-  "destination": "apps/admin/api/mobile/resolve.js",
+  "destination": "apps/api/server.mjs",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -75,11 +101,17 @@
  },
  {
   "source": "apps/admin/api/operator.js",
-  "destination": "apps/admin/api/operator.js",
+  "destination": "apps/api/operator.mjs",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -89,11 +121,17 @@
  },
  {
   "source": "apps/admin/api/shop-config.js",
-  "destination": "apps/admin/api/shop-config.js",
+  "destination": "apps/api/server.mjs",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -105,9 +143,17 @@
   "source": "apps/admin/index.html",
   "destination": "apps/admin/index.html",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     9,
@@ -127,9 +173,17 @@
   "source": "apps/admin/src/AddExpense.tsx",
   "destination": "apps/admin/src/AddExpense.tsx",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     14,
@@ -250,10 +304,14 @@
   "destination": "apps/admin/src/Appointments.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "set_availability"
+   "/api/v1/operations/set_availability"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     27,
@@ -534,10 +592,14 @@
   "destination": "apps/admin/src/CashPage.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "cash_overview"
+   "/api/v1/operations/cash_overview"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     31,
@@ -746,13 +808,17 @@
   "destination": "apps/admin/src/Catalog.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "import_catalog",
-   "save_catalog_item",
-   "stock_history",
-   "record_stock"
+   "/api/v1/operations/import_catalog",
+   "/api/v1/operations/save_catalog_item",
+   "/api/v1/operations/stock_history",
+   "/api/v1/operations/record_stock"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     24,
@@ -1052,9 +1118,17 @@
   "source": "apps/admin/src/Customers.tsx",
   "destination": "apps/admin/src/Customers.tsx",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     23,
@@ -1218,9 +1292,15 @@
   "source": "apps/admin/src/DatabaseMigrations.tsx",
   "destination": "apps/admin/src/DatabaseMigrations.tsx",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     6,
@@ -1396,9 +1476,17 @@
   "source": "apps/admin/src/Directory.tsx",
   "destination": "apps/admin/src/Directory.tsx",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     6,
@@ -1478,9 +1566,15 @@
   "source": "apps/admin/src/Operator.tsx",
   "destination": "apps/admin/src/Operator.tsx",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     34,
@@ -1760,9 +1854,15 @@
   "source": "apps/admin/src/OperatorWorkflows.tsx",
   "destination": "apps/admin/src/OperatorWorkflows.tsx",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     33,
@@ -1814,7 +1914,7 @@
    ],
    [
     228,
-    "placeholder=\"https://your-project-ref.supabase.co\""
+    "[retired provider or development identity]"
    ],
    [
     239,
@@ -1975,10 +2075,14 @@
   "destination": "apps/admin/src/Reports.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "owner_report"
+   "/api/v1/operations/owner_report"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     23,
@@ -2310,9 +2414,17 @@
   "source": "apps/admin/src/Settlement.tsx",
   "destination": "apps/admin/src/Settlement.tsx",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     24,
@@ -2488,9 +2600,15 @@
   "source": "apps/admin/src/ShopDirectory.tsx",
   "destination": "apps/admin/src/ShopDirectory.tsx",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     27,
@@ -2747,12 +2865,16 @@
   "destination": "apps/admin/src/Transactions.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "checkout_settings",
-   "transaction_history",
-   "checkout_action"
+   "/api/v1/operations/checkout_settings",
+   "/api/v1/operations/transaction_history",
+   "/api/v1/operations/checkout_action"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     23,
@@ -3005,12 +3127,16 @@
   "destination": "apps/admin/src/Workspace.tsx",
   "access": "admin MFA or access route",
   "api": [
-   "owner_summary",
-   "list_employees",
-   "save_employee"
+   "/api/v1/operations/owner_summary",
+   "/api/v1/operations/list_employees",
+   "/api/v1/operations/save_employee"
   ],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     54,
@@ -3222,9 +3348,17 @@
   "source": "apps/admin/src/cash.css",
   "destination": "apps/admin/src/cash.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     36,
@@ -3236,9 +3370,17 @@
   "source": "apps/admin/src/catalog.css",
   "destination": "apps/admin/src/catalog.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     27,
@@ -3266,9 +3408,17 @@
   "source": "apps/admin/src/directory.css",
   "destination": "apps/admin/src/directory.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     8,
@@ -3312,9 +3462,17 @@
   "source": "apps/admin/src/main.tsx",
   "destination": "apps/admin/src/main.tsx",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "React render suite passed for principal pages, browser and individual actions pending",
   "actions": [
    [
     22,
@@ -3490,9 +3648,17 @@
   "source": "apps/admin/src/migrations.css",
   "destination": "apps/admin/src/migrations.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     120,
@@ -3512,9 +3678,15 @@
   "source": "apps/admin/src/operator.css",
   "destination": "apps/admin/src/operator.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     36,
@@ -3670,9 +3842,15 @@
   "source": "apps/admin/src/operatorApi.ts",
   "destination": "apps/admin/src/operatorApi.ts",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     3,
@@ -3740,9 +3918,17 @@
   "source": "apps/admin/src/passwordLink.ts",
   "destination": "apps/admin/src/passwordLink.ts",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     7,
@@ -3758,9 +3944,17 @@
   "source": "apps/admin/src/reports.css",
   "destination": "apps/admin/src/reports.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     21,
@@ -3812,9 +4006,17 @@
   "source": "apps/admin/src/shop.ts",
   "destination": "apps/admin/src/shop.ts",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     3,
@@ -3830,9 +4032,17 @@
   "source": "apps/admin/src/style.css",
   "destination": "apps/admin/src/style.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     49,
@@ -3924,9 +4134,17 @@
   "source": "apps/admin/src/visits.css",
   "destination": "apps/admin/src/visits.css",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     62,
@@ -3946,9 +4164,17 @@
   "source": "apps/admin/vite.config.ts",
   "destination": "apps/admin/vite.config.ts",
   "access": "admin MFA or access route",
-  "api": [],
-  "tests": "tests/integration.mjs + browser",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/shop-config",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/render.test.mjs",
+   "tests/browser.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     5,
@@ -3960,9 +4186,17 @@
   "source": "apps/staff/Activation.tsx",
   "destination": "apps/staff/Activation.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     2,
@@ -4066,9 +4300,17 @@
   "source": "apps/staff/App.tsx",
   "destination": "apps/staff/App.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     6,
@@ -4304,9 +4546,17 @@
   "source": "apps/staff/AppUpdates.tsx",
   "destination": "apps/staff/AppUpdates.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     20,
@@ -4374,9 +4624,17 @@
   "source": "apps/staff/Calendar.tsx",
   "destination": "apps/staff/Calendar.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     6,
@@ -4684,9 +4942,17 @@
   "source": "apps/staff/ClosingCount.tsx",
   "destination": "apps/staff/ClosingCount.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     20,
@@ -4810,9 +5076,17 @@
   "source": "apps/staff/Controls.tsx",
   "destination": "apps/staff/Controls.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     4,
@@ -4856,9 +5130,17 @@
   "source": "apps/staff/Customers.tsx",
   "destination": "apps/staff/Customers.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     22,
@@ -5066,9 +5348,17 @@
   "source": "apps/staff/Expenses.tsx",
   "destination": "apps/staff/Expenses.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     18,
@@ -5224,9 +5514,17 @@
   "source": "apps/staff/Layout.tsx",
   "destination": "apps/staff/Layout.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     8,
@@ -5350,9 +5648,17 @@
   "source": "apps/staff/Payment.tsx",
   "destination": "apps/staff/Payment.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     27,
@@ -5625,10 +5931,14 @@
   "destination": "apps/staff/Till.tsx",
   "access": "staff or activation",
   "api": [
-   "open_drawer"
+   "/api/v1/operations/open_drawer"
   ],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     4,
@@ -5916,9 +6226,17 @@
   "source": "apps/staff/Work.tsx",
   "destination": "apps/staff/Work.tsx",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Expo export passed, device acceptance pending",
   "actions": [
    [
     2,
@@ -6054,9 +6372,17 @@
   "source": "apps/staff/app.config.js",
   "destination": "apps/staff/app.config.js",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -6084,9 +6410,17 @@
   "source": "apps/staff/binding.ts",
   "destination": "apps/staff/binding.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     8,
@@ -6122,9 +6456,17 @@
   "source": "apps/staff/device.ts",
   "destination": "apps/staff/device.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     2,
@@ -6156,9 +6498,17 @@
   "source": "apps/staff/expenseReceipt.ts",
   "destination": "apps/staff/expenseReceipt.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     12,
@@ -6202,9 +6552,17 @@
   "source": "apps/staff/offline.ts",
   "destination": "apps/staff/offline.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     26,
@@ -6456,9 +6814,17 @@
   "source": "apps/staff/package.json",
   "destination": "apps/staff/package.json",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     9,
@@ -6471,12 +6837,16 @@
   "destination": "apps/staff/sync.ts",
   "access": "staff or activation",
   "api": [
-   "book_visit",
-   "checkout_settings",
-   "transaction_history"
+   "/api/v1/operations/book_visit",
+   "/api/v1/operations/checkout_settings",
+   "/api/v1/operations/transaction_history"
   ],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     40,
@@ -6580,9 +6950,17 @@
   "source": "apps/staff/theme.ts",
   "destination": "apps/staff/theme.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -6598,17 +6976,25 @@
   "source": "apps/staff/update.ts",
   "destination": "apps/staff/update.ts",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/mobile/resolve",
+   "/api/v1/auth/*",
+   "/api/v1/operations/*"
+  ],
+  "tests": [
+   "tests/offline.test.mjs",
+   "tests/android-update.test.mjs",
+   "tests/integration.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     2,
-    "export const updateRepository = 'Shana2002/flash-salon-app'"
+    "[retired provider or development identity]"
    ],
    [
     3,
-    "export const staffPackage = 'lk.flashsalon.staff'"
+    "[retired provider or development identity]"
    ],
    [
     5,
@@ -6669,10 +7055,13 @@
   "destination": "packages/shared/src/cash.ts",
   "access": "checked routine / server",
   "api": [
-   "drawer_status"
+   "/api/v1/operations/drawer_status"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     35,
@@ -6757,10 +7146,13 @@
   "destination": "packages/shared/src/catalog.ts",
   "access": "checked routine / server",
   "api": [
-   "catalog_snapshot"
+   "/api/v1/operations/catalog_snapshot"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     4,
@@ -6865,10 +7257,13 @@
   "destination": "packages/shared/src/checkout.ts",
   "access": "checked routine / server",
   "api": [
-   "posting_result"
+   "/api/v1/operations/posting_result"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     6,
@@ -6972,9 +7367,14 @@
   "source": "packages/shared/src/database.ts",
   "destination": "packages/shared/src/database.ts",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     2,
@@ -6990,9 +7390,14 @@
   "source": "packages/shared/src/display.ts",
   "destination": "packages/shared/src/display.ts",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     4,
@@ -7037,10 +7442,13 @@
   "destination": "packages/shared/src/index.ts",
   "access": "checked routine / server",
   "api": [
-   "my_access"
+   "/api/v1/operations/my_access"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     6,
@@ -7188,9 +7596,14 @@
   "source": "packages/shared/src/reports.ts",
   "destination": "packages/shared/src/reports.ts",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     9,
@@ -7350,9 +7763,14 @@
   "source": "packages/shared/src/shop.ts",
   "destination": "packages/shared/src/shop.ts",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     3,
@@ -7441,15 +7859,18 @@
   "destination": "packages/shared/src/visits.ts",
   "access": "checked routine / server",
   "api": [
-   "find_customers",
-   "save_customer",
-   "customer_visits",
-   "day_schedule",
-   "book_visit",
-   "visit_action"
+   "/api/v1/operations/find_customers",
+   "/api/v1/operations/save_customer",
+   "/api/v1/operations/customer_visits",
+   "/api/v1/operations/day_schedule",
+   "/api/v1/operations/book_visit",
+   "/api/v1/operations/visit_action"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     6,
@@ -7683,11 +8104,16 @@
  },
  {
   "source": "platform/branding.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/api/operator.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     13,
@@ -7741,11 +8167,16 @@
  },
  {
   "source": "platform/credentials.mjs",
-  "destination": "apps/worker/",
+  "destination": "packages/db/runtime.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     9,
@@ -7791,11 +8222,16 @@
  },
  {
   "source": "platform/delivery.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/worker/mail.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     4,
@@ -7833,11 +8269,16 @@
  },
  {
   "source": "platform/directory.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/api/operator.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "/api/operator"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     11,
@@ -7911,11 +8352,16 @@
  },
  {
   "source": "platform/http.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/api/server.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     11,
@@ -7973,11 +8419,16 @@
  },
  {
   "source": "platform/inventory.sql",
-  "destination": "apps/worker/",
+  "destination": "db/control/migrations",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     1,
@@ -7995,11 +8446,16 @@
  },
  {
   "source": "platform/local-panel.mjs",
-  "destination": "apps/worker/",
+  "destination": "tools/dev.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     5,
@@ -8009,11 +8465,16 @@
  },
  {
   "source": "platform/migrations.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/worker/migrate.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     15,
@@ -8127,11 +8588,16 @@
  },
  {
   "source": "platform/onboard.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/worker/provision.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     5,
@@ -8193,11 +8659,16 @@
  },
  {
   "source": "platform/providers.mjs",
-  "destination": "apps/worker/",
+  "destination": "tools/placement.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     10,
@@ -8507,11 +8978,16 @@
  },
  {
   "source": "platform/queue.mjs",
-  "destination": "apps/worker/",
+  "destination": "apps/worker/main.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     3,
@@ -8541,11 +9017,16 @@
  },
  {
   "source": "platform/release.mjs",
-  "destination": "apps/worker/",
+  "destination": "infra/deploy.sh",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     5,
@@ -8735,13 +9216,16 @@
  },
  {
   "source": "platform/stage.mjs",
-  "destination": "apps/worker/",
+  "destination": "infra/rehearse.sh",
   "access": "operator",
   "api": [
-   "owner_summary"
+   "/api/v1/operations/owner_summary"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     6,
@@ -8811,11 +9295,16 @@
  },
  {
   "source": "platform/store.mjs",
-  "destination": "apps/worker/",
+  "destination": "packages/db/runtime.mjs",
   "access": "operator",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     2,
@@ -8903,9 +9392,14 @@
   "source": "scripts/android-release.mjs",
   "destination": "scripts/android-release.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     10,
@@ -8951,11 +9445,16 @@
  },
  {
   "source": "scripts/approve-backup.mjs",
-  "destination": "scripts/approve-backup.mjs",
+  "destination": "tools/backup.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     6,
@@ -8977,11 +9476,16 @@
  },
  {
   "source": "scripts/check-production.mjs",
-  "destination": "scripts/check-production.mjs",
+  "destination": "tools/smoke.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     3,
@@ -9015,11 +9519,16 @@
  },
  {
   "source": "scripts/check-release.mjs",
-  "destination": "scripts/check-release.mjs",
+  "destination": "tools/manage.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     5,
@@ -9059,9 +9568,14 @@
   "source": "scripts/receipts.mjs",
   "destination": "scripts/receipts.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     17,
@@ -9107,11 +9621,16 @@
  },
  {
   "source": "scripts/scan.mjs",
-  "destination": "scripts/scan.mjs",
+  "destination": "tools/scan.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     4,
@@ -9137,11 +9656,16 @@
  },
  {
   "source": "scripts/shops.mjs",
-  "destination": "scripts/shops.mjs",
+  "destination": "tools/manage.mjs",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     23,
@@ -9235,14 +9759,16 @@
  },
  {
   "source": "supabase/functions/invite-employee/handler.ts",
-  "destination": "apps/api/",
+  "destination": "apps/api/auth.mjs",
   "access": "checked routine / server",
   "api": [
-   "list_employees",
-   "invite_target"
+   "/api/v1/employees/mail"
   ],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "Mapped, individual action sign-off pending",
   "actions": [
    [
     8,
@@ -9260,11 +9786,16 @@
  },
  {
   "source": "supabase/migrations/20261212141428_access.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     13,
@@ -9466,11 +9997,16 @@
  },
  {
   "source": "supabase/migrations/20261212163453_catalog_and_drawer.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     6,
@@ -9696,11 +10232,16 @@
  },
  {
   "source": "supabase/migrations/20261212180717_cash_checkout.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     3,
@@ -10078,11 +10619,16 @@
  },
  {
   "source": "supabase/migrations/20261212190053_customers_and_visits.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     8,
@@ -10328,11 +10874,16 @@
  },
  {
   "source": "supabase/migrations/20261213074750_screen_details.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     4,
@@ -10354,11 +10905,16 @@
  },
  {
   "source": "supabase/migrations/20261213074824_transfers_and_refunds.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     6,
@@ -10592,11 +11148,16 @@
  },
  {
   "source": "supabase/migrations/20261213084605_drawer_close_and_deposits.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     8,
@@ -10874,11 +11435,16 @@
  },
  {
   "source": "supabase/migrations/20261213091509_owner_reports.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     10,
@@ -10904,11 +11470,16 @@
  },
  {
   "source": "supabase/migrations/20261213130344_staff_price_adjustments.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
   "access": "staff or activation",
-  "api": [],
-  "tests": "tests/offline.test.mjs + device",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     6,
@@ -10938,11 +11509,16 @@
  },
  {
   "source": "supabase/migrations/20261224075929_project_binding.sql",
-  "destination": "db/salon/migrations/",
+  "destination": "db/salon/migrations/20261228000001_identity.sql",
   "access": "checked routine / server",
-  "api": [],
-  "tests": "tests/integration.mjs",
-  "result": "per-action verification pending",
+  "api": [
+   "internal or shared implementation"
+  ],
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ],
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
   "actions": [
    [
     5,
@@ -10972,6 +11548,158 @@
     24,
     "grant execute on function salon.session_user_id(boolean) to flash_access;"
    ]
+  ]
+ },
+ {
+  "source": ".github/workflows/android.yaml",
+  "actions": [
+   [
+    1,
+    "android.yaml"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "Mapped, individual action sign-off pending",
+  "destination": ".github/workflows/android.yaml",
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ]
+ },
+ {
+  "source": ".github/workflows/deploy.yaml",
+  "actions": [
+   [
+    1,
+    "deploy.yaml"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "Mapped, individual action sign-off pending",
+  "destination": ".github/workflows/release.yaml",
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ]
+ },
+ {
+  "source": ".github/workflows/onboard.yaml",
+  "actions": [
+   [
+    1,
+    "onboard.yaml"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "Mapped, individual action sign-off pending",
+  "destination": "apps/worker/provision.mjs",
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ]
+ },
+ {
+  "source": "scripts/local-shops.mjs",
+  "actions": [
+   [
+    1,
+    "local-shops.mjs"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "Mapped, individual action sign-off pending",
+  "destination": "tools/dev.mjs",
+  "tests": [
+   "tests/release.mjs",
+   "tests/proof.test.mjs"
+  ]
+ },
+ {
+  "source": "supabase/migrations/20261212142218_owner_invitation_transport.sql",
+  "actions": [
+   [
+    1,
+    "20261212142218_owner_invitation_transport.sql"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
+  "destination": "apps/worker/mail.mjs",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ]
+ },
+ {
+  "source": "supabase/migrations/20261212143058_retire_owner_invitation_transport.sql",
+  "actions": [
+   [
+    1,
+    "20261212143058_retire_owner_invitation_transport.sql"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
+  "destination": "apps/worker/mail.mjs",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ]
+ },
+ {
+  "source": "supabase/migrations/20261225114327_index_audit_events_by_time.sql",
+  "actions": [
+   [
+    1,
+    "20261225114327_index_audit_events_by_time.sql"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
+  ]
+ },
+ {
+  "source": "supabase/migrations/20261225114808_index_stock_moves_by_time.sql",
+  "actions": [
+   [
+    1,
+    "20261225114808_index_stock_moves_by_time.sql"
+   ]
+  ],
+  "api": [
+   "internal or shared implementation"
+  ],
+  "access": "restricted operator or server",
+  "result": "New database suite passed, legacy-specific behavior mapped in parity notes",
+  "destination": "db/salon/migrations/20261228000002_business.sql",
+  "tests": [
+   "tests/integration.mjs",
+   "tests/business.mjs"
   ]
  }
 ]

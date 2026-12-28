@@ -1,0 +1,730 @@
+[
+  {
+    "page": 1,
+    "title": "Choose a workspace below. Use Start to return here.",
+    "width": 1280,
+    "height": 850,
+    "platform": "excluded"
+  },
+  {
+    "page": 2,
+    "title": "New bill",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 3,
+    "title": "First service",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 4,
+    "title": "Mixed bill",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 5,
+    "title": "Edit price",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 6,
+    "title": "Adjusted bill",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 7,
+    "title": "Cash payment 3900",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 8,
+    "title": "Cash receipt 3900",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 9,
+    "title": "Bank transfer 3900",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 10,
+    "title": "Pending transfer 3900",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 11,
+    "title": "Browse services",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 12,
+    "title": "Browse products",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 13,
+    "title": "Cash payment 3600",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 14,
+    "title": "Cash receipt 3600",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 15,
+    "title": "Bank transfer 3600",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 16,
+    "title": "Pending transfer 3600",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 17,
+    "title": "Cash payment 1800",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 18,
+    "title": "Cash receipt 1800",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 19,
+    "title": "Bank transfer 1800",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 20,
+    "title": "Pending transfer 1800",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 21,
+    "title": "Product only",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 22,
+    "title": "Product cash",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 23,
+    "title": "Product receipt",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 24,
+    "title": "Product transfer",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 25,
+    "title": "Product pending",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 26,
+    "title": "Appointments today",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 27,
+    "title": "Book an appointment",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 28,
+    "title": "Appointment bill",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 29,
+    "title": "Appointment cash",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 30,
+    "title": "Appointment receipt",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 31,
+    "title": "Appointment transfer",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 32,
+    "title": "Appointment pending",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 33,
+    "title": "Appointment with retail",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 34,
+    "title": "Appointment and retail cash",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 35,
+    "title": "Appointment and retail receipt",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 36,
+    "title": "Appointment and retail transfer",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 37,
+    "title": "Appointment and retail pending",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 38,
+    "title": "Customers",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 39,
+    "title": "Add customer and birthday",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 40,
+    "title": "Add expense",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 41,
+    "title": "Expense saved",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 42,
+    "title": "Count cash",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 43,
+    "title": "Count submitted",
+    "width": 1280,
+    "height": 850,
+    "platform": "tablet"
+  },
+  {
+    "page": 44,
+    "title": "Figma\r\nNew bill                    44 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 45,
+    "title": "Figma\r\nFirst service                45 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 46,
+    "title": "Figma\r\nMixed bill                  46 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 47,
+    "title": "Figma\r\nReview bill                 47 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 48,
+    "title": "Figma\r\nEdit price                  48 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 49,
+    "title": "Figma\r\nAdjusted bill                49 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 50,
+    "title": "Figma\r\nCash payment 3900          50 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 51,
+    "title": "Figma\r\nCash receipt 3900          51 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 52,
+    "title": "Figma\r\nBank transfer 3900         52 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 53,
+    "title": "Figma\r\nPending transfer 3900         53 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 54,
+    "title": "Figma\r\nBrowse services                54 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 55,
+    "title": "Figma\r\nBrowse products                55 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 56,
+    "title": "Figma\r\nCash payment 3600          56 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 57,
+    "title": "Figma\r\nCash receipt 3600          57 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 58,
+    "title": "Figma\r\nBank transfer 3600         58 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 59,
+    "title": "Figma\r\nPending transfer 3600         59 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 60,
+    "title": "Figma\r\nReview service                60 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 61,
+    "title": "Figma\r\nCash payment 1800          61 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 62,
+    "title": "Figma\r\nCash receipt 1800          62 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 63,
+    "title": "Figma\r\nBank transfer 1800         63 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 64,
+    "title": "Figma\r\nPending transfer 1800         64 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 65,
+    "title": "Figma\r\nAppointments today         65 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 66,
+    "title": "Figma\r\nBook an appointment         66 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 67,
+    "title": "Figma\r\nAppointment details         67 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 68,
+    "title": "Figma\r\nAppointment bill                68 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 69,
+    "title": "Figma\r\nAppointment cash           69 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 70,
+    "title": "Figma\r\nAppointment transfer         70 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 71,
+    "title": "Figma\r\nCustomers                   71 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 72,
+    "title": "Figma\r\nCustomer profile                72 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 73,
+    "title": "Figma\r\nAdd customer and birthday         73 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 74,
+    "title": "Figma\r\nExpenses                    74 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 75,
+    "title": "Figma\r\nAdd expense                 75 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 76,
+    "title": "Figma\r\nExpense saved                76 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 77,
+    "title": "Figma\r\nCount cash                  77 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 78,
+    "title": "Figma\r\nCount submitted                78 / 104",
+    "width": 412,
+    "height": 892,
+    "platform": "phone"
+  },
+  {
+    "page": 79,
+    "title": "Overview",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 80,
+    "title": "Bills and payments",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 81,
+    "title": "Verify bank transfer",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 82,
+    "title": "Verified payment",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 83,
+    "title": "View receipt",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 84,
+    "title": "Issue refund",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 85,
+    "title": "Refund recorded",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 86,
+    "title": "Daily report",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 87,
+    "title": "Monthly report",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 88,
+    "title": "Cash and bank",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 89,
+    "title": "Record deposit",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 90,
+    "title": "Cash in transit",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 91,
+    "title": "Drawer closed",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 92,
+    "title": "Expenses",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 93,
+    "title": "Add expense",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 94,
+    "title": "Services",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 95,
+    "title": "Products",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 96,
+    "title": "Add service",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 97,
+    "title": "Add product",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 98,
+    "title": "Employees",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 99,
+    "title": "Invite employee",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 100,
+    "title": "Employee profile",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 101,
+    "title": "Customers",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 102,
+    "title": "Customer details",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 103,
+    "title": "Appointments",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  },
+  {
+    "page": 104,
+    "title": "Book appointment",
+    "width": 1440,
+    "height": 944,
+    "platform": "admin"
+  }
+]
