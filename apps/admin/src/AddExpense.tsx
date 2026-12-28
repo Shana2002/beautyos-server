@@ -1,3 +1,4 @@
+import {validEvidence} from '@beautyos/shared'
 import { useState } from 'react'
 import { Check, Upload } from 'lucide-react'
 import {
@@ -42,7 +43,7 @@ export function AddExpense({
       if (!request) {
         if (
           file &&
-          (file.size > 5 * 1024 * 1024 ||
+          (file.size > 5 * 1024 * 1024 || !validEvidence(new Uint8Array(await file.arrayBuffer()),file.type) ||
             !['image/jpeg', 'image/png', 'application/pdf'].includes(file.type))
         ) {
           report('Choose a JPEG, PNG or PDF up to 5 MB.')

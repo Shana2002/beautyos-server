@@ -22,6 +22,8 @@ export type Setup = {
   done: string[]
   step: string
   failed?: string
+  reason?: string
+  invitationSent?: string
   installationId?: string
 }
 export type MigrationTarget = {
@@ -45,6 +47,7 @@ export type Release = {
   attemptAt?: string
   completedAt?: string
   target?: string
+  canary?: string
   error?: string
   preview?: boolean
   commit: string
@@ -78,13 +81,18 @@ export type Update = (body: object, success: string) => Promise<void>
 export function operatorSession(token?: string): Session {
   const demo = localDemo && token === undefined
   async function request<T>(body?: object): Promise<T> {
-    const exchange=token
-    token=undefined
+    const exchange = token
+    token = undefined
     const response = await fetch(demo ? '/api/operator-demo' : '/api/operator', {
       method: body ? 'POST' : 'GET',
       headers: {
-        ...(demo ? { 'X-BeautyOS-Preview': 'fixtures' } : exchange ? {Authorization:'Bearer '+exchange}:{}),
-        'Content-Type': 'application/json','X-BeautyOS':'1',
+        ...(demo
+          ? { 'X-BeautyOS-Preview': 'fixtures' }
+          : exchange
+            ? { Authorization: 'Bearer ' + exchange }
+            : {}),
+        'Content-Type': 'application/json',
+        'X-BeautyOS': '1',
       },
       cache: 'no-store',
       redirect: 'error',
@@ -117,4 +125,4 @@ export function operatorSession(token?: string): Session {
 export function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Refresh the directory.'
 }
-export const localDemo = import.meta.env.DEV && location.host === 'admin.localhost:5173'
+export const localDemo = location.host === 'admin.localhost:5173'

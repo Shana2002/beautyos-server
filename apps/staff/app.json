@@ -28,18 +28,37 @@
           "imageWidth": 192,
           "backgroundColor": "#211923"
         }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
       ]
     ],
-    "platforms": ["android", "ios"],
-    "ios": { "bundleIdentifier": "com.byteloop.beautyos.server.staff", "supportsTablet": true },
-    "runtimeVersion": { "policy": "fingerprint" },
-    "updates": { "enabled": false, "checkAutomatically": "NEVER" },
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.byteloop.beautyos.server.staff",
+      "supportsTablet": true
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "enabled": false,
+      "checkAutomatically": "NEVER"
+    },
     "orientation": "default",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.byteloop.beautyos.server.staff",
       "versionCode": 10,
-      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

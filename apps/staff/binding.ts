@@ -11,8 +11,7 @@ export function readBinding(raw: string, stage: string) {
   return { code: selector.parse(code), shop: validateShop(shop, stage) }
 }
 export function verify(old: Activation, next: Shop) {
-  if (!sameShop(old.shop, next))
-    throw Error('Shop identity changed.')
+  if (!sameShop(old.shop, next)) throw Error('Shop identity changed.')
   return { code: old.code, shop: next }
 }
 export function database(shop: Shop) {

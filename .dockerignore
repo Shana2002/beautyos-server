@@ -1,0 +1,16 @@
+.git
+.env*
+.local
+.pnpm-store
+**/node_modules
+**/dist
+**/.expo
+**/*.key
+**/*.pem
+**/*.jks
+**/*.keystore
+tests
+docs
+legacy
+.github
+infra/private

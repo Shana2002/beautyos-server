@@ -10,7 +10,11 @@ export default ({ config }) => {
       Object.keys(process.env).some(
         (k) =>
           k.startsWith('EXPO_PUBLIC_') &&
-          !['EXPO_PUBLIC_ENVIRONMENT', 'EXPO_PUBLIC_API_ORIGIN','EXPO_PUBLIC_UPDATE_REPOSITORY'].includes(k),
+          ![
+            'EXPO_PUBLIC_ENVIRONMENT',
+            'EXPO_PUBLIC_API_ORIGIN',
+            'EXPO_PUBLIC_UPDATE_REPOSITORY',
+          ].includes(k),
       )
     )
       throw Error('Check EAS environment and API origins')
@@ -25,6 +29,19 @@ export default ({ config }) => {
     throw Error('Invalid iOS identifier')
   return {
     ...config,
+    android: {
+      ...config.android,
+      permissions:
+        !id &&
+        process.env.EXPO_PUBLIC_ENVIRONMENT === 'staging' &&
+        process.env.EXPO_PUBLIC_ANDROID_DEVELOPMENT === '1'
+          ? config.android.permissions
+          : [],
+      ...(id ? { blockedPermissions: ['android.permission.REQUEST_INSTALL_PACKAGES'] } : {}),
+      package:
+        config.android.package +
+        (process.env.EXPO_PUBLIC_ENVIRONMENT === 'production' ? '.production' : ''),
+    },
     ios: { ...config.ios, ...(bundleIdentifier ? { bundleIdentifier } : {}) },
     ...(id
       ? {

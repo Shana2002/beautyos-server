@@ -1,0 +1,61 @@
+name: Android development delivery
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.repository == vars.BEAUTYOS_REPOSITORY && vars.BEAUTYOS_ANDROID == 'enabled'
+    environment: android-development
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.34.9
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Assemble unsigned application
+        working-directory: apps/staff
+        env:
+          EXPO_PUBLIC_API_ORIGIN: ${{ vars.API_ORIGIN }}
+          EXPO_PUBLIC_ENVIRONMENT: staging
+          EXPO_PUBLIC_ANDROID_DEVELOPMENT: '1'
+          EXPO_PUBLIC_UPDATE_REPOSITORY: ${{ github.repository }}
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          sed -i '/signingConfig signingConfigs.debug/d' app/build.gradle
+          ./gradlew :app:assembleRelease
+      - name: Verify package and publish signed assets
+        env:
+          ANDROID_SIGNER_SHA256: ${{ vars.ANDROID_SIGNER_SHA256 }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
+          EXPO_PUBLIC_UPDATE_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p dist
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/new.jks"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/new.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out dist/app.apk apps/staff/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs dist/app.apk > dist/signer.txt
+          "$tools/aapt" dump badging dist/app.apk > dist/badging.txt
+          node scripts/android-release.mjs
+          cp "release-notes/${GITHUB_REF_NAME#v}.md" dist/RELEASE_NOTES.md
+          node scripts/android-release.mjs --publish

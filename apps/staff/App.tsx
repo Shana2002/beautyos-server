@@ -149,12 +149,12 @@ function Session({
   const [message, say] = useState(notice)
   const [covered, cover] = useState(false)
   const last = useRef(saved?.last ?? Date.now())
-  const checked=useRef(saved?.checked??Date.now())
+  const checked = useRef(saved?.checked ?? Date.now())
   const token = useRef(saved?.refresh ?? '')
   const persisted = useRef(last.current)
   function persist() {
     if (!closed.current && account && work && token.current) {
-      remember(shop, account, work.authId, token.current, last.current,checked.current)
+      remember(shop, account, work.authId, token.current, last.current, checked.current)
       persisted.current = last.current
     }
   }
@@ -189,7 +189,7 @@ function Session({
       if (!session) throw Error()
       token.current = session.refresh_token
       const next = storage.open(client, member, session.user.id)
-      remember(shop, member, next.authId, token.current, last.current,checked.current)
+      remember(shop, member, next.authId, token.current, last.current, checked.current)
       setWork(next)
       setAccount(member)
     } catch {
@@ -252,7 +252,8 @@ function Session({
         const current = await readAccess(client)
         if (!active || !foreground || closed.current) return
         if (current.role !== 'staff' || current.id !== account?.id || expired()) throw Error()
-        checked.current=Date.now();persist()
+        checked.current = Date.now()
+        persist()
         const warm = !work.online
         work.connect(true)
         if (!work.syncing) void work.refresh(warm)

@@ -2,8 +2,18 @@ import type { Client } from '@beautyos/shared'
 
 type PasswordLink = 'recovery' | 'invite' | 'invalid'
 
-export function passwordLink({ pathname,hash }: Pick<Location,'pathname'|'hash'>):PasswordLink|null {
-const p=new URLSearchParams(hash.slice(1));const t=p.get('type');if(!t&&pathname!=='/welcome')return null;return (pathname==='/'||pathname==='/welcome')&&p.get('token')&&(t==='invite'||t==='recovery')?t:'invalid'
+export function passwordLink({
+  pathname,
+  hash,
+}: Pick<Location, 'pathname' | 'hash'>): PasswordLink | null {
+  const p = new URLSearchParams(hash.slice(1))
+  const t = p.get('type')
+  if (!t && pathname !== '/welcome') return null
+  return (pathname === '/' || pathname === '/welcome') &&
+    p.get('token') &&
+    (t === 'invite' || t === 'recovery')
+    ? t
+    : 'invalid'
 }
 
 export async function checkPasswordLink(client: Client, link: PasswordLink) {

@@ -14,7 +14,8 @@ const enabled =
   !!process.env.EXPO_PUBLIC_API_ORIGIN &&
   Platform.OS === 'android' &&
   !isRunningInExpoGo() &&
-  process.env.EXPO_PUBLIC_ENVIRONMENT === 'development'
+  process.env.EXPO_PUBLIC_ENVIRONMENT === 'staging' &&
+  process.env.EXPO_PUBLIC_ANDROID_DEVELOPMENT === '1'
 const hour = 60 * 60 * 1000
 
 export function useAppUpdates(disconnected: boolean, safe: boolean) {
@@ -39,7 +40,7 @@ export function useAppUpdates(disconnected: boolean, safe: boolean) {
     setChecking(true)
     setStatus('')
     try {
-      if(updateRepository.startsWith("unconfigured/"))throw Error("Release channel unavailable")
+      if (updateRepository.startsWith('unconfigured/')) throw Error('Release channel unavailable')
       const latest = await checkUpdate(installed, controller.signal)
       nextCheck.current = Date.now() + 6 * hour
       setUpdate(latest)

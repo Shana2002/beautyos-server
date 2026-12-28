@@ -1,0 +1,155 @@
+name: BeautyOS checks and rollout
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Protected maintenance action
+        type: choice
+        default: preview
+        options: [preview, status, retry, resume]
+permissions:
+  contents: read
+concurrency:
+  group: beautyos-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.34.9
+      - run: pnpm install --frozen-lockfile
+      - name: Install disposable PostgreSQL and browser
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-18 postgresql-client-18
+          echo "PG_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"
+          pnpm exec playwright install --with-deps chromium
+      - run: pnpm lint && pnpm scan && pnpm typecheck && pnpm test
+      - run: pnpm test:db && pnpm test:release && pnpm test:restore
+      - run: pnpm build && pnpm test:e2e && pnpm build:mobile
+      - run: docker compose --env-file .env.example -f infra/compose.yaml config --quiet
+      - run: bash infra/rehearse.sh
+  staging:
+    needs: checks
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == vars.BEAUTYOS_REPOSITORY &&
+      github.event_name != 'pull_request' && (vars.BEAUTYOS_RELEASE_BRANCH == '' || vars.BEAUTYOS_RELEASE_BRANCH == 'main') &&
+      (vars.BEAUTYOS_AUTO_DEPLOY == 'staging' || vars.BEAUTYOS_AUTO_DEPLOY == 'enabled')
+    environment: staging
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Build and publish the reviewed revision
+        id: image
+        env:
+          STAGE: staging
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: bash infra/image.sh
+      - name: Send the immutable digest to the forced command
+        env:
+          STAGE: staging
+          ACTION: ${{ github.event_name == 'push' && 'apply' || inputs.operation }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: bash infra/send.sh
+  production:
+    needs: staging
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == vars.BEAUTYOS_REPOSITORY &&
+      github.event_name != 'pull_request' && (vars.BEAUTYOS_RELEASE_BRANCH == '' || vars.BEAUTYOS_RELEASE_BRANCH == 'main') &&
+      vars.BEAUTYOS_AUTO_DEPLOY == 'enabled'
+    environment: production
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Build and publish the reviewed revision
+        id: image
+        env:
+          STAGE: production
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: bash infra/image.sh
+      - name: Send the immutable digest to the forced command
+        env:
+          STAGE: production
+          ACTION: ${{ github.event_name == 'push' && 'apply' || inputs.operation }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: bash infra/send.sh
+
+  mobile:
+    needs: production
+    if: github.event_name == 'push' && vars.BEAUTYOS_MOBILE == 'enabled'
+    runs-on: ubuntu-24.04
+    environment: mobile-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.34.9
+      - run: pnpm install --frozen-lockfile
+      - name: Publish for the matching runtime or queue signed builds
+        working-directory: apps/staff
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          BEAUTYOS_IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          EXPO_PUBLIC_API_ORIGIN: ${{ vars.API_ORIGIN }}
+          EXPO_PUBLIC_ENVIRONMENT: production
+          EXPO_PUBLIC_UPDATE_REPOSITORY: ${{ github.repository }}
+          MOBILE_BASE: ${{ vars.MOBILE_VERIFIED_SHA }}
+        run: |
+          set -eu
+          if [[ "$MOBILE_BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$MOBILE_BASE" HEAD -- . ../../packages/shared; then exit 0; fi
+          if [[ "$MOBILE_BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$MOBILE_BASE" HEAD -- app.json app.config.js package.json eas.json ../../pnpm-lock.yaml; then
+            pnpm dlx eas-cli@28.5.0 update --channel beautyos-server-production --environment production --message "$GITHUB_SHA" --non-interactive
+          else
+            pnpm dlx eas-cli@28.5.0 build --platform all --profile production --non-interactive --no-wait
+          fi

@@ -27,7 +27,28 @@ export const branding = z.object({
     .regex(/^[^\x00-\x1f<>]*$/)
     .default(''),
 })
-export const shopConfig = z.object({environment,shopId:z.string().regex(/^shop_[a-z0-9]{4,40}$/),slug,displayName:shopName,installationId:z.string().regex(/^[a-f0-9]{24}$/),apiOrigin:z.string(),configVersion:z.int().positive(),branding}).refine(s=>{try{return !!apiOrigin(s.apiOrigin,s.environment)&&(!s.branding.logoUrl||s.branding.logoUrl.startsWith(s.apiOrigin+'/api/branding/'+s.installationId+'/'))}catch{return false}})
+export const shopConfig = z
+  .object({
+    environment,
+    shopId: z.string().regex(/^shop_[a-z0-9]{4,40}$/),
+    slug,
+    displayName: shopName,
+    installationId: z.string().regex(/^[a-f0-9]{24}$/),
+    apiOrigin: z.string(),
+    configVersion: z.int().positive(),
+    branding,
+  })
+  .refine((s) => {
+    try {
+      return (
+        !!apiOrigin(s.apiOrigin, s.environment) &&
+        (!s.branding.logoUrl ||
+          s.branding.logoUrl.startsWith(s.apiOrigin + '/api/branding/' + s.installationId + '/'))
+      )
+    } catch {
+      return false
+    }
+  })
 export type Shop = z.infer<typeof shopConfig>
 export function validateShop(raw: unknown, expected: unknown): Shop {
   const result = shopConfig.safeParse(raw)
@@ -52,7 +73,9 @@ export function apiOrigin(value: string | undefined, stage: unknown) {
   if (
     value !== parsed.origin ||
     !(stage === 'local'
-      ? /^http:\/\/(127\.0\.0\.1|10\.0\.2\.2|api\.localhost|192\.168\.\d{1,3}\.\d{1,3}|10\.\d+\.\d+\.\d+):5173$/.test(value)
+      ? /^http:\/\/(127\.0\.0\.1|10\.0\.2\.2|api\.localhost|192\.168\.\d{1,3}\.\d{1,3}|10\.\d+\.\d+\.\d+):5173$/.test(
+          value,
+        )
       : /^https:\/\/api\.[a-z0-9.-]+\.[a-z]{2,}$/.test(value))
   )
     throw Error('Invalid BeautyOS API origin.')

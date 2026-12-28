@@ -1,6 +1,7 @@
 // The build and the installed app must agree on one trusted download location.
-declare const process:{env:Record<string,string|undefined>}
-export const updateRepository=process.env.EXPO_PUBLIC_UPDATE_REPOSITORY??'unconfigured/beautyos-server'
+declare const process: { env: Record<string, string | undefined> }
+export const updateRepository =
+  process.env.EXPO_PUBLIC_UPDATE_REPOSITORY ?? 'unconfigured/beautyos-server'
 export const staffPackage = 'com.byteloop.beautyos.server.staff'
 const releases = `https://github.com/${updateRepository}/releases`
 export const manifestUrl = `${releases}/latest/download/update.json`

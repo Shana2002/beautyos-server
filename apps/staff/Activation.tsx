@@ -48,7 +48,16 @@ async function lookup(code: string, signal: AbortSignal) {
     })
     if (res.status >= 500 || res.status === 429) throw new ConnectionError()
     if (!res.ok) throw new Rejected(publicError(res.status))
-    return { code: parsed.data, shop: validateShop({...await res.json(),apiOrigin:origin}, stage) }
+    const raw = await res.json()
+    if (raw.apiOrigin !== origin && stage !== 'local')
+      throw new Rejected('Check the configured API address.')
+    if (
+      stage === 'local' &&
+      raw.branding?.logoUrl?.startsWith('http://api.localhost:5173/api/branding/')
+    ) {
+      raw.branding.logoUrl = origin + new URL(raw.branding.logoUrl).pathname
+    }
+    return { code: parsed.data, shop: validateShop({ ...raw, apiOrigin: origin }, stage) }
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
@@ -253,8 +262,8 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
               </Text>
             </Pressable>
             <Text style={{ color: colors.muted, fontSize: 13 }}>
-              Upgrading an existing register? Use the original shop code. Unverified earlier sales
-              stay on the device. Contact the owner before clearing storage.
+              Changing systems? Sync the previous app and check pending sales with the owner
+              before entering the new code. Keep the previous app and its data until reconciled.
             </Text>
           </>
         )}

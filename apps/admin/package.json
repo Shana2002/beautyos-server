@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "dev": "vite",
-    "build": "vite build"
+    "dev": "node ../../node_modules/vite/bin/vite.js",
+    "build": "node ../../tools/web.mjs"
   },
   "dependencies": {
     "@beautyos/shared": "workspace:*",

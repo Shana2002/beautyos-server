@@ -43,7 +43,7 @@ export function DatabaseMigrations({
     (r) =>
       r?.history?.length &&
       r.current === current?.target &&
-      ['ready','current', 'passed', 'blocked', 'skipped'].includes(r.status),
+      ['ready', 'current', 'passed', 'blocked', 'skipped'].includes(r.status),
   ).length
   const progress = current?.preview ? rows.filter((r) => r?.status === 'ready').length : complete
   const found = data.shops.filter((s) =>
@@ -53,7 +53,7 @@ export function DatabaseMigrations({
       .includes(query.trim().toLowerCase()),
   )
   const action = release?.phase === 'failed' ? 'retry' : 'resume'
-  const canQueue = true
+  const canQueue = !data.migrationRequest
   const canRetry = release?.id && release?.phase !== 'complete'
   async function queue(migration: string) {
     setError('')
@@ -109,6 +109,7 @@ export function DatabaseMigrations({
             ['Up to date', current ? upToDate : '—'],
             ['Pending migrations', rows.some((r) => r?.pending) ? pending : '—'],
             ['Failed checks', current ? failed : '—'],
+            ['Blocked', rows.filter((r) => r?.status === 'blocked').length],
             [
               'Missing credentials',
               rows.some((r) => r?.credential && r.credential !== 'unknown')
@@ -142,17 +143,16 @@ export function DatabaseMigrations({
         />
         {current && (
           <p>
-            {current.commit.slice(0, 10)} · {label(current.phase)} · {date(current.attemptAt)}
+            {current.commit.slice(0, 10)} · {label(current.phase)} · {date(current.attemptAt)} ·
+            First shop {active.find((s) => s.shopId === current.canary)?.displayName ?? '—'}
             {current.error && ' · ' + label(current.error)}
             {rows.some((r) => !r?.pending) && ' · Totals include reported checks only.'}
           </p>
         )}
-        {!canQueue && <p>Hosted validation requires a protected staging or production worker.</p>}
         {data.migrationRequest && (
           <p className="op-note">
-            Queued {data.migrationRequest.action}. If no workflow starts, run CI in GitHub Actions
-            for {data.environment} using{' '}
-            {data.migrationRequest.action === 'preview' ? 'preview' : 'retry'}. Request expires{' '}
+            Queued {data.migrationRequest.action}. The server worker processes this request for{' '}
+            {data.environment} using {data.migrationRequest.action}. Request expires{' '}
             {date(data.migrationRequest.expiresAt)}.
           </p>
         )}
@@ -252,7 +252,7 @@ export function DatabaseMigrations({
                     Migration history
                   </h3>
                   <p>
-                    {shop.shopId} · {ref}
+                    {shop.shopId} · {shop.installationId}
                   </p>
                   {r?.error && <p className="op-error">{label(r.error)}</p>}
                   <dl className="op-facts">

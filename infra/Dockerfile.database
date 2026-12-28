@@ -1,0 +1,7 @@
+# Reuse only the last immutable image verified by the target server.
+ARG VERIFIED_IMAGE
+FROM ${VERIFIED_IMAGE}
+USER root
+RUN rm -rf /app/db
+COPY db /app/db
+USER node

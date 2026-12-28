@@ -1,0 +1,8 @@
+{
+  "name": "@beautyos/legacy-import",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dry-run": "node import.mjs"
+  }
+}

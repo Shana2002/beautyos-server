@@ -1,3 +1,4 @@
+import { getRandomBytes } from 'expo-crypto'
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { Alert, Text, View, Pressable } from 'react-native'
 import { openDatabaseSync } from 'expo-sqlite'
@@ -10,7 +11,14 @@ import { StaffWork } from './sync'
 
 import { binding, type Shop } from '@beautyos/shared'
 import { database, pending } from './binding'
-type Access = { project: string; member: Member; authId: string; refresh: string; last: number;checked:number }
+type Access = {
+  project: string
+  member: Member
+  authId: string
+  refresh: string
+  last: number
+  checked: number
+}
 const sessionKey = (shop: Shop) => 'beautyos.server.session.' + binding(shop)
 export function remember(
   shop: Shop,
@@ -18,11 +26,11 @@ export function remember(
   authId: string,
   refresh: string,
   last: number,
-  checked=Date.now(),
+  checked = Date.now(),
 ) {
   SecureStore.setItem(
     sessionKey(shop),
-    JSON.stringify({ project: binding(shop), member, authId, refresh, last,checked }),
+    JSON.stringify({ project: binding(shop), member, authId, refresh, last, checked }),
     { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
   )
 }
@@ -38,7 +46,9 @@ export function restore(shop: Shop): Access | undefined {
     saved.member.role === 'staff' &&
     saved.authId &&
     saved.refresh &&
-    saved.checked<=Date.now()&& !expired(saved.checked)&&!expired(saved.last)
+    saved.checked <= Date.now() &&
+    !expired(saved.checked) &&
+    !expired(saved.last)
   )
     return saved
   forget(shop)
@@ -46,6 +56,19 @@ export function restore(shop: Shop): Access | undefined {
 export function storageFor(shop: Shop) {
   const { file, prefix } = database(shop)
   const db = openDatabaseSync(file, { useNewConnection: true })
+  if (shop.environment !== 'local') {
+    const slot = 'beautyos.db.' + prefix
+    let key = SecureStore.getItem(slot)
+    if (!key) {
+      key = Array.from(getRandomBytes(32), (n) => n.toString(16).padStart(2, '0')).join('')
+      SecureStore.setItem(slot, key, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      })
+    }
+    if (!/^[a-f0-9]{64}$/.test(key)) throw Error('Invalid local storage key')
+    db.execSync('PRAGMA key = "x\'' + key + '\'";')
+    if (!db.getFirstSync('PRAGMA cipher_version')) throw Error('Encrypted device storage required')
+  }
   let closed = false
   return {
     pending() {

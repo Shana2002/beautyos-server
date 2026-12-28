@@ -1,0 +1,103 @@
+name: ${COMPOSE_PROJECT_NAME:-beautyos_stage}
+x-base: &base
+  image: ${BOS_IMAGE:-beautyos-server:local}
+  restart: unless-stopped
+  init: true
+  mem_limit: 460m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp]
+  depends_on:
+    postgres: {condition: service_healthy}
+  logging: &logs
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+  environment: &env
+    BOS_ENV: ${BOS_ENV:?select an environment}
+    BOS_DOMAIN: ${BOS_DOMAIN:?set a new domain}
+    RELEASE_SHA: ${RELEASE_SHA:-local}
+    PGHOST: postgres
+    CANARY_SHOP_ID: ${CANARY_SHOP_ID:-}
+    RUN_PATH: ${RUN_PATH:-}
+  networks: [private]
+x-api: &api
+  <<: *base
+  secrets: [runtime-1]
+  volumes: [vault:/data/vault:ro, objects:/data/objects, branding:/data/branding:ro]
+  healthcheck:
+    test: ["CMD","node","tools/health.mjs"]
+    interval: 8s
+    timeout: 5s
+    retries: 8
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:18-bookworm}
+    restart: unless-stopped
+    mem_limit: 900m
+    logging: *logs
+    networks: [private]
+    volumes: [pgdata:/var/lib/postgresql]
+    command: ["postgres","-c","shared_buffers=192MB","-c","max_connections=100","-c","log_statement=none","-c","log_min_error_statement=panic"]
+    secrets: [postgres]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+      timeout: 4s
+  blue: *api
+  green: *api
+  worker:
+    <<: *base
+    command: ["node","apps/worker/main.mjs"]
+    networks: [private,egress]
+    secrets: [postgres,runtime-1,smtp]
+    environment:
+      <<: *env
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+    volumes: [vault:/data/vault, objects:/data/objects, branding:/data/branding]
+    healthcheck:
+      test: ["CMD","node","tools/health.mjs","worker"]
+      interval: 12s
+      timeout: 6s
+      retries: 6
+  maintenance:
+    <<: *base
+    profiles: [maintenance]
+    restart: "no"
+    cap_add: [CHOWN,DAC_OVERRIDE,FOWNER]
+    command: ["node","tools/manage.mjs","status"]
+    secrets: [postgres,runtime-1,backup]
+    networks: [private,egress]
+    volumes: [vault:/data/vault, objects:/data/objects, branding:/data/branding, backups:/data/backups, restore:/data/restore]
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    networks: [private,egress]
+    logging: *logs
+    mem_limit: 192m
+    ports: ["80:80","443:443"]
+    volumes: [caddydata:/data, "./Caddyfile:/etc/caddy/Caddyfile:ro", "../.local/edge:/etc/edge:ro","../.local/certs:/certs:ro"]
+    environment:
+      BOS_DOMAIN: ${BOS_DOMAIN}
+volumes:
+  pgdata: {}
+  vault: {}
+  objects: {}
+  branding: {}
+  caddydata: {}
+  backups: {}
+  restore: {}
+networks:
+  private: {internal: true}
+  egress: {}
+secrets:
+  postgres: {file: ../.local/keys/postgres}
+  runtime-1: {file: ../.local/keys/runtime-1}
+  smtp: {file: ../.local/keys/smtp}
+  backup: {file: ../.local/keys/backup}

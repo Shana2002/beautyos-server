@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import {connect,type Client} from './client.ts'
-export {connect,type Client}
+import { connect, type Client } from './client.ts'
+export { connect, type Client }
 import type { Database } from './database.ts'
 
 import { binding, validateShop, type Shop } from './shop.ts'
@@ -99,3 +99,5 @@ export function timeLabel(clock: string) {
   const [h, m] = clock.split(':')
   return (Number(h) % 12 || 12) + ':' + m + (Number(h) < 12 ? ' AM' : ' PM')
 }
+
+export { validEvidence } from './evidence.ts'

@@ -286,7 +286,20 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
               <ArrowRight size={17} />
             </button>
           )}
-          {!factor && !link && <button type="button" onClick={async()=>{const email=prompt('Account email');if(email&&client){await client.auth.recover(email);setError('If this account is eligible, check your email.')}}}>Forgot password?</button>}
+          {!factor && !link && (
+            <button
+              type="button"
+              onClick={async () => {
+                const email = prompt('Account email')
+                if (email && client) {
+                  await client.auth.recover(email)
+                  setError('If this account is eligible, check your email.')
+                }
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
           {(factor || link) && (
             <button type="button" onClick={() => logout()}>
               Back to sign in
@@ -374,12 +387,13 @@ function ShopPortal() {
   )
 }
 const Operator = lazy(async () => ({ default: (await import('./Operator')).Operator }))
-createRoot(document.getElementById('root')!).render(
-  location.hostname.startsWith('admin.') ? (
-    <Suspense fallback={<main>Opening BeautyOS…</main>}>
-      <Operator />
-    </Suspense>
-  ) : (
-    <ShopPortal />
-  ),
-)
+if (typeof document !== 'undefined')
+  createRoot(document.getElementById('root')!).render(
+    location.hostname.startsWith('admin.') ? (
+      <Suspense fallback={<main>Opening BeautyOS…</main>}>
+        <Operator />
+      </Suspense>
+    ) : (
+      <ShopPortal />
+    ),
+  )

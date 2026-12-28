@@ -7,7 +7,7 @@ import {
   type ImageRef,
 } from 'expo-image-manipulator'
 import { launchCameraAsync, requestCameraPermissionsAsync } from 'expo-image-picker'
-import { appName } from '@beautyos/shared'
+import { appName,validEvidence } from '@beautyos/shared'
 
 export type ExpenseReceipt = {
   bytes: ArrayBuffer
@@ -36,6 +36,7 @@ async function readReceipt(uri: string, name: string, type: string): Promise<Exp
     if (file.size > maxBytes) throw new ReceiptError('Choose a receipt up to 5 MB.')
     const bytes = await file.arrayBuffer()
     if (!bytes.byteLength) throw new ReceiptError('This receipt is empty. Try again.')
+    if(!validEvidence(new Uint8Array(bytes),type))throw new ReceiptError('Choose a valid JPEG, PNG or PDF up to 5 MB.')
     return { bytes, name, type }
   } finally {
     cleanUp(file)

@@ -33,7 +33,7 @@ type Page = keyof typeof pages
 
 export function Operator() {
   const [login, enter] = useState<{ api: Session; data: Directory }>()
-  const [busy, setBusy] = useState(localDemo)
+  const [busy, setBusy] = useState(false)
   const [error, showError] = useState('')
   const [canDemo, allowDemo] = useState(localDemo)
   async function signIn(api: Session) {
@@ -51,7 +51,17 @@ export function Operator() {
   useEffect(() => {
     if (localDemo) setBusy(false)
   }, [])
-  if (login) return <Panel api={login.api} initial={login.data} leave={() => {void login.api.post({logout:true}).catch(()=>{});enter(undefined)}} />
+  if (login)
+    return (
+      <Panel
+        api={login.api}
+        initial={login.data}
+        leave={() => {
+          void login.api.post({ logout: true }).catch(() => {})
+          enter(undefined)
+        }}
+      />
+    )
   return (
     <main className="login">
       <aside>
@@ -305,8 +315,7 @@ function Guide({ local }: { local: boolean }) {
     <div className="op-guide">
       {local && (
         <p className="op-note">
-          This local directory resets when the server restarts. Setup requests stay in the queue. No
-          projects, invitations or deployments are created.
+          Local shops persist across restarts. The local mail catcher holds invitations.
         </p>
       )}
       <h3>Register a shop</h3>
@@ -317,8 +326,7 @@ function Guide({ local }: { local: boolean }) {
       <h3>Update branding</h3>
       <p>
         Choose a shop and select Edit branding. Save the name, color, logo filename and receipt
-        footer. On a hosted site the protected “Process shop requests” workflow publishes changes.
-        Refresh to check the result.
+        footer. Use a file approved on the server. Refresh to check the result.
       </p>
       <h3>Connect a tablet</h3>
       <p>

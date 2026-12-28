@@ -10,7 +10,7 @@ import {
   type Setup,
 } from './operatorApi'
 
-const regions = {primary:'This server'}
+const regions = { primary: 'This server' }
 type Request = {
   name: string
   slug: string
@@ -19,8 +19,8 @@ type Request = {
   owner: string
   region: string
   environment: string
-  handle?:string
-  requestId:string
+  handle?: string
+  requestId: string
 }
 type Managed = { data: Directory; busy: boolean; update: Update }
 export function AddShop({
@@ -70,7 +70,8 @@ export function AddShop({
       owner: field('owner'),
       region: field('region'),
       environment: data.environment,
-      requestId:crypto.randomUUID(),...(action!=='create'?{handle:field('ref')}:{})
+      requestId: crypto.randomUUID(),
+      ...(action !== 'create' ? { handle: field('ref') } : {}),
     }
     wait(true)
     try {
@@ -235,7 +236,18 @@ export function AddShop({
   )
 }
 
-const steps:Record<string,string>={reserved:'Reserved', roles:'Roles',database:'Database',schema:'Schema',storage:'Storage',welcome:'Welcome',invitation:'Owner invite',complete:'Published'}
+const steps: Record<string, string> = {
+  reserved: 'Reserved',
+  authorized: 'Approved',
+  roles: 'Roles',
+  database: 'Database',
+  schema: 'Schema',
+  storage: 'Storage',
+  welcome: 'Welcome',
+  invitation: 'Owner invite',
+  reactivate: 'Revalidating',
+  complete: 'Published',
+}
 type View = { data: Directory; showShop: (id: string) => void }
 export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
   const local = data.environment === 'local'
@@ -265,7 +277,8 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
     <div className="op-stack">
       {local && (
         <p className="op-note">
-          The local worker sets up isolated test databases and captures invitations locally.</p>
+          The local worker sets up isolated test databases and captures invitations locally.
+        </p>
       )}
       {error && (
         <p role="alert" className="op-error">
@@ -288,7 +301,12 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
           </div>
           <ol>
             {Object.entries(steps)
-              .filter(([key]) => key !== 'invite' || job.action !== 'adopt')
+              .filter(([key]) => {
+                if (key === 'invitation') return job.action !== 'adopt'
+                if (key === 'authorized') return job.action !== 'create'
+                if (key === 'reactivate') return job.step === 'reactivate'
+                return !['roles', 'database'].includes(key) || job.action === 'create'
+              })
               .map(([key, label]) => (
                 <li
                   key={key}
@@ -308,7 +326,17 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
               ))}
           </ol>
           <div className="op-line">
-            <p>Request {job.id}</p>
+            <div>
+              <p>Request {job.id}</p>
+              {job.step === 'complete' && job.action !== 'adopt' && (
+                <p>
+                  {job.invitationSent
+                    ? 'Owner invitation accepted by mail server · ' +
+                      new Date(job.invitationSent).toLocaleString()
+                    : 'Owner invitation awaiting mail delivery'}
+                </p>
+              )}
+            </div>
             {job.step === 'complete' ? (
               <button onClick={() => showShop(job.shopId)}>
                 View shop
@@ -334,8 +362,8 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
           </div>
           {job.failed && (
             <p className="op-note">
-              Check this request in the protected worker logs. Resolve the failed step and verify
-              any project creation or owner invite before retrying.
+              {job.reason} Resolve the failed step and verify any project creation or owner invite
+              before retrying.
             </p>
           )}
         </article>
@@ -344,7 +372,7 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
   )
 }
 function MobileOutcome({ release, platform }: { release: Release; platform: 'android' | 'ios' }) {
-  const value = release.mobile[platform]
+  const value = release.mobile?.[platform]
   if (!value) return <>{release.changes.mobile ? 'Waiting' : 'Unchanged'}</>
   return (
     <>
@@ -356,9 +384,11 @@ function MobileOutcome({ release, platform }: { release: Release; platform: 'and
 
 export function Releases({ data, showShop }: View) {
   const [commit, choose] = useState('')
-  const [query,filter]=useState('')
-  const history=[...data.releases].reverse()
-  const reports = query?history.filter(r=>[r.commit,r.phase,r.attemptAt].join(' ').includes(query)):history.slice(0,5)
+  const [query, filter] = useState('')
+  const history = [...data.releases].reverse()
+  const reports = query
+    ? history.filter((r) => [r.commit, r.phase, r.attemptAt].join(' ').includes(query))
+    : history.slice(0, 5)
   const report =
     commit === 'current'
       ? undefined
@@ -370,9 +400,17 @@ export function Releases({ data, showShop }: View) {
         host: s.host,
         status: s.status,
         schema: s.schema,
+        current: s.schema,
       }))
   return (
-    <div className="op-box op-release"><input type="search" aria-label="Search release history" placeholder="Search release history" value={query} onChange={e=>filter(e.target.value)}/>
+    <div className="op-box op-release">
+      <input
+        type="search"
+        aria-label="Search release history"
+        placeholder="Search release history"
+        value={query}
+        onChange={(e) => filter(e.target.value)}
+      />
       <div className="op-line">
         {report ? (
           <div className="op-row">
@@ -457,7 +495,9 @@ export function Releases({ data, showShop }: View) {
       {targets.length ? (
         <div className="op-table">
           {targets.map((row) => {
-            const shop = data.shops.find((s) => s.installationId === row.ref||s.shopId===row.ref)
+            const shop = data.shops.find(
+              (s) => s.installationId === row.ref || s.shopId === row.ref,
+            )
             return (
               <div key={row.ref}>
                 <div>
@@ -471,7 +511,7 @@ export function Releases({ data, showShop }: View) {
                   )}
                   <p>{row.ref}</p>
                 </div>
-                <p>Schema {row.schema ?? 'unreported'}</p>
+                <p>Schema {row.current ?? row.schema ?? 'unreported'}</p>
                 {!report && <p>{shop?.lastRelease?.slice(0, 8) ?? 'No release'}</p>}
                 <span className={'op-badge ' + row.status}>{row.status}</span>
               </div>

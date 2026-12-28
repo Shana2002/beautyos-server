@@ -5,8 +5,8 @@
   "main": "index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "start": "expo start",
-    "export:android": "expo export --platform android"
+    "start": "node ../../node_modules/expo/bin/cli start",
+    "export:android": "node ../../tools/mobile.mjs android"
   },
   "dependencies": {
     "@beautyos/shared": "workspace:*",

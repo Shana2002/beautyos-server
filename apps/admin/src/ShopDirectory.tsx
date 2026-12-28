@@ -43,11 +43,14 @@ function Monogram({ shop }: { shop: ShopEntry }) {
 }
 export function ShopDirectory({ data, api, selected, select, releases, add, busy, update }: Props) {
   const [query, search] = useState('')
+  const [status, setStatus] = useState('all')
   const [editing, edit] = useState(false)
-  const shops = data.shops.filter((s) =>
-    [s.displayName, s.host, s.installationId, s.shopId].some((value) =>
-      value.toLowerCase().includes(query.trim().toLowerCase()),
-    ),
+  const shops = data.shops.filter(
+    (s) =>
+      (status === 'all' || s.status === status) &&
+      [s.displayName, s.host, s.installationId, s.shopId].some((value) =>
+        value.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
   )
   const shop = shops.find((s) => s.shopId === selected) ?? shops[0]
   if (!data.shops.length)
@@ -62,6 +65,13 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
   return (
     <div className="op-directory">
       <div className="op-list">
+        <select value={status} aria-label="Shop status" onChange={(e) => setStatus(e.target.value)}>
+          {['all', 'active', 'suspended', 'disabled', 'incomplete'].map((v) => (
+            <option key={v} value={v}>
+              {v === 'all' ? 'All statuses' : v}
+            </option>
+          ))}
+        </select>
         <div className="op-search">
           <Search size={17} />
           <input
@@ -87,7 +97,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                 <span>{s.host}</span>
               </span>
               {s.status !== 'active' ? (
-                <span className="op-muted">Disabled</span>
+                <span className="op-muted">{s.status}</span>
               ) : s === shop ? (
                 <ChevronRight size={16} />
               ) : null}
@@ -158,7 +168,34 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                     Shop details
                   </h3>
                   <dl className="op-facts">
-                    <dt>Access</dt><dd>{['active','suspended'].includes(shop.status)&&<div className="op-actions">{(shop.status==='active'?['Suspend','Revoke sessions','Rotate code']:['Reactivate']).map(action=><button key={action} disabled={busy} onClick={()=>{if(confirm(action+' for '+shop.displayName+'?'))void update({manage:action,shopId:shop.shopId,version:shop.version},'Shop updated.').catch(()=>alert('Refresh the shop and try again.'))}}>{action}</button>)}</div>}</dd><dt>Revision</dt><dd>{shop.version}</dd><dt>Shop ID</dt>
+                    <dt>Access</dt>
+                    <dd>
+                      {['active', 'suspended'].includes(shop.status) && (
+                        <div className="op-actions">
+                          {(shop.status === 'active'
+                            ? ['Suspend', 'Revoke sessions', 'Rotate code']
+                            : ['Reactivate']
+                          ).map((action) => (
+                            <button
+                              key={action}
+                              disabled={busy}
+                              onClick={() => {
+                                if (confirm(action + ' for ' + shop.displayName + '?'))
+                                  void update(
+                                    { manage: action, shopId: shop.shopId, version: shop.version },
+                                    'Shop updated.',
+                                  ).catch(() => alert('Refresh the shop and try again.'))
+                              }}
+                            >
+                              {action}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </dd>
+                    <dt>Revision</dt>
+                    <dd>{shop.version}</dd>
+                    <dt>Shop ID</dt>
                     <dd>{shop.shopId}</dd>
                     <dt>Installation</dt>
                     <dd>{shop.installationId}</dd>
@@ -230,7 +267,7 @@ function Activation({ shop, api }: { shop: ShopEntry; api: Session }) {
     return () => {
       active = false
     }
-  }, [shop.shopId, api, attempt])
+  }, [shop.shopId, shop.version, api, attempt])
   useEffect(() => {
     if (!copied) return
     const timer = setTimeout(() => show(''), 3000)
@@ -287,7 +324,7 @@ const logoFile = /^[a-zA-Z0-9_-]+\.(png|webp|jpg)$/
 function LogoPreview({ url, local }: { url: string | null; local: boolean }) {
   const [unavailable, markUnavailable] = useState(false)
   if (!url) return <img src="/apple-touch-icon.png" alt="BeautyOS default" />
-  if (local) return <span>Custom logo preview requires a hosted shop.</span>
+
   if (unavailable) return <span role="alert">Logo unavailable. Check the public filename.</span>
   return (
     <img
@@ -321,7 +358,13 @@ function BrandEditor({
   const [file, setFile] = useState(source.branding.logoUrl?.split('/').pop() ?? '')
   const [error, fail] = useState('')
   const logoUrl = file.trim()
-    ? (local?'http://api.localhost:5173':'https://api.'+shop.host.split('.').slice(1).join('.'))+'/api/branding/'+shop.installationId+'/' + file.trim()
+    ? (local
+        ? 'http://api.localhost:5173'
+        : 'https://api.' + shop.host.split('.').slice(1).join('.')) +
+      '/api/branding/' +
+      shop.installationId +
+      '/' +
+      file.trim()
     : null
   const validColor = /^#[a-f\d]{6}$/i.test(color)
   async function submit(event: FormEvent) {
@@ -340,9 +383,7 @@ function BrandEditor({
       else
         await update(
           { brand: { shopId: shop.shopId, version, displayName: name.trim(), branding: details } },
-          local
-            ? 'Branding saved.'
-            : 'Branding published.',
+          local ? 'Branding saved.' : 'Branding published.',
         )
       close()
     } catch (e) {

@@ -50,10 +50,15 @@ const links = [
   ['Cash & bank', Wallet],
   ['Reports', ChartNoAxesColumn],
 ] as const
-type Props = { me: Member; client: Client; logout: () => void }
-export function Workspace({ me, client, logout }: Props) {
+type Props = {
+  me: Member
+  client: Client
+  logout: () => void
+  initialSection?: (typeof links)[number][0]
+}
+export function Workspace({ me, client, logout, initialSection = 'Overview' }: Props) {
   const shop = useShop()
-  const [section, select] = useState('Overview')
+  const [section, select] = useState<string>(initialSection)
   const [editor, edit] = useState<Employee | null>()
   const [employees, setTeam] = useState<Employee[]>()
   const [counts, setCounts] = useState<ReturnType<typeof summary.parse>>()

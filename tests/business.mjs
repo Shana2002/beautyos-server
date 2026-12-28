@@ -15,42 +15,60 @@ import {
 import { join, resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 
-import {names} from '../packages/db/runtime.mjs'
-import {bin as binary} from '../tools/cluster.mjs'
-export async function business(cfg,shop){
-assert(cfg.disposable)
-const dir=cfg.root,port=String(cfg.port),password=cfg.readSecret('postgres'),bin=process.env.PG_BIN||'',{login,owner}=names(shop)
-function run(name, ...args) {
-  const output = join(dir, 'result')
-  const fd = openSync(output, 'w')
-  try {
-    execFileSync(binary(name), args, {
-      stdio: ['ignore', fd, 'inherit'],
-      windowsHide: true,
-      env: { ...process.env, PGPASSWORD: password },
-    })
-  } finally {
-    closeSync(fd)
+import { names } from '../packages/db/runtime.mjs'
+import { bin as binary } from '../tools/cluster.mjs'
+export async function business(cfg, shop) {
+  assert(cfg.disposable)
+  const dir = cfg.root,
+    port = String(cfg.port),
+    password = cfg.readSecret('postgres'),
+    bin = process.env.PG_BIN || '',
+    { login, owner } = names(shop)
+  function run(name, ...args) {
+    const output = join(dir, 'result')
+    const fd = openSync(output, 'w')
+    try {
+      execFileSync(binary(name), args, {
+        stdio: ['ignore', fd, 'inherit'],
+        windowsHide: true,
+        env: { ...process.env, PGPASSWORD: password },
+      })
+    } finally {
+      closeSync(fd)
+    }
+    return readFileSync(output, 'utf8').replaceAll('\r\n', '\n')
   }
-  return readFileSync(output, 'utf8').replaceAll('\r\n', '\n')
-}
-const sql = (...args) =>
-  run(
-    'psql',
-    '-X',
-    '-qAt',
-    '-h',
-    '127.0.0.1',
-    '-p',
-    port,
-    '-U',
-    'postgres',
-    '-v',
-    'ON_ERROR_STOP=1',
-'-d',shop.dbname,...prepare(args),
-  )
-function prepare(args){if(args[0]==='-f'){const path=join(dir,'fixture.sql');writeFileSync(path,readFileSync(args[1],'utf8').replaceAll('bos_runtime',login).replaceAll('bos_owner',owner));return ['-f',path]}return args}
-sql('-c','create role anon nologin')
+  const sql = (...args) =>
+    run(
+      'psql',
+      '-X',
+      '-qAt',
+      '-h',
+      '127.0.0.1',
+      '-p',
+      port,
+      '-U',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-d',
+      shop.dbname,
+      ...prepare(args),
+    )
+  function prepare(args) {
+    if (args[0] === '-f') {
+      const path = join(dir, 'fixture.sql')
+      writeFileSync(
+        path,
+        readFileSync(args[1], 'utf8')
+          .replaceAll('bos_runtime', login)
+          .replaceAll('bos_owner', owner),
+      )
+      return ['-f', path]
+    }
+    return args
+  }
+  sql('-c', 'create role anon nologin')
   sql('-f', 'tests/access.sql')
   sql('-f', 'tests/phase2.sql')
   // Move the synthetic open session to an earlier business day, then run
@@ -79,7 +97,9 @@ sql('-c','create role anon nologin')
         binary('psql'),
         [
           '-X',
-          '-q','-d',shop.dbname,
+          '-q',
+          '-d',
+          shop.dbname,
           '-h',
           '127.0.0.1',
           '-p',
@@ -302,5 +322,4 @@ ${signatures.join('\n')}
     writeFileSync(path, source)
   } else
     assert.equal(readFileSync(path, 'utf8').replaceAll('\r\n', '\n'), source, 'Run pnpm db:types')
-
 }
