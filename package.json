@@ -19,6 +19,7 @@
     "build": "pnpm --filter @beautyos/admin build",
     "build:mobile": "pnpm --filter @beautyos/staff exec node ../../tools/mobile.mjs all",
     "scan": "node tools/scan.mjs",
+    "deploy:check": "node tools/deploy-check.mjs",
     "shops:status": "node tools/manage.mjs status",
     "db:migrations:preview": "node tools/manage.mjs preview",
     "backup": "node tools/backup.mjs backup",

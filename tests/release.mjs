@@ -150,7 +150,12 @@ export async function rehearse(cfg, a, b, add) {
   )
   assert.equal(await count(orchid), files.length - 1)
   await run()
+  const active = (await manage(cfg, 'status')).filter((shop) => shop.status === 'active')
+  assert.equal(new Set(active.map((shop) => shop.dbname)).size, 3)
   for (const s of [a, b, orchid]) {
+    const registered = active.find((shop) => shop.id === s.id)
+    assert.equal(registered.dbname, s.dbname)
+    assert.equal(registered.version, files.at(-1).version)
     assert.equal(await count(s), files.length)
     assert.equal((await verify(cfg, s, files)).current, files.at(-1).version)
   }

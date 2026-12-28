@@ -42,8 +42,11 @@ export async function manage(cfg, cmd = 'preview') {
     return using(
       privileged(cfg),
       async (c) =>
-        (await c.query('select id,host,status,version,last_release from registry order by created'))
-          .rows,
+        (
+          await c.query(
+            'select id,host,dbname,status,version,last_release from registry order by created',
+          )
+        ).rows,
     )
   if (cmd === 'preview') return release(cfg)
   if (cmd === 'apply') {
