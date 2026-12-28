@@ -1,0 +1,7 @@
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1::443"
+  green:
+    environment:
+      RELEASE_SHA: fixture-candidate

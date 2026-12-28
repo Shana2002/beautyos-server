@@ -58,7 +58,15 @@ export async function browser(cfg, app, key) {
     const shot = async (name) => {
       await page.evaluate(() => document.fonts.ready)
       const file = proof + '/' + name + '.png'
-      const snap = await page.screenshot({ path: file, animations: 'disabled' })
+      const snap = await page.screenshot({
+        path: file,
+        animations: 'disabled',
+        mask: [
+          page.locator(
+            '.op-code, img[alt*="activation QR"], input[type=password], form code, img[alt*="Authenticator"]',
+          ),
+        ],
+      })
       assert(snap.length > 9000)
       if (process.env.VISUAL_BASELINE)
         assert.deepEqual(snap, readFileSync(join(process.env.VISUAL_BASELINE, name + '.png')))

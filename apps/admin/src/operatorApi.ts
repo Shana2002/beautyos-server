@@ -55,9 +55,14 @@ export type Release = {
   phase: 'running' | 'publishing' | 'complete' | 'failed' | 'previewed'
   failedAt?: string
   changes: { web: boolean; mobile: boolean }
+  api?: { verified?: boolean }
+  worker?: { verified?: boolean }
   web?: { verified?: boolean; rollback?: string; url?: string }
   mobile: Partial<
-    Record<'android' | 'ios', { route: 'build' | 'update'; id?: string; action: string }>
+    Record<
+      'android' | 'ios',
+      { route: 'build' | 'update' | 'none'; id?: string; action: string; installation?: string }
+    >
   >
   targets: Record<string, MigrationTarget>
 }

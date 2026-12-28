@@ -376,7 +376,11 @@ function MobileOutcome({ release, platform }: { release: Release; platform: 'and
   if (!value) return <>{release.changes.mobile ? 'Waiting' : 'Unchanged'}</>
   return (
     <>
-      {value.route === 'build' ? 'Build' : 'Update'} · {value.action}
+      {value.route === 'none' ? '' : value.route === 'build' ? 'Build · ' : 'Update · '}
+      {value.action}
+      {value.installation === 'unknown' && value.route !== 'none' && (
+        <small> · Device installation unknown</small>
+      )}
       {value.id && <code>{value.id}</code>}
     </>
   )
@@ -473,6 +477,10 @@ export function Releases({ data, showShop }: View) {
                       : 'Unchanged'}
               {report.web?.url && <code>{report.web.url}</code>}
             </dd>
+            <dt>API</dt>
+            <dd>{report.api?.verified ? 'Verified' : 'Unverified'}</dd>
+            <dt>Worker</dt>
+            <dd>{report.worker?.verified ? 'Verified' : 'Unverified'}</dd>
             <dt>Android</dt>
             <dd>
               <MobileOutcome platform="android" release={report} />

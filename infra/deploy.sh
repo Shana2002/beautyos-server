@@ -6,7 +6,7 @@ if [[ ${BOS_REHEARSAL:-} != offline ]]; then read -r proof; fi
 read -r stage sha digest run sequence action
 [[ $stage =~ ^(staging|production)$ && $sha =~ ^[a-f0-9]{40}$ && $digest =~ ^sha256:[a-f0-9]{64}$ ]]
 [[ $run =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+$ && $sequence =~ ^[0-9]+$ ]]
-[[ $action =~ ^(base|preview|apply|retry|resume|status)$ ]]
+[[ $action =~ ^(base|preview|apply|retry|resume|status|mobile-(disabled|skipped|failed|queued|published))$ ]]
 if [[ ${BOS_REHEARSAL:-} == offline ]]; then
   [[ $action == preview && $stage == staging ]]
   echo "Validated offline deployment request $sha"
@@ -30,6 +30,11 @@ fi
 image="ghcr.io/${BOS_REPOSITORY,,}@$digest"
 export BOS_IMAGE="$image" RELEASE_SHA="$sha" RUN_PATH="$run"
 dc(){ docker compose --env-file .env -f infra/compose.yaml "$@"; }
+if [[ $action == mobile-* ]]; then
+  [[ $stage == production && $(cat .local/verified) == "$sha $digest" ]]
+  dc run --rm --no-deps maintenance node tools/result.mjs "$action"
+  exit 0
+fi
 docker pull "$image"
 [[ $(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image") == "$sha" ]]
 [[ $(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.source" }}' "$image") == "https://github.com/$BOS_REPOSITORY" ]]
@@ -46,16 +51,17 @@ old=$(awk '/^reverse_proxy/{split($2,a,":");print a[1]}' .local/edge/active.cadd
 next=green
 if [[ $old == green ]]; then next=blue; fi
 previous_image=$(docker inspect -f '{{.Config.Image}}' "$(dc ps -q worker)")
-previous_sha=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$previous_image")
-switch(){
- printf 'reverse_proxy %s:4810\n' "$1" >.local/edge/active.next
- mv .local/edge/active.next .local/edge/active.caddy
- dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-}
+previous_sha=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(dc ps -q worker)" | sed -n 's/^RELEASE_SHA=//p')
+[[ -n $previous_sha ]]
+source infra/switch.sh
 recover(){
  trap - ERR
- switch "$old" || echo 'Check Caddy immediately' >&2
- BOS_IMAGE="$previous_image" RELEASE_SHA="$previous_sha" dc up -d --no-deps --wait worker || echo 'Worker recovery required' >&2
+ result=restored
+ switch "$old" || result=required
+ BOS_IMAGE="$previous_image" RELEASE_SHA="$previous_sha" dc up -d --no-deps --wait worker || result=required
+ dc exec -T "$old" node tools/health.mjs || result=required
+ dc run --rm --no-deps maintenance node tools/result.mjs "$result" || echo 'Review the release report manually' >&2
+ echo "Previous application recovery $result" >&2
  exit 1
 }
 dc stop -t 90 worker

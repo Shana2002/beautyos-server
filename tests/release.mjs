@@ -2,6 +2,8 @@ import { mkdirSync, openSync, closeSync, readFileSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { deploymentRequest } from '../tools/request.mjs'
+import { recordResult } from '../tools/result.mjs'
 import { changes, eligible, manage } from '../tools/manage.mjs'
 import { release, locked, privileged, manifest, verify } from '../apps/worker/migrate.mjs'
 import { using, hash, one } from '../packages/db/runtime.mjs'
@@ -69,6 +71,25 @@ export async function rehearse(cfg, a, b, add) {
   next(1)
   cfg.sha = commit('test.txt', 'repair')
   assert.deepEqual(changes(repo, base, cfg.sha, output), ['database'])
+  const artifact = JSON.stringify(files.map((f) => [f.filename, f.checksum]))
+  writeFileSync(join(cfg.root, 'release.json'), artifact)
+  const request = {
+    STAGE: 'staging',
+    GITHUB_REF: event.ref,
+    GITHUB_SHA: cfg.sha,
+    DIGEST: 'sha256:' + hash(artifact),
+    GITHUB_REPOSITORY: 'owner/new',
+    GITHUB_RUN_ID: '2',
+    GITHUB_RUN_NUMBER: '1',
+    ACTION: 'apply',
+  }
+  assert.equal(
+    deploymentRequest(request),
+    'staging ' + cfg.sha + ' ' + request.DIGEST + ' owner/new/actions/runs/2 1 apply',
+  )
+  assert.throws(() => deploymentRequest({ ...request, GITHUB_REF: 'refs/heads/other' }))
+  assert.throws(() => deploymentRequest({ ...request, ACTION: 'unrecognized' }))
+  console.log('Offline deployment request', deploymentRequest(request))
   const run = (opts = {}) => release(cfg, { files, preview: false, canary: b.id, ...opts })
   const alter = (sql, params = []) => using(privileged(cfg), (c) => c.query(sql, params))
   await alter("update registry set secret_ref='missing' where id=$1", [a.id])
@@ -133,6 +154,27 @@ export async function rehearse(cfg, a, b, add) {
     assert.equal(await count(s), files.length)
     assert.equal((await verify(cfg, s, files)).current, files.at(-1).version)
   }
+  const path = 'owner/new/actions/runs/2'
+  const verified = await run({ runPath: path })
+  await assert.rejects(recordResult(cfg, 'mobile-published', path))
+  await alter(
+    "update releases set report=jsonb_set(report,'{web}',jsonb_build_object('verified',true)) where id=$1",
+    [verified.id],
+  )
+  await assert.rejects(recordResult(cfg, 'mobile-published', path + '1'))
+  const queued = await recordResult(cfg, 'mobile-queued', path)
+  assert.equal(queued.mobile.android.installation, 'unknown')
+  assert.equal((await alter("select 1 from cursors where component='mobile'")).rowCount, 0)
+  const published = await recordResult(cfg, 'mobile-published', path)
+  assert.equal(published.mobile.ios.action, 'Published')
+  assert.equal(
+    (await alter("select sha from cursors where component='mobile'")).rows[0].sha,
+    cfg.sha,
+  )
+  await run({ runPath: path + '1' })
+  const failed = await recordResult(cfg, 'restored', path + '1')
+  assert.equal(failed.web.rollback, 'restored')
+  assert.equal(failed.phase, 'failed')
   assert.deepEqual(await totals(a), baseline)
   const scratch = await alter("select 1 from pg_database where datname like 'bos_verify_%'")
   if (process.platform === 'win32') assert(scratch.rowCount >= 2)

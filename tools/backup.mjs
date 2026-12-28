@@ -166,6 +166,34 @@ export async function restore(cfg, directory, installation) {
 }
 export async function drill(cfg, s, other) {
   assert(cfg.disposable)
+  const { ownerReport, reportCsv, topics } = await import('../packages/shared/src/reports.ts')
+  const exportsFor = (db) =>
+    using(privileged(cfg, db), async (c) => {
+      // A synthetic session exists only inside this disposable, rolled-back comparison.
+      await c.query('begin')
+      try {
+        const member = await one(
+          c,
+          "select a.user_id from salon.staff_accounts a join salon.employees e on e.id=a.employee_id where a.role='admin' and e.active and user_id is not null order by a.user_id limit 1",
+        )
+        assert(member)
+        const session = await one(
+          c,
+          "insert into identity.sessions(user_id,verified,not_after) values($1,true,now()+interval '1 minute') returning id",
+          [member.user_id],
+        )
+        await c.query("select set_config('beautyos.claims',$1,true)", [
+          JSON.stringify({ sub: member.user_id, session_id: session.id }),
+        ])
+        const data = ownerReport.parse(
+          (await one(c, "select public.owner_report('2024-01-31',true) result")).result,
+        )
+        return topics.map((topic) => reportCsv(data, topic, true))
+      } finally {
+        await c.query('rollback')
+      }
+    })
+  const originalExports = await exportsFor(s.dbname)
   const snapshot = (db) =>
     using(privileged(cfg, db), (c) =>
       one(
@@ -184,6 +212,15 @@ export async function drill(cfg, s, other) {
   for (const target of [s, other]) {
     const db = await restore(cfg, dir, target.installation)
     assert.deepEqual(await snapshot(db), target === s ? before : second)
+    if (target === s) assert.deepEqual(await exportsFor(db), originalExports)
+    await using(privileged(cfg, db), async (c) => {
+      assert.equal((await c.query('select 1 from identity.sessions')).rowCount, 0)
+      assert.equal((await c.query('select 1 from identity.links where not used')).rowCount, 0)
+      assert.equal(
+        (await c.query('select 1 from identity.outbox where next_try is not null')).rowCount,
+        0,
+      )
+    })
     assert.equal(
       (
         await using(privileged(cfg, db), (c) =>
@@ -197,7 +234,7 @@ export async function drill(cfg, s, other) {
   }
   assert.deepEqual(await snapshot(other.dbname), second)
   console.log(
-    'Encrypted recovery matched invoices, money, stock, history and private bytes in isolated fresh databases.',
+    'Encrypted recovery matched invoices, money, stock, report CSVs, history and private bytes in isolated fresh databases.',
   )
 }
 if (import.meta.main) {

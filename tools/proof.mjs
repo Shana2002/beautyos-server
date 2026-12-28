@@ -31,7 +31,9 @@ export async function verifyRelease(token, expected, keys) {
   assert.equal(payload.runner_environment, 'github-hosted')
   assert.equal(
     payload.event_name,
-    ['apply', 'base'].includes(action) ? 'push' : 'workflow_dispatch',
+    ['apply', 'base'].includes(action) || action.startsWith('mobile-')
+      ? 'push'
+      : 'workflow_dispatch',
   )
   assert.equal(repo + '/actions/runs/' + payload.run_id, run)
   assert.equal(String(payload.run_number), String(sequence))
