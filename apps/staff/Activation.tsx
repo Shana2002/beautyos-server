@@ -11,12 +11,8 @@ import {
   type Shop,
 } from '@beautyos/shared'
 import { readBinding, verify, type Activation } from './binding'
+import { expoPreview, origin as configuredOrigin, stage } from './runtime'
 import { colors } from './theme'
-declare const process: { env: Record<string, string | undefined> }
-const stage =
-  __DEV__ && !process.env.EXPO_PUBLIC_API_ORIGIN
-    ? 'local'
-    : (process.env.EXPO_PUBLIC_ENVIRONMENT ?? 'unconfigured')
 const key = 'beautyos.server.active.' + stage
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 const Current = createContext<Shop | null>(null)
@@ -27,10 +23,7 @@ class Rejected extends Error {}
 async function lookup(code: string, signal: AbortSignal) {
   const parsed = selector.safeParse(code)
   if (!parsed.success) throw new Rejected(publicError(400))
-  const origin = apiOrigin(
-    process.env.EXPO_PUBLIC_API_ORIGIN ?? (stage === 'local' ? 'http://127.0.0.1:5173' : undefined),
-    stage,
-  )
+  const origin = apiOrigin(configuredOrigin, stage)
   const controller = new AbortController()
   const abort = () => controller.abort()
   const timer = setTimeout(abort, 9000)
@@ -83,7 +76,7 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
   const controller = useRef(new AbortController())
   const running = useRef(false)
   function save(value: Activation) {
-    SecureStore.setItem(key, JSON.stringify(value), options)
+    if (!expoPreview) SecureStore.setItem(key, JSON.stringify(value), options)
     activate(value)
     select(undefined)
     enter('')
@@ -97,6 +90,7 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
       lock(false)
       say('')
       try {
+        if (expoPreview) return
         const raw = SecureStore.getItem(key)
         if (!raw) return
         const old = readBinding(raw, stage)
@@ -155,7 +149,7 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
           },
           switchShop() {
             try {
-              SecureStore.setItem(key, '', options)
+              if (!expoPreview) SecureStore.setItem(key, '', options)
               activate(undefined)
             } catch {
               Alert.alert('Could not switch shops.')
@@ -166,6 +160,8 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
     )
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
         flexGrow: 1,
@@ -194,6 +190,11 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
         >
           BeautyOS
         </Text>
+        {expoPreview && (
+          <Text style={{ color: colors.accent, fontWeight: '600' }}>
+            Staging · Use a test shop only
+          </Text>
+        )}
         {busy ? (
           <Text>Checking shop…</Text>
         ) : locked ? (
@@ -262,8 +263,8 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
               </Text>
             </Pressable>
             <Text style={{ color: colors.muted, fontSize: 13 }}>
-              Changing systems? Sync the previous app and check pending sales with the owner
-              before entering the new code. Keep the previous app and its data until reconciled.
+              Changing systems? Sync the previous app and check pending sales with the owner before
+              entering the new code. Keep the previous app and its data until reconciled.
             </Text>
           </>
         )}

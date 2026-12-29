@@ -59,7 +59,7 @@ export async function takeReceiptPhoto(): Promise<ExpenseReceipt | undefined> {
     throw new ReceiptError(
       permission.canAskAgain
         ? 'Allow camera access to take a photo, or choose a file.'
-        : `Allow camera access in Android Settings → Apps → ${appName} → Permissions, or choose a file.`,
+        : `Allow camera access in device settings to take a photo for ${appName}, or choose a file.`,
     )
   }
   const result = await launchCameraAsync({ mediaTypes: ['images'], quality: 1 })

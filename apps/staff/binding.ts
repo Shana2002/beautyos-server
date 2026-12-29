@@ -14,8 +14,14 @@ export function verify(old: Activation, next: Shop) {
   if (!sameShop(old.shop, next)) throw Error('Shop identity changed.')
   return { code: old.code, shop: next }
 }
-export function database(shop: Shop) {
-  return { file: binding(shop) + '.db', prefix: binding(shop) }
+export function database(shop: Shop, expoPreview = false) {
+  const prefix = binding(shop)
+  const memory = expoPreview && shop.environment === 'staging'
+  return {
+    file: memory ? ':memory:' : prefix + '.db',
+    prefix,
+    encrypted: !memory && shop.environment !== 'local',
+  }
 }
 export function pending(rows: { owner: string; ledger: string; draft: string }[], shop: Shop) {
   const prefix = database(shop).prefix + '|'

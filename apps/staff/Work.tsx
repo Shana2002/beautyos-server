@@ -11,6 +11,7 @@ import { StaffWork } from './sync'
 
 import { binding, type Shop } from '@beautyos/shared'
 import { database, pending } from './binding'
+import { expoPreview } from './runtime'
 type Access = {
   project: string
   member: Member
@@ -28,6 +29,7 @@ export function remember(
   last: number,
   checked = Date.now(),
 ) {
+  if (expoPreview) return
   SecureStore.setItem(
     sessionKey(shop),
     JSON.stringify({ project: binding(shop), member, authId, refresh, last, checked }),
@@ -35,9 +37,11 @@ export function remember(
   )
 }
 export function forget(shop: Shop) {
+  if (expoPreview) return
   SecureStore.setItem(sessionKey(shop), '')
 }
 export function restore(shop: Shop): Access | undefined {
+  if (expoPreview) return
   const raw = SecureStore.getItem(sessionKey(shop))
   if (!raw) return
   const saved: Access = JSON.parse(raw)
@@ -54,9 +58,9 @@ export function restore(shop: Shop): Access | undefined {
   forget(shop)
 }
 export function storageFor(shop: Shop) {
-  const { file, prefix } = database(shop)
+  const { file, prefix, encrypted } = database(shop, expoPreview)
   const db = openDatabaseSync(file, { useNewConnection: true })
-  if (shop.environment !== 'local') {
+  if (encrypted) {
     const slot = 'beautyos.db.' + prefix
     let key = SecureStore.getItem(slot)
     if (!key) {

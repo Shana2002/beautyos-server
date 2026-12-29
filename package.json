@@ -10,6 +10,7 @@
     "dev": "node tools/dev.mjs",
     "admin": "pnpm --filter @beautyos/admin dev",
     "staff": "pnpm --filter @beautyos/staff start",
+    "staff:staging": "node tools/staff-staging.mjs",
     "lint": "node node_modules/prettier/bin/prettier.cjs --check apps/api apps/worker packages/db tools tests/integration.mjs packages/shared/src/client.ts",
     "typecheck": "node node_modules/typescript/bin/tsc -p packages/shared && node node_modules/typescript/bin/tsc -p apps/admin && node node_modules/typescript/bin/tsc -p apps/staff && node node_modules/typescript/bin/tsc -p packages/db",
     "test": "node --test --test-isolation=none tests/*.test.mjs",

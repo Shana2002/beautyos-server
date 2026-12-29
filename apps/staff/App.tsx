@@ -38,12 +38,14 @@ import { Calendar } from './Calendar'
 import { Customers } from './Customers'
 import { Expenses } from './Expenses'
 import { useNetworkState } from 'expo-network'
+import Constants from 'expo-constants'
 import { useFonts } from 'expo-font'
 import * as SplashScreen from 'expo-splash-screen'
 import { colors, fonts } from './theme'
 import { ConnectionError } from '@beautyos/shared'
 import { ActivationGate, type ActiveProps } from './Activation'
 import { safeUpdate } from './binding'
+import { expoPreview } from './runtime'
 import * as Updates from 'expo-updates'
 import { Workspace, storageFor, remember, restore, forget, SyncBanner, SyncStatus } from './Work'
 import { billCustomer, expired as isExpired, type Draft } from './offline'
@@ -378,6 +380,9 @@ function Session({
   return (
     <KeyboardAvoidingView behavior="height" style={s.root} onTouchStart={touch}>
       <StatusBar barStyle="dark-content" />
+      {expoPreview && (
+        <Text style={s.preview}>Staging · Unsynced work is lost on sign-out or reload.</Text>
+      )}
       {covered && (
         <View style={s.center}>
           <Text>{offline ? 'Reconnect to verify access.' : 'Checking access…'}</Text>
@@ -501,7 +506,11 @@ function Session({
               animationType="slide"
               onRequestClose={() => toggle(false)}
             >
-              <ScrollView onTouchStart={touch} contentContainerStyle={s.body}>
+              <ScrollView
+                contentInsetAdjustmentBehavior="automatic"
+                onTouchStart={touch}
+                contentContainerStyle={s.body}
+              >
                 <View style={u.inline}>
                   <Text style={[s.h1, s.full]}>Account</Text>
                   <Pressable style={s.tab} onPress={() => toggle(false)}>
@@ -552,10 +561,17 @@ const s = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.ivory,
-    paddingTop: StatusBar.currentHeight ?? 28,
+    paddingTop: StatusBar.currentHeight ?? Constants.statusBarHeight,
     paddingBottom: 32,
   },
   full: { flex: 1 },
+  preview: {
+    backgroundColor: colors.highlight,
+    color: colors.accent,
+    fontSize: 13,
+    padding: 8,
+    textAlign: 'center',
+  },
   actions: { maxWidth: 520 },
   horizontal: { flexDirection: 'row' },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },

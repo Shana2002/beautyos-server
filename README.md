@@ -19,8 +19,17 @@ pnpm dev
 2. Open the .eml files in `.local/dev/inbox` in a text editor. Use the full welcome URL including its fragment. Each invitation lasts one hour and can be opened once. Set a unique password of at least 12 characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
 3. In Shops choose Add shop. Enter Orchid Salon and an owner email. Check the slug and select Create new on this server. Review, Confirm and queue, then refresh Setup queue. View shop shows the code and QR. Each new database starts with an owner reservation and reference settings only. Check physical names with `pnpm shops:status` and compare the installation suffixes.
 4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
-5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For a physical iPhone use an isolated HTTPS staging build with a new identifier and a synthetic shop. Keep the public demo off all LAN interfaces.
+5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+## iPhone staging preview
+
+1. Connect the iPhone and computer to the same trusted Wi-Fi. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
+2. Run `pnpm staff:staging` from the repository root. Only Metro runs on the LAN. The app uses `https://api.stage.beautyos.bytelooptechnologies.com` and does not need the local API or database.
+3. Scan the terminal QR with the iPhone Camera, open Expo Go and allow local network access. In BeautyOS, enter the test shop code or scan the shop's separate QR. Confirm the shop name and sign in with a staging staff account.
+4. Check Today, open the account panel and verify sync status before signing out. Press Ctrl+C in the terminal to stop Metro.
+
+Use synthetic data only. Synced changes reach the staging server. The Expo Go preview keeps the shop, session and SQLite work in memory. Closing or reloading the app clears them. Signing out also discards drafts and unsynced changes. For encrypted offline storage and restart tests, use a signed staging build with a separate iOS identifier.
 
 ## Commands
 
