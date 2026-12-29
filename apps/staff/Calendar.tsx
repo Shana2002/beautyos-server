@@ -401,7 +401,13 @@ export function Calendar({
       <View style={s.heading}>
         <Text style={s.title}>Today</Text>
         {!wide && (
-          <Pressable accessibilityLabel="Account and receipts" onPress={profile}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="My profile and receipts"
+            hitSlop={6}
+            style={({ pressed }) => pressed && s.dim}
+            onPress={profile}
+          >
             <Avatar name={account} />
           </Pressable>
         )}

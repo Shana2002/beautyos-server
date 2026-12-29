@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { colors } from './theme'
 import { Panes, Heading, Next, Metric, Select, Status, Total, u, useTablet } from './Layout'
-import { Check, Banknote, Landmark } from 'lucide-react-native'
+import { Check, Banknote, ChevronRight, Landmark, ReceiptText } from 'lucide-react-native'
 import { salonDay, dateLabel, type Catalog } from '@beautyos/shared'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import {
   localTime,
+  timeLabel,
   paymentStatus,
   transferInput,
   adjustPrice,
@@ -22,6 +23,7 @@ import {
   type Receipt,
 } from '@beautyos/shared'
 import { Action, s } from './Controls'
+import { useShop } from './Activation'
 import { useWork } from './Work'
 
 export function PriceEdit({
@@ -240,17 +242,7 @@ function usePaymentFields(total: number, locked: boolean, enabled = true) {
   return { input, methods, fields, button: bank ? 'Record transfer' : 'Confirm cash' }
 }
 
-function Replacement({
-  client,
-  sale,
-  offline,
-  done,
-}: {
-  client: Client
-  sale: Receipt
-  offline: boolean
-  done: (bill: Receipt) => void
-}) {
+function Replacement({ sale, done }: { sale: Receipt; done: () => void }) {
   const work = useWork()
   const [message, report] = useState('')
   const [busy, lock] = useState(false)
@@ -278,8 +270,7 @@ function Replacement({
           ...payment.input,
         },
       })
-      const updated = work.view.sales.find((r) => r.id === sale.id)
-      if (updated) done(updated)
+      if (work.view.sales.some((r) => r.id === sale.id)) done()
     } catch (e) {
       report((e as Error).message)
     } finally {
@@ -361,65 +352,112 @@ function BillDetails({ sale }: { sale: Receipt }) {
   )
 }
 
-import { useShop } from './Activation'
-export function TodaySales({ client, offline }: { client: Client; offline: boolean }) {
+export function useTodaySales(enabled: boolean, offline: boolean) {
   const work = useWork()
-  const rows = work.view.sales.filter((r) => salonDay(new Date(r.posted_at)) === salonDay())
-  const [choice, open] = useState<Receipt>()
-  const selected = rows.find((r) => r.id === choice?.id)
-  const [tick, refresh] = useState(0)
+  const today = salonDay()
+  const sales = work.view.sales
+  const rows = useMemo(
+    () => sales.filter((r) => salonDay(new Date(r.posted_at)) === today),
+    [sales, today],
+  )
+  const [tick, reload] = useState(0)
+  const [billsState, setBillsState] = useState<'loading' | 'ready' | 'saved'>('loading')
   useEffect(() => {
-    if (!offline) void work.transactions('bills')
-  }, [work, tick, offline])
+    if (offline || !enabled) return
+    let active = true
+    setBillsState('loading')
+    void work.transactions('bills').then((loaded) => {
+      if (active) setBillsState(loaded ? 'ready' : 'saved')
+    })
+    return () => {
+      active = false
+    }
+  }, [work, offline, enabled, today, tick])
+
+  const savedOnly = offline || billsState === 'saved'
+  const refreshing = !offline && billsState === 'loading'
+  const summary = rows.length
+    ? `${rows.length} ${savedOnly ? 'saved ' : ''}${rows.length === 1 ? 'bill' : 'bills'} today`
+    : savedOnly
+      ? 'No saved bills today'
+      : refreshing
+        ? 'Checking today’s bills…'
+        : 'No bills yet today'
+  return { rows, summary, offline, refreshing, savedOnly, refresh: () => reload((n) => n + 1) }
+}
+
+export function TodaySales({
+  sales,
+  selected,
+  open,
+}: {
+  sales: ReturnType<typeof useTodaySales>
+  selected?: Receipt
+  open: (id: string) => void
+}) {
+  const { rows, summary, offline, refreshing, savedOnly, refresh } = sales
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 12 }}>
       <View style={s.heading}>
-        <Text style={s.name}>My bills & payments</Text>
-        <Action
-          title="Refresh"
-          subtle
-          onPress={() => {
-            open(undefined)
-            refresh(tick + 1)
-          }}
-        />
+        <Text style={[s.name, s.grow]}>Today · {dateLabel(salonDay())}</Text>
+        {!offline && (
+          <Action
+            title={refreshing ? 'Refreshing…' : 'Refresh'}
+            disabled={refreshing}
+            subtle
+            onPress={refresh}
+          />
+        )}
       </View>
+      {savedOnly && (
+        <Text style={s.meta}>
+          {offline ? 'Offline' : 'Couldn’t refresh'} · Showing bills saved on this device.
+        </Text>
+      )}
       {selected ? (
         <>
           <BillDetails sale={selected} />
-          {selected.status === 'rejected' && (
-            <Replacement
-              client={client}
-              offline={offline}
-              sale={selected}
-              done={(result) => {
-                open(result)
-                refresh((n) => n + 1)
-              }}
-            />
-          )}
-          <Action title="All sales" subtle onPress={() => open(undefined)} />
+          {selected.status === 'rejected' && <Replacement sale={selected} done={refresh} />}
         </>
-      ) : rows?.length ? (
-        rows.map((r) => (
-          <Action
-            key={r.id}
-            subtle
-            title={
-              '#FS-' +
-              r.number +
-              ' · ' +
-              paymentStatus(r) +
-              ' · ' +
-              r.lines[0].name +
-              ' · ' +
-              formatLkr(r.total_cents)
-            }
-            onPress={() => open(r)}
-          />
-        ))
+      ) : rows.length ? (
+        <View style={u.list}>
+          {rows.map((r, i) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                u.row,
+                i === rows.length - 1 && { borderBottomWidth: 0 },
+                pressed && s.dim,
+              ]}
+              onPress={() => open(r.id)}
+            >
+              <View style={[s.grow, { gap: 6 }]}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                  }}
+                >
+                  <Text style={s.name}>#FS-{r.number}</Text>
+                  <Text style={s.money}>{formatLkr(r.total_cents)}</Text>
+                </View>
+                <Text style={s.meta} numberOfLines={2}>
+                  {timeLabel(localTime(r.posted_at))} · {r.lines[0]?.name}
+                </Text>
+                <Status label={paymentStatus(r)} />
+              </View>
+              <ChevronRight color={colors.muted} size={18} />
+            </Pressable>
+          ))}
+        </View>
       ) : (
-        <Text style={s.meta}>{rows ? 'No sales yet today.' : 'Loading…'}</Text>
+        <View style={[s.sheet, { alignItems: 'center', paddingVertical: 36 }]}>
+          <ReceiptText size={30} color={colors.accent} />
+          <Text style={s.name}>{summary}</Text>
+        </View>
       )}
     </View>
   )

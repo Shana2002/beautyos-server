@@ -5,7 +5,6 @@ import {
   AppState,
   Alert,
   Image,
-  Modal,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -20,10 +19,8 @@ import {
   appName,
   connect,
   endSession,
-  initials,
   readAccess,
   signIn,
-  timeLabel,
   type Member,
   type Customer,
   type BillCustomer,
@@ -31,9 +28,9 @@ import {
   type DraftLine,
 } from '@beautyos/shared'
 import { ReceiptText, CalendarDays, Users, Wallet, Banknote } from 'lucide-react-native'
-import { Avatar, u } from './Layout'
+import { Avatar } from './Layout'
 import { Cash, NewBill } from './Till'
-import { TodaySales } from './Payment'
+import { StaffProfile } from './Profile'
 import { Calendar } from './Calendar'
 import { Customers } from './Customers'
 import { Expenses } from './Expenses'
@@ -47,7 +44,7 @@ import { ActivationGate, type ActiveProps } from './Activation'
 import { safeUpdate } from './binding'
 import { expoPreview } from './runtime'
 import * as Updates from 'expo-updates'
-import { Workspace, storageFor, remember, restore, forget, SyncBanner, SyncStatus } from './Work'
+import { Workspace, storageFor, remember, restore, forget, SyncBanner } from './Work'
 import { billCustomer, expired as isExpired, type Draft } from './offline'
 import { useAppUpdates } from './AppUpdates'
 
@@ -324,7 +321,7 @@ function Session({
       Alert.alert('Could not check pending work. Keep this shop selected.')
     }
   }
-  const [profile, toggle] = useState(false)
+  const [profile, showProfile] = useState<'profile' | 'sync'>()
   const nav = (
     <View style={wide ? s.rail : s.tabs}>
       {wide && (
@@ -365,8 +362,8 @@ function Session({
       {wide && account && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Account and receipts"
-          onPress={() => toggle(true)}
+          accessibilityLabel="My profile and receipts"
+          onPress={() => showProfile('profile')}
           style={{ marginTop: 'auto', alignItems: 'center', gap: 6 }}
         >
           <Avatar name={account.name} />
@@ -457,7 +454,7 @@ function Session({
       ) : (
         <Workspace.Provider value={work}>
           {!covered && updates.banner}
-          {!covered && <SyncBanner open={() => toggle(true)} />}
+          {!covered && <SyncBanner open={() => showProfile('sync')} />}
           <View style={[s.full, wide && s.horizontal, covered && { display: 'none' }]}>
             {wide && nav}
             <View style={screen === 'New bill' ? s.full : { display: 'none' }}>
@@ -491,7 +488,7 @@ function Session({
               <Cash client={client!} offline={offline} />
             ) : (
               <Calendar
-                profile={() => toggle(true)}
+                profile={() => showProfile('profile')}
                 account={account.name}
                 client={client!}
                 offline={offline}
@@ -501,55 +498,23 @@ function Session({
                 openBill={openBill}
               />
             )}
-            <Modal
-              visible={profile && !covered}
-              animationType="slide"
-              onRequestClose={() => toggle(false)}
-            >
-              <ScrollView
-                contentInsetAdjustmentBehavior="automatic"
-                onTouchStart={touch}
-                contentContainerStyle={s.body}
+            {profile && (
+              <StaffProfile
+                initialPage={profile}
+                visible={!covered}
+                signingOut={busy}
+                account={account}
+                shopName={shop.displayName}
+                offline={offline}
+                hasDraft={hasDraft}
+                touch={touch}
+                close={() => showProfile(undefined)}
+                leave={leave}
               >
-                <View style={u.inline}>
-                  <Text style={[s.h1, s.full]}>Account</Text>
-                  <Pressable style={s.tab} onPress={() => toggle(false)}>
-                    <Text style={s.chosen}>Close</Text>
-                  </Pressable>
-                </View>
-                <Text style={s.name}>{shop.displayName}</Text>
-                <Text style={s.muted}>
-                  BeautyOS {require('./app.json').expo.version} · Sign out to switch shops.
-                </Text>
-                <SyncStatus />
                 {updates.settings}
-                <View style={s.panel}>
-                  <View style={s.identity}>
-                    <Text style={s.initials}>{initials(account.name)}</Text>
-                    <View style={s.full}>
-                      <Text style={s.name}>{account.name}</Text>
-                      <Text style={s.muted}>{account.job}</Text>
-                    </View>
-                  </View>
-                  <Text style={s.label}>Typical shift</Text>
-                  <Text style={s.name}>
-                    {timeLabel(account.start)} – {timeLabel(account.end)}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => leave('Sign in with your own account.')}
-                    style={s.primary}
-                  >
-                    <Text style={s.white}>Switch account</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => leave()} style={s.tab}>
-                    <Text style={s.chosen}>Sign out</Text>
-                  </Pressable>
-                </View>
-                <TodaySales client={client!} offline={offline} />
                 <DeveloperCredit />
-              </ScrollView>
-            </Modal>
+              </StaffProfile>
+            )}
             {!wide && nav}
           </View>
         </Workspace.Provider>
@@ -572,7 +537,6 @@ const s = StyleSheet.create({
     padding: 8,
     textAlign: 'center',
   },
-  actions: { maxWidth: 520 },
   horizontal: { flexDirection: 'row' },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: {
@@ -641,34 +605,6 @@ const s = StyleSheet.create({
   },
   dim: { opacity: 0.55 },
   white: { fontFamily: 'Inter', color: 'white', fontSize: 16, fontWeight: '600' },
-  body: { padding: 24 },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-  },
-  name: { fontFamily: 'Inter', fontSize: 18, color: colors.plum, fontWeight: '600' },
-  initials: {
-    fontFamily: 'Inter',
-    fontWeight: '600',
-    backgroundColor: colors.highlight,
-    color: colors.plum,
-    borderRadius: 26,
-    padding: 14,
-    fontSize: 18,
-  },
-  panel: {
-    backgroundColor: 'white',
-    maxWidth: 520,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
-    marginTop: 12,
-  },
   tabs: { backgroundColor: 'white', flexDirection: 'row', paddingVertical: 8 },
   rail: { width: 100, backgroundColor: colors.plum, padding: 10, gap: 8 },
   railBrand: { alignItems: 'center', marginVertical: 8 },

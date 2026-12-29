@@ -5,6 +5,7 @@ import { openDatabaseSync } from 'expo-sqlite'
 import * as SecureStore from 'expo-secure-store'
 import { type Client, type Member, formatLkr, localTime, salonDay } from '@beautyos/shared'
 import { Action, s } from './Controls'
+import { u } from './Layout'
 import { device } from './device'
 import { expired, related, type Entry } from './offline'
 import { StaffWork } from './sync'
@@ -155,9 +156,25 @@ function details(entry: Entry, work: StaffWork) {
       : 'Tendered ' + formatLkr(c.payload.tendered_cents),
   ].join('\n')
 }
+export function syncSummary(work: StaffWork) {
+  const { queue } = work.state
+  const issues = queue.filter((e) => e.error).length
+  if (issues)
+    return {
+      message: `${issues} ${issues === 1 ? 'entry needs' : 'entries need'} attention`,
+      warning: true,
+    }
+  const message = work.syncing
+    ? 'Syncing changes…'
+    : queue.length
+      ? queue.length + ' waiting to sync'
+      : 'No changes waiting to sync'
+  return { message, warning: !!work.warning }
+}
 export function SyncStatus() {
   const work = useWork()
   const { queue, recent } = work.state
+  const sync = syncSummary(work)
   function resolve(entry: Entry) {
     const key = entry.change.key
     const group = related(queue, key)
@@ -179,13 +196,31 @@ export function SyncStatus() {
     )
   }
   return (
-    <View style={{ gap: 10, marginVertical: 16 }}>
-      <Text style={s.name}>Sync status · {work.online ? 'Online' : 'Offline'}</Text>
-      <Text style={s.meta}>
-        {queue.length
-          ? 'Keep this device until all entries sync. Sign back into this account to continue after signing out.'
-          : 'No changes waiting to sync.'}
-      </Text>
+    <View style={{ gap: 14 }}>
+      <View style={s.sheet}>
+        <Text
+          style={sync.warning ? s.warning : work.online ? s.good : s.accent}
+          accessibilityLiveRegion="polite"
+        >
+          {work.online ? 'Online' : 'Offline'} · {sync.message}
+        </Text>
+        {!!work.warning && <Text style={s.warning}>{work.warning}</Text>}
+        {!!queue.length && (
+          <Text style={s.meta}>
+            {expoPreview
+              ? 'Keep this preview open until all entries sync. Signing out or reloading discards unsynced changes.'
+              : 'Keep this device until all entries sync. Sign back into this account to continue after signing out.'}
+          </Text>
+        )}
+        {!work.online && queue.some((entry) => entry.error) && (
+          <Text style={s.accent}>Reconnect to retry or reconcile an entry.</Text>
+        )}
+      </View>
+      {!!queue.length && (
+        <Text style={u.sub} accessibilityRole="header">
+          Pending changes
+        </Text>
+      )}
       {queue.map((entry) => (
         <View key={entry.change.key} style={s.sheet}>
           <Text style={s.name}>{entry.label}</Text>
@@ -218,11 +253,24 @@ export function SyncStatus() {
           )}
         </View>
       ))}
-      {recent.slice(0, 10).map((r) => (
-        <Text key={r.key} style={s.meta}>
-          {r.resolved ? 'Reconciled' : 'Synced'} · {r.label} · {r.key.slice(0, 8)}
-        </Text>
-      ))}
+      {!!recent.length && (
+        <>
+          <Text style={u.sub} accessibilityRole="header">
+            Recent activity
+          </Text>
+          <View style={u.list}>
+            {recent.slice(0, 10).map((r) => (
+              <View key={r.key} style={{ gap: 4, paddingVertical: 10 }}>
+                <Text style={s.name}>{r.label}</Text>
+                <Text style={s.meta}>
+                  {r.resolved ? 'Reconciled' : 'Synced'} · {salonDay(new Date(r.at))} ·{' '}
+                  {r.key.slice(0, 8)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
     </View>
   )
 }
