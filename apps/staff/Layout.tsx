@@ -13,18 +13,23 @@ export function Panes({
   detail,
   focus,
   screen,
+  stickyHeaderIndices,
+  keepListMounted,
 }: {
   children: ReactNode
   detail?: ReactNode
   focus?: boolean
   screen?: string
+  stickyHeaderIndices?: number[]
+  keepListMounted?: boolean
 }) {
   const wide = useTablet()
   return (
     <View style={s.split}>
-      {(wide || !focus) && (
+      {(wide || !focus || keepListMounted) && (
         <ScrollView
-          style={s.grow}
+          style={[s.grow, !wide && focus && { display: 'none' }]}
+          stickyHeaderIndices={stickyHeaderIndices}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[u.content, wide && { padding: 26 }]}
         >
