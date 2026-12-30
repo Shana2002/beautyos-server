@@ -15,16 +15,22 @@ export function recordPosition(button: HTMLButtonElement) {
 
 export type RecordPosition = ReturnType<typeof recordPosition>
 
-export function useRecordReturn(ready: boolean, initial?: RecordPosition) {
+export function useRecordReturn(
+  ready: boolean,
+  initial?: RecordPosition,
+  revealPage?: (button: HTMLButtonElement) => boolean,
+) {
   const pending = useRef(initial)
   useLayoutEffect(() => {
     const saved = pending.current
     if (!ready || !saved) return
-    pending.current = undefined
     const rows = [...document.querySelectorAll<HTMLButtonElement>('main button[data-record]')]
     const matches = rows.filter((row) => row.dataset.record === saved.id)
     const button =
       matches[saved.occurrence] ?? matches[0] ?? rows[Math.min(saved.index, rows.length - 1)]
+    // A new sale can move the original row across a page boundary during a drill-down.
+    if (button && revealPage?.(button)) return
+    pending.current = undefined
     if (!button) {
       document.querySelector('main')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
@@ -35,7 +41,7 @@ export function useRecordReturn(ready: boolean, initial?: RecordPosition) {
     const inset = document.querySelector('.mobile-bar')?.getBoundingClientRect().bottom ?? 0
     const top = Math.max(inset + 6, Math.min(saved.top, window.innerHeight - rect.height - 6))
     window.scrollBy(0, rect.top - top)
-  }, [ready])
+  }, [ready, revealPage])
   return (button: HTMLButtonElement) => {
     pending.current = recordPosition(button)
   }

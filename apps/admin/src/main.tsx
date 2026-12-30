@@ -16,6 +16,7 @@ import {
   type Member,
 } from '@beautyos/shared'
 import { Workspace } from './Workspace'
+import { accentColors } from './branding'
 import { checkPasswordLink, passwordLink } from './passwordLink'
 import './style.css'
 
@@ -362,7 +363,9 @@ function ShopPortal() {
         )
         if (!active) return
         document.title = value.displayName + ' · BeautyOS'
-        document.documentElement.style.setProperty('--accent', value.branding.accentColor)
+        const accent = accentColors(value.branding.accentColor)
+        document.documentElement.style.setProperty('--accent', accent.text)
+        document.documentElement.style.setProperty('--focus', accent.focus)
         setShop(value)
       })
       .catch(() => {

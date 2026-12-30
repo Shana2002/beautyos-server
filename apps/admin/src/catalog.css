@@ -19,6 +19,7 @@
   flex-wrap: wrap;
 }
 .segments {
+  flex-wrap: wrap;
   background: var(--ivory);
   padding: 5px;
   gap: 2px;
@@ -168,7 +169,9 @@ button.catalog-grid {
     max-width: none;
   }
   .segments button {
-    flex: 1;
+    flex: 1 1 auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .catalog-grid.heading {
     display: none;

@@ -26,6 +26,10 @@
 }
 .shell h1 {
   letter-spacing: -1.05px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  hyphens: auto;
+  text-wrap: balance;
 }
 .shell h2 {
   font-size: 19px;
@@ -259,7 +263,7 @@
   height: 100%;
 }
 .date-field:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
 }
 .no-records {
   padding: 36px 12px;

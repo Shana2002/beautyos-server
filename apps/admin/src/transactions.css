@@ -72,6 +72,8 @@
 }
 .record-tools select {
   width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 .correction-alert {
   display: flex;

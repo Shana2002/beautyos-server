@@ -1,24 +1,24 @@
 @font-face {
   font-family: Inter;
-  src: url('../../../packages/shared/assets/fonts/Inter-Regular.otf') format('opentype');
+  src: url('../../../packages/shared/assets/fonts/Inter-Regular.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url('../../../packages/shared/assets/fonts/Inter-SemiBold.otf') format('opentype');
+  src: url('../../../packages/shared/assets/fonts/Inter-SemiBold.woff2') format('woff2');
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: Manrope;
-  src: url('../../../packages/shared/assets/fonts/Manrope-Medium.ttf') format('truetype');
+  src: url('../../../packages/shared/assets/fonts/Manrope-Medium.woff2') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: Manrope;
-  src: url('../../../packages/shared/assets/fonts/Manrope-Bold.ttf') format('truetype');
+  src: url('../../../packages/shared/assets/fonts/Manrope-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
@@ -31,7 +31,9 @@
   --muted: #685e59;
   --border: #e7e1da;
   --outline: #d6ccc1;
-  --accent: #765432;
+  --bronze: #765432;
+  --accent: var(--bronze);
+  --focus: var(--bronze);
   --highlight: #f4eadb;
 }
 * {
@@ -85,7 +87,7 @@ button:disabled {
 button:focus-visible,
 input:focus,
 select:focus {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 h1,
@@ -440,7 +442,7 @@ dialog {
 }
 .shell main:focus-visible h1,
 .shell main h1:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
   border-radius: 10px;
 }
@@ -453,6 +455,7 @@ dialog {
     grid-template-rows: auto 1fr;
   }
   .shell .mobile-bar {
+    container-type: inline-size;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -475,6 +478,13 @@ dialog {
   .mobile-title small {
     color: var(--gold);
     margin: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  @container (width < 16em) {
+    .mobile-bar > button span {
+      display: none;
+    }
   }
   .mobile-bar > button,
   .menu-heading button {
@@ -590,7 +600,7 @@ dialog {
     text-align: right;
   }
   header h1 {
-    font-size: 25px;
+    font-size: clamp(21px, 6.55vw, 25px);
   }
   .shell main header button {
     padding: 10px;

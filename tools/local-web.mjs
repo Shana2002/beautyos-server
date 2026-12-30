@@ -11,6 +11,7 @@ export function staticWeb(app, cfg) {
     '.png': 'image/png',
     '.otf': 'font/otf',
     '.ttf': 'font/ttf',
+    '.woff2': 'font/woff2',
   }
   app.get('/*', async (req, reply) => {
     const path = req.params['*']
@@ -20,7 +21,7 @@ export function staticWeb(app, cfg) {
         r &&
           (r.status === 'active' ||
             (r.status === 'incomplete' &&
-              (path === 'welcome' || /\.(css|js|otf|ttf|png|svg)$/.test(path)))),
+              (path === 'welcome' || /\.(css|js|otf|ttf|woff2|png|svg)$/.test(path)))),
         404,
       )
     }

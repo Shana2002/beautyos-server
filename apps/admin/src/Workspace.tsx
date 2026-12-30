@@ -115,6 +115,10 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
     notify('')
     reload((r) => r + 1)
   }
+  const reportReturn = source && {
+    name: source.section === 'Overview' ? 'Overview' : source.topic,
+    back: () => go(source.section, source),
+  }
   const navigation = (
     <>
       <nav aria-label="Salon">
@@ -154,8 +158,12 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
             <strong>{shop.displayName}</strong>
             <small>{section}</small>
           </div>
-          <button aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
-            <Menu size={19} /> Menu
+          <button
+            aria-label="Menu"
+            aria-haspopup="dialog"
+            onClick={() => menu.current?.showModal()}
+          >
+            <Menu size={19} /> <span>Menu</span>
           </button>
           <dialog className="salon-menu" ref={menu} aria-label="Salon menu">
             <div className="menu-heading">
@@ -175,18 +183,13 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
       )}
       <main ref={main} tabIndex={-1}>
         {section === 'Appointments' ? (
-          <AppointmentsPage initialDay={link.day} client={client} />
+          <AppointmentsPage initialDay={link.day} client={client} source={reportReturn} />
         ) : section === 'Customers' ? (
           <CustomersPage client={client} />
         ) : section === 'Bills & payments' || section === 'Expenses' ? (
           <Transactions
             initialRecord={link.record}
-            source={
-              source && {
-                name: source.section === 'Overview' ? 'Overview' : source.topic,
-                back: () => go(source.section, source),
-              }
-            }
+            source={reportReturn}
             cash={() => go('Cash & bank')}
             key={link.record ?? section}
             client={client}
@@ -195,7 +198,7 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
         ) : section === 'Catalog' ? (
           <CatalogPage client={client} />
         ) : section === 'Cash & bank' ? (
-          <CashPage initialDay={link.day} client={client} />
+          <CashPage initialDay={link.day} client={client} source={reportReturn} />
         ) : section === 'Overview' || section === 'Reports' ? (
           <>
             <Reports

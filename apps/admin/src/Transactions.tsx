@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useShop } from './shop'
-import { Back, DateField, Grid, Row, Badge, Find } from './Directory'
+import { Back, DateField, Grid, Row, Badge, Find, type ReportReturn } from './Directory'
 import { DetailHeading, useRecordReturn } from './recordPosition'
 import { salonDay, dateLabel, expenseTotals } from '@beautyos/shared'
 import { Settlement } from './Settlement'
@@ -29,7 +29,7 @@ export function Transactions({
   cash,
 }: {
   initialRecord?: string
-  source?: { name: string; back: () => void }
+  source?: ReportReturn
   cash: () => void
   client: Client
   kind: 'bills' | 'expenses'

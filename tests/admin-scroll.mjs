@@ -37,6 +37,26 @@ export async function checkShopDialog(page, button) {
   assert.equal(await page.evaluate(() => scrollY), start)
 }
 
+async function checkLargeText(page) {
+  await page.evaluate(() => {
+    const elements = [...document.querySelectorAll('body *')].filter(
+      (el) => el instanceof HTMLElement,
+    )
+    const sizes = elements.map((el) => parseFloat(getComputedStyle(el).fontSize))
+    const previous = elements.map((el) => el.style.fontSize)
+    try {
+      elements.forEach((el, i) => (el.style.fontSize = 2 * sizes[i] + 'px'))
+      if (document.documentElement.scrollWidth > innerWidth)
+        throw new Error(
+          'Horizontal overflow at twice normal size on ' +
+            document.querySelector('main h1').textContent,
+        )
+    } finally {
+      elements.forEach((el, i) => (el.style.fontSize = previous[i]))
+    }
+  })
+}
+
 async function roundTrip(page, row, back, input = 'Enter') {
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const before = await row.boundingBox()
@@ -73,6 +93,15 @@ export async function checkOwnerScroll(page, button) {
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
   assert(await menu.evaluate((el) => el === document.activeElement))
+  await nav('Appointments')
+  await page.getByRole('heading', { name: 'Appointments' }).waitFor()
+  await checkLargeText(page)
+  await nav('Catalog')
+  await page.locator('.segments').waitFor()
+  await checkLargeText(page)
+  await nav('Bills & payments')
+  await page.getByLabel('Payment filter').waitFor()
+  await checkLargeText(page)
   await nav('Customers')
   const record = page.locator('.record').nth(24)
   await roundTrip(page, record, 'Cancel')
@@ -100,8 +129,24 @@ export async function checkOwnerScroll(page, button) {
     assert((await chart.evaluate((el) => el.scrollLeft)) < offset)
   }
   const month = await page.getByLabel('Choose month').inputValue()
+  await page.locator('.report-tabs').getByText('Cash & bank', { exact: true }).click()
+  const drawer = page.getByRole('table', { name: 'Daily cash counts' }).locator('button').first()
+  await roundTrip(page, drawer, 'Back to Cash & bank report', 'tap')
+  assert.equal(await page.getByLabel('Choose month').inputValue(), month)
+  assert.equal(await page.locator('.report-tabs [aria-pressed=true]').innerText(), 'Cash & bank')
   await page.locator('.report-tabs').getByText('Sales', { exact: true }).click()
   const bills = page.getByRole('table', { name: /Issued bills/ })
+  await bills.waitFor()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await checkLargeText(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: /^Issued bills/ }).click()
+  assert.match(await page.locator('h2:focus').innerText(), /Issued bills/)
+  assert.equal(await bills.locator('tbody tr:visible').count(), 5)
+  const range = page.getByLabel(/^Rows in Issued bills/)
+  await range.selectOption('3')
+  await page.getByRole('button', { name: /^Next page of Issued bills/ }).click()
+  assert.equal(await range.inputValue(), '4')
   const link = bills.locator('button').nth(24)
   await link.waitFor()
   assert.match(await link.innerText(), /#FS-/)
@@ -110,6 +155,11 @@ export async function checkOwnerScroll(page, button) {
   assert(price.x + price.width <= 390)
   assert(Math.abs((await link.boundingBox()).y - price.y) < 44)
   await roundTrip(page, link, 'Back to Sales', 'tap')
+  assert.equal(await range.inputValue(), '4')
+  await page.emulateMedia({ media: 'print' })
+  assert.equal(await bills.locator('tbody tr:visible').count(), 35)
+  assert.equal(await page.locator('.report-pager:visible, .report-jumps:visible').count(), 0)
+  await page.emulateMedia({ media: 'screen' })
   assert.equal(await page.getByLabel('Choose month').inputValue(), month)
   assert.equal(await page.locator('.report-tabs [aria-pressed=true]').innerText(), 'Sales')
   await page.locator('.report-tabs').getByText('Summary', { exact: true }).click()
@@ -125,6 +175,8 @@ export async function checkOwnerScroll(page, button) {
   await button('Monthly').click()
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.locator('aside nav button').first().waitFor()
+  await bills.waitFor()
+  assert.equal(await bills.locator('tbody tr:visible').count(), 35)
   await roundTrip(
     page,
     page.getByRole('table', { name: 'Sales and credits' }).locator('button').nth(24),

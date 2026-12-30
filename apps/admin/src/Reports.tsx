@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronRight, Download, Printer, RefreshCw } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, ChevronLeft, ChevronRight, Download, Printer, RefreshCw } from 'lucide-react'
 import {
   appName,
   dateLabel,
@@ -21,18 +21,21 @@ import { DateField } from './Directory'
 import { recordPosition, useRecordReturn, type RecordPosition } from './recordPosition'
 import './reports.css'
 
+type ReportPages = Record<number, number>
 type ReportSource = {
   section: 'Overview' | 'Reports'
   day: string
   monthly: boolean
   topic: Topic
   position: RecordPosition
+  pages: ReportPages
 }
 export type ReportLink = {
   day?: string
   monthly?: boolean
   topic?: Topic
   position?: RecordPosition
+  pages?: ReportPages
   record?: string
   source?: ReportSource
 }
@@ -45,6 +48,8 @@ type Props = {
 
 export function Reports({ client, overview, link, go }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const tableId = useId()
+  const [pages, setPages] = useState<ReportPages>(link.pages ?? {})
   const [day, select] = useState(link.day ?? salonDay())
   const [monthly, period] = useState(link.monthly ?? false)
   const [topic, show] = useState<Topic>(link.topic ?? 'Summary')
@@ -52,7 +57,19 @@ export function Reports({ client, overview, link, go }: Props) {
   const [result, set] = useState<{ key: string; data?: OwnerReport }>()
   const key = [day, monthly, tick].join('/')
   const data = result?.key === key ? result.data : undefined
-  useRecordReturn(!!data, link.position)
+  const tables = useMemo(
+    () => (data && !overview ? reportTables(data, topic, monthly) : []),
+    [data, overview, topic, monthly],
+  )
+  // Sales starts with the breakdown and category totals. Keep both in full.
+  const details = topic === 'Sales' ? tables.slice(2) : []
+  useRecordReturn(!!data, link.position, (button) => {
+    const row = button.closest<HTMLTableRowElement>('tr.off-page')
+    if (!row) return false
+    const index = Number(row.closest('table')?.dataset.index)
+    setPages({ ...pages, [index]: Math.floor(row.sectionRowIndex / pageSize) })
+    return true
+  })
   useEffect(() => {
     let active = true
     async function load() {
@@ -72,8 +89,13 @@ export function Reports({ client, overview, link, go }: Props) {
     if (overview) go('Reports', { day, topic })
     else show(topic)
   }
+  function changePeriod(next: boolean) {
+    if (next !== monthly) setPages({})
+    period(next)
+  }
   function choose(d: string) {
     if (!d) return
+    setPages({})
     select(d > salonDay() ? salonDay() : d)
   }
   function download() {
@@ -88,23 +110,27 @@ export function Reports({ client, overview, link, go }: Props) {
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+  function source(button: HTMLButtonElement): ReportSource {
+    return {
+      section: overview ? 'Overview' : 'Reports',
+      day,
+      monthly,
+      topic,
+      pages,
+      position: recordPosition(button),
+    }
+  }
   function transaction(record: string, button: HTMLButtonElement, expense = false) {
-    go(expense ? 'Expenses' : 'Bills & payments', {
-      record,
-      source: {
-        section: overview ? 'Overview' : 'Reports',
-        day,
-        monthly,
-        topic,
-        position: recordPosition(button),
-      },
-    })
+    go(expense ? 'Expenses' : 'Bills & payments', { record, source: source(button) })
+  }
+  function drawer(day: string, button: HTMLButtonElement) {
+    go('Cash & bank', { day, source: source(button) })
   }
   function follow(row: ReportRow, button: HTMLButtonElement) {
     if (row.bill) transaction(row.bill, button)
     else if (row.expense) transaction(row.expense, button, true)
-    else if (row.drawer) go('Cash & bank', { day: row.drawer })
-    else if (row.visit) go('Appointments', { day: row.visit })
+    else if (row.drawer) drawer(row.drawer, button)
+    else if (row.visit) go('Appointments', { day: row.visit, source: source(button) })
     else if (row.topic) open(row.topic)
   }
   return (
@@ -114,9 +140,9 @@ export function Reports({ client, overview, link, go }: Props) {
           {overview ? 'Overview' : 'Reports'}
         </h1>
         {!overview && (
-          <div className="period">
+          <div className="period" role="group" aria-label="Report period">
             {['Daily', 'Monthly'].map((label, i) => (
-              <button key={label} aria-pressed={monthly === !!i} onClick={() => period(!!i)}>
+              <button key={label} aria-pressed={monthly === !!i} onClick={() => changePeriod(!!i)}>
                 {label}
               </button>
             ))}
@@ -158,7 +184,7 @@ export function Reports({ client, overview, link, go }: Props) {
         )}
       </header>
       {!overview && (
-        <div className="report-tabs">
+        <div className="report-tabs" role="group" aria-label="Report topic">
           {topics.map((name) => (
             <button key={name} aria-pressed={topic === name} onClick={() => show(name)}>
               {name}
@@ -192,7 +218,7 @@ export function Reports({ client, overview, link, go }: Props) {
               monthly={monthly}
               open={open}
               choose={(d) => {
-                period(false)
+                changePeriod(false)
                 choose(d)
                 if (!overview) {
                   show('Sales')
@@ -203,11 +229,36 @@ export function Reports({ client, overview, link, go }: Props) {
             />
           )}
           {overview ? (
-            <Today data={data} go={go} open={open} transaction={transaction} />
+            <Today data={data} go={go} open={open} transaction={transaction} openDrawer={drawer} />
           ) : (
             <div className="report-sections">
-              {reportTables(data, topic, monthly).map((table) => (
-                <Table key={table.title} table={table} follow={follow} topic={topic} />
+              {details.some((table) => table.rows.length > pageSize) && (
+                <div className="report-jumps" role="group" aria-label="Jump to sales details">
+                  {details.map((table) => (
+                    <button
+                      key={table.title}
+                      onClick={() => jumpToTable(tableId + tables.indexOf(table))}
+                    >
+                      {table.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {tables.map((table, i) => (
+                <Table
+                  key={table.title}
+                  index={i}
+                  title={tableId + i}
+                  table={table}
+                  follow={follow}
+                  topic={topic}
+                  page={pages[i] ?? 0}
+                  changePage={
+                    details.includes(table)
+                      ? (page) => setPages({ ...pages, [i]: page })
+                      : undefined
+                  }
+                />
               ))}
             </div>
           )}
@@ -314,11 +365,13 @@ function Today({
   open,
   go,
   transaction,
+  openDrawer,
 }: {
   data: OwnerReport
   open: HighlightsProps['open']
   go: Props['go']
   transaction: (record: string, button: HTMLButtonElement) => void
+  openDrawer: (day: string, button: HTMLButtonElement) => void
 }) {
   const t = reportTotals(data)
   const drawer = data.drawers[0]
@@ -330,7 +383,11 @@ function Today({
       <div className="report-sections">
         <section className="panel">
           <h2>Cash drawer</h2>
-          <button className="report-stat" onClick={() => go('Cash & bank', { day: data.start })}>
+          <button
+            className="report-stat"
+            data-record={'drawer:' + data.start}
+            onClick={(e) => openDrawer(data.start, e.currentTarget)}
+          >
             Expected cash{' '}
             <strong>{drawer ? formatLkr(drawer.expected_cents) : 'No session'}</strong>
             <ChevronRight size={16} />
@@ -391,27 +448,50 @@ function Today({
   )
 }
 
+const pageSize = 5
+
+function jumpToTable(id: string) {
+  const heading = document.getElementById(id)
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'start' })
+}
+
 function Table({
+  index,
+  title,
   table,
   follow,
   topic,
+  page,
+  changePage,
 }: {
+  index: number
+  title: string
   table: ReportTable
   follow: (r: ReportRow, button: HTMLButtonElement) => void
   topic: Topic
+  page: number
+  changePage?: (page: number) => void
 }) {
-  const title = useId()
+  const count = Math.ceil(table.rows.length / pageSize)
+  const current = Math.min(page, count - 1)
+  function move(next: number) {
+    changePage?.(next)
+    jumpToTable(title)
+  }
   const billColumn = table.columns.findIndex(
     (column) => column === 'Bill' || column === 'Bill / slip',
   )
   return (
     <section className={'panel report-table' + (table.columns.length > 2 ? ' wide' : '')}>
-      <h2 id={title}>{table.title}</h2>
+      <h2 tabIndex={-1} id={title}>
+        {table.title}
+      </h2>
       {!table.rows.length ? (
         <p className="report-note">No records in this period.</p>
       ) : (
         <div className="table-scroll">
-          <table aria-labelledby={title}>
+          <table aria-labelledby={title} data-index={index}>
             <thead>
               <tr>
                 {table.columns.map((c) => (
@@ -427,7 +507,12 @@ function Table({
                   r.bill || r.expense || r.drawer || r.visit || (r.topic && r.topic !== topic)
                 const primary = r.bill && billColumn >= 0 ? billColumn : 0
                 return (
-                  <tr key={i}>
+                  <tr
+                    key={i}
+                    className={
+                      changePage && Math.floor(i / pageSize) !== current ? 'off-page' : undefined
+                    }
+                  >
                     {r.cells.map((v, j) => {
                       const content =
                         v == null ? '—' : typeof v === 'object' ? formatLkr(v.cents).slice(4) : v
@@ -448,7 +533,9 @@ function Table({
                           {link && j === primary ? (
                             <button
                               className="report-link"
-                              data-record={r.bill ?? r.expense}
+                              data-record={
+                                r.bill ?? r.expense ?? (r.drawer ? 'drawer:' + r.drawer : r.visit)
+                              }
                               onClick={(e) => follow(r, e.currentTarget)}
                             >
                               {content}
@@ -465,6 +552,36 @@ function Table({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {changePage && count > 1 && (
+        <div className="report-pager">
+          <button
+            aria-label={'Previous page of ' + table.title}
+            disabled={current === 0}
+            onClick={() => move(current - 1)}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <select
+            aria-label={'Rows in ' + table.title}
+            value={current}
+            onChange={(e) => move(Number(e.target.value))}
+          >
+            {Array.from({ length: count }, (_, i) => (
+              <option key={i} value={i}>
+                {i * pageSize + 1}–{Math.min((i + 1) * pageSize, table.rows.length)} of{' '}
+                {table.rows.length}
+              </option>
+            ))}
+          </select>
+          <button
+            aria-label={'Next page of ' + table.title}
+            disabled={current === count - 1}
+            onClick={() => move(current + 1)}
+          >
+            <ChevronRight size={18} />
+          </button>
         </div>
       )}
     </section>

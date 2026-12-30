@@ -25,6 +25,7 @@ export async function bundle() {
         '--outdir=dist',
         '--loader:.ttf=file',
         '--loader:.otf=file',
+        '--loader:.woff2=file',
         '--jsx=automatic',
         '--define:import.meta.env.DEV=false',
         '--define:import.meta.env.VITE_ENVIRONMENT=' +

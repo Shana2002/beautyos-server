@@ -109,6 +109,11 @@ export function DateField({ day, change }: { day: string; change: (s: string) =>
     </label>
   )
 }
+export type ReportReturn = { name: string; back: () => void }
+export function BackToReport({ source }: { source: ReportReturn }) {
+  const destination = source.name === 'Overview' ? 'Overview' : source.name + ' report'
+  return <Back label={'Back to ' + destination} close={source.back} />
+}
 export function Back({ label, close }: { label: string; close: () => void }) {
   return (
     <button type="button" onClick={close}>
