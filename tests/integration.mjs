@@ -10,7 +10,7 @@ import { totp } from '../apps/api/auth.mjs'
 import { one, using, runtime, hash } from '../packages/db/runtime.mjs'
 import { business } from './business.mjs'
 const mode = process.argv[2] || 'db'
-const { cfg, stop } = localCluster()
+const { cfg, stop } = await localCluster()
 assert(cfg.disposable && cfg.env === 'local' && cfg.host === '127.0.0.1')
 let app, mail
 const uuid = () => crypto.randomUUID()
