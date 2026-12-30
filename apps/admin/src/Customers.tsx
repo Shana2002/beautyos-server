@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Grid, Person, Row, Find } from './Directory'
+import { DetailHeading, useRecordReturn } from './recordPosition'
 import { maskMobile, dateLabel, formatLkr } from '@beautyos/shared'
 import { Wind, Plus, Check, Info } from 'lucide-react'
 import {
@@ -28,6 +29,7 @@ export function useCustomers(
 ) {
   const [data, set] = useState<Customer[]>([])
   const [failed, fail] = useState(false)
+  const [loadedTick, loaded] = useState(-1)
   useEffect(() => {
     let active = true
     const timer = setTimeout(
@@ -37,12 +39,14 @@ export function useCustomers(
             if (active) {
               set(rows)
               fail(false)
+              loaded(tick)
             }
           })
           .catch(() => {
             if (active) {
               set([])
               fail(true)
+              loaded(tick)
             }
           }),
       200,
@@ -52,7 +56,7 @@ export function useCustomers(
       clearTimeout(timer)
     }
   }, [client, term, mode, tick])
-  return { data, failed }
+  return { data, failed, ready: loadedTick === tick }
 }
 export function CustomersPage({ client }: { client: Client }) {
   const [mode, show] = useState<DirectoryMode>('search')
@@ -60,7 +64,8 @@ export function CustomersPage({ client }: { client: Client }) {
   const [row, open] = useState<Customer | null>()
   const [tick, refresh] = useState(0)
   const [notice, say] = useState('')
-  const { data, failed } = useCustomers(client, term, mode, tick)
+  const { data, failed, ready } = useCustomers(client, term, mode, tick)
+  const remember = useRecordReturn(row === undefined && ready)
   if (row !== undefined)
     return (
       <EditProfile
@@ -127,7 +132,9 @@ export function CustomersPage({ client }: { client: Client }) {
           {data.map((c, i) => (
             <Row
               key={c.id}
-              open={() => {
+              record={c.id}
+              open={(button) => {
+                remember(button)
                 open(c)
                 say('')
               }}
@@ -217,7 +224,7 @@ function EditProfile({
   return (
     <>
       <header>
-        <h1>{row ? 'Customer details' : 'Add customer'}</h1>
+        <DetailHeading>{row ? 'Customer details' : 'Add customer'}</DetailHeading>
         <button disabled={busy} onClick={close}>
           Cancel
         </button>

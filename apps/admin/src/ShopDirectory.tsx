@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { branding, initials, shopName } from '@beautyos/shared'
+import { accentColors, luminance } from './branding'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
 type Props = {
@@ -26,15 +27,12 @@ type Props = {
 }
 function Monogram({ shop }: { shop: ShopEntry }) {
   const hex = shop.branding.accentColor
-  const [r, g, b] = [1, 3, 5].map(
-    (index) => (parseInt(hex.slice(index, index + 2), 16) / 255) ** 2.2,
-  )
   return (
     <span
       className="op-monogram"
       style={{
         backgroundColor: hex,
-        color: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? 'black' : 'white',
+        color: luminance(hex) > 0.18 ? 'black' : 'white',
       }}
     >
       {initials(shop.displayName)}
@@ -367,6 +365,7 @@ function BrandEditor({
       file.trim()
     : null
   const validColor = /^#[a-f\d]{6}$/i.test(color)
+  const accent = validColor ? accentColors(color) : undefined
   async function submit(event: FormEvent) {
     event.preventDefault()
     const details = { logoUrl, accentColor: color, receiptFooter: footer }
@@ -453,8 +452,22 @@ function BrandEditor({
               <span>Enter a PNG, WEBP or JPG filename.</span>
             )}
             <strong>{name.trim() || 'Shop name'}</strong>
+            {accent && (
+              <span
+                className="op-accent-sample"
+                style={{ color: accent.text, outlineColor: accent.focus }}
+              >
+                Selected service
+              </span>
+            )}
             <p>{footer || 'No receipt footer'}</p>
           </div>
+          {accent && accent.text !== color && (
+            <p>
+              Light accents stay in your branding. Admin controls use Bronze where needed for
+              contrast.
+            </p>
+          )}
           <p>
             {local
               ? 'Local changes reset when the server restarts.'

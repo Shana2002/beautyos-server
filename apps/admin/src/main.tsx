@@ -16,6 +16,7 @@ import {
   type Member,
 } from '@beautyos/shared'
 import { Workspace } from './Workspace'
+import { accentColors } from './branding'
 import { checkPasswordLink, passwordLink } from './passwordLink'
 import './style.css'
 
@@ -58,7 +59,15 @@ async function challenge(client: Client, issuer: string): Promise<Challenge> {
   }
 }
 
-function Portal({ reset }: { reset: (notice: string) => void }) {
+function Portal({
+  reset,
+  notice,
+  dismiss,
+}: {
+  reset: (notice: string) => void
+  notice: string
+  dismiss: () => void
+}) {
   const shop = useShop()
   const [link] = useState(() => passwordLink(location))
   const [linkStatus, setLinkStatus] = useState<'checking' | 'ready' | 'invalid'>(
@@ -73,6 +82,7 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
     }
   })
   const [member, setMember] = useState<Member>()
+  const [firstSignIn, setFirstSignIn] = useState(false)
   const [factor, setFactor] = useState<Challenge>()
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
@@ -161,8 +171,10 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
       const account = factor
         ? await readAccess(client)
         : await signIn(client, value('email'), value('password'))
+      dismiss()
       if (account.role === 'mfa') setFactor(await challenge(client, shop.displayName))
       else if (account.role === 'admin') {
+        setFirstSignIn(!!factor?.qr)
         setFactor(undefined)
         setMember(account)
       } else logout('Use the staff app to sign in with this account.')
@@ -173,7 +185,8 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
       setBusy(false)
     }
   }
-  if (member && client) return <Workspace client={client} me={member} logout={logout} />
+  if (member && client)
+    return <Workspace client={client} me={member} logout={logout} firstSignIn={firstSignIn} />
   function title() {
     if (linkStatus === 'invalid') return 'Link unavailable'
     if (factor?.qr) return 'Set up verification'
@@ -200,6 +213,14 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
           </div>
           <strong>{shop.displayName}</strong>
           <h1>{title()}</h1>
+          {notice && (
+            <div className="notice">
+              <p role="status">{notice}</p>
+              <button type="button" onClick={dismiss}>
+                Dismiss
+              </button>
+            </div>
+          )}
           {shop.environment !== 'production' && (
             <p>Test environment. Use fictional client details only.</p>
           )}
@@ -313,20 +334,15 @@ function Portal({ reset }: { reset: (notice: string) => void }) {
 function App() {
   const [state, set] = useState({ key: 0, notice: '' })
   return (
-    <>
-      {state.notice && (
-        <button className="notice" role="status" onClick={() => set({ ...state, notice: '' })}>
-          {state.notice} ×
-        </button>
-      )}
-      <Portal
-        key={state.key}
-        reset={(notice) => {
-          history.replaceState(null, '', '/')
-          set({ key: state.key + 1, notice })
-        }}
-      />
-    </>
+    <Portal
+      key={state.key}
+      notice={state.notice}
+      dismiss={() => set((current) => ({ ...current, notice: '' }))}
+      reset={(notice) => {
+        history.replaceState(null, '', '/')
+        set({ key: state.key + 1, notice })
+      }}
+    />
   )
 }
 function ShopPortal() {
@@ -350,7 +366,9 @@ function ShopPortal() {
         )
         if (!active) return
         document.title = value.displayName + ' · BeautyOS'
-        document.documentElement.style.setProperty('--accent', value.branding.accentColor)
+        const accent = accentColors(value.branding.accentColor)
+        document.documentElement.style.setProperty('--accent', accent.text)
+        document.documentElement.style.setProperty('--focus', accent.focus)
         setShop(value)
       })
       .catch(() => {

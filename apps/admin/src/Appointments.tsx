@@ -1,5 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Grid, Row, Badge, Person, DateField, Back } from './Directory'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  Grid,
+  Row,
+  Badge,
+  Person,
+  DateField,
+  Back,
+  BackToReport,
+  type ReportReturn,
+} from './Directory'
+import { DetailHeading } from './recordPosition'
 import { bookingOptions, statusOf, timeLabel, maskMobile } from '@beautyos/shared'
 import { Check, Circle, Plus, RefreshCw } from 'lucide-react'
 import {
@@ -24,7 +34,17 @@ import {
 import { useCustomers } from './Customers'
 
 type Run = (task: () => Promise<void>) => Promise<void>
-export function AppointmentsPage({ client, initialDay }: { client: Client; initialDay?: string }) {
+export function AppointmentsPage({
+  client,
+  initialDay,
+  source,
+  guide,
+}: {
+  client: Client
+  initialDay?: string
+  source?: ReportReturn
+  guide?: ReactNode
+}) {
   const [day, go] = useState(() => initialDay ?? salonDay())
   const [tick, reload] = useState(0)
   const [data, show] = useState<Schedule>()
@@ -105,8 +125,9 @@ export function AppointmentsPage({ client, initialDay }: { client: Client; initi
           : 'Appointments'
   return (
     <>
+      {booking === undefined && !visit && !manage && guide}
       <header>
-        <h1>{title}</h1>
+        {source ? <DetailHeading>{title}</DetailHeading> : <h1>{title}</h1>}
         <div className="catalog-actions">
           {booking !== undefined ? (
             <button disabled={busy} onClick={close}>
@@ -116,7 +137,12 @@ export function AppointmentsPage({ client, initialDay }: { client: Client; initi
             <Back label="Appointments" close={close} />
           ) : (
             <>
-              <DateField day={day} change={(d) => !busy && navigate(d || salonDay())} />
+              {source && !busy && <BackToReport source={source} />}
+              <DateField
+                day={day}
+                change={(d) => !busy && navigate(d || salonDay())}
+                guide="calendar"
+              />
               <button className="primary" disabled={!data || busy} onClick={() => edit(null)}>
                 <Plus size={17} />
                 New appointment

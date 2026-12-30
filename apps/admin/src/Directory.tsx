@@ -51,9 +51,22 @@ export function Grid({
     </div>
   )
 }
-export function Row({ children, open }: { children: ReactNode; open: () => void }) {
+export function Row({
+  children,
+  record,
+  open,
+}: {
+  children: ReactNode
+  record?: string
+  open: (button: HTMLButtonElement) => void
+}) {
   return (
-    <button className="record" type="button" onClick={open}>
+    <button
+      className="record"
+      type="button"
+      data-record={record}
+      onClick={(e) => open(e.currentTarget)}
+    >
       {children}
       <ChevronRight size={16} />
     </button>
@@ -81,13 +94,22 @@ export function Find({
     </label>
   )
 }
-export function DateField({ day, change }: { day: string; change: (s: string) => void }) {
+export function DateField({
+  day,
+  change,
+  guide,
+}: {
+  day: string
+  change: (s: string) => void
+  guide?: string
+}) {
   return (
     <label className="date-field">
       <CalendarDays size={17} />
       {day ? dateLabel(day, 'full') : 'All dates'}
       <input
         aria-label="Choose date"
+        data-guide={guide}
         type="date"
         value={day}
         onChange={(e) => change(e.target.value)}
@@ -95,6 +117,11 @@ export function DateField({ day, change }: { day: string; change: (s: string) =>
       />
     </label>
   )
+}
+export type ReportReturn = { name: string; back: () => void }
+export function BackToReport({ source }: { source: ReportReturn }) {
+  const destination = source.name === 'Overview' ? 'Overview' : source.name + ' report'
+  return <Back label={'Back to ' + destination} close={source.back} />
 }
 export function Back({ label, close }: { label: string; close: () => void }) {
   return (

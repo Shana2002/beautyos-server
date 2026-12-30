@@ -16,7 +16,8 @@ import {
   type Client,
   type DrawerSession,
 } from '@beautyos/shared'
-import { DateField } from './Directory'
+import { BackToReport, DateField, type ReportReturn } from './Directory'
+import { DetailHeading } from './recordPosition'
 import './cash.css'
 
 type Send = (command: CashCommand) => void
@@ -28,7 +29,15 @@ const stamp = (time: string) =>
     timeStyle: 'short',
   })
 
-export function CashPage({ client, initialDay }: { client: Client; initialDay?: string }) {
+export function CashPage({
+  client,
+  initialDay,
+  source,
+}: {
+  client: Client
+  initialDay?: string
+  source?: ReportReturn
+}) {
   const [data, set] = useState<CashOverview>()
   const [day, select] = useState(initialDay ?? '')
   const [tick, reload] = useState(0)
@@ -100,8 +109,9 @@ export function CashPage({ client, initialDay }: { client: Client; initialDay?: 
   return (
     <>
       <header>
-        <h1>Cash &amp; bank</h1>
+        {source ? <DetailHeading>Cash &amp; bank</DetailHeading> : <h1>Cash &amp; bank</h1>}
         <div className="catalog-actions">
+          {source && !view && !pending && !saving && <BackToReport source={source} />}
           {data && !disabled && (
             <DateField
               day={data.day}
