@@ -9,7 +9,7 @@ import { worker } from '../apps/worker/main.mjs'
 import { staticWeb } from './local-web.mjs'
 import { bundle } from './web.mjs'
 await bundle()
-const { cfg, stop } = localCluster(process.argv.includes('--check'))
+const { cfg, stop } = await localCluster(process.argv.includes('--check'))
 writeFileSync(cfg.root + '/port', String(cfg.port))
 const mail = await catcher(cfg)
 await bootstrap(cfg)
