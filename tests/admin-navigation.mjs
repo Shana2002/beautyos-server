@@ -18,11 +18,11 @@ async function current(page, name, paths) {
   await page
     .locator('nav a[aria-current=page][href="' + expected + '"]')
     .waitFor({ state: 'attached' })
+  // A receipt and its list share the same path and active link across renders.
+  const title = name === 'Setup & tour' ? /^Set up |^Setup & tour$/ : name
+  await page.locator('main').getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
   assert.equal(path(page), expected)
   assert.equal(await page.locator('nav [aria-current]').count(), 1)
-  const title = await page.locator('main h1').innerText()
-  if (name === 'Setup & tour') assert.match(title, /^Set up |^Setup & tour$/)
-  else assert.equal(title, name)
 }
 
 async function checkHistory(page, paths, selector) {
@@ -397,6 +397,8 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     assert.equal(await page.locator('.shell').count(), 0)
     await button(tab, 'Back to bills').click()
     await current(tab, 'Bills & payments', salonPaths)
+    assert.equal(tab.url(), new URL(salonPaths['Bills & payments'], receipt).href)
+    await tab.locator('main .records[aria-busy="false"]').waitFor()
     await nav(tab, 'Expenses').click()
     await tab.locator('.record').filter({ hasText: 'Supplies' }).waitFor()
     assert.equal(await tab.locator('.record').count(), 1)
