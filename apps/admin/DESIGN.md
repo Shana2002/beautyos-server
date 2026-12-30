@@ -287,6 +287,12 @@ The owner shell uses 16px panel corners, 11px buttons and 10px fields. Operator 
 
 The [panel examples](.impeccable/design.json) use sample amounts. Their generated color ramps are reference swatches. The frontmatter contains the implemented values.
 
+## First-time setup and product tour
+
+The [setup wizard](src/SetupWizard.tsx) opens after a new administrator verifies their first sign-in. Keep the salon name visible, use the existing employee and catalog editors, and show saved values when the administrator returns. Distinguish an unavailable list from an empty one. Completing the guide never implies that a service is active or an invitation has been accepted.
+
+The [product tour](src/ProductTour.tsx) sits in the normal page flow. Keep each instruction short and highlight one working control at a time. **Show me** brings the control into view and gives it keyboard focus. Keep the tour out of forms, dialogs and printed reports. Setup and the tour remain available in **Setup & tour** on desktop and in the mobile menu.
+
 ## Do's and Don'ts
 
 ### Do:

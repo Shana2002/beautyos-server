@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Grid,
   Row,
@@ -38,10 +38,12 @@ export function AppointmentsPage({
   client,
   initialDay,
   source,
+  guide,
 }: {
   client: Client
   initialDay?: string
   source?: ReportReturn
+  guide?: ReactNode
 }) {
   const [day, go] = useState(() => initialDay ?? salonDay())
   const [tick, reload] = useState(0)
@@ -123,6 +125,7 @@ export function AppointmentsPage({
           : 'Appointments'
   return (
     <>
+      {booking === undefined && !visit && !manage && guide}
       <header>
         {source ? <DetailHeading>{title}</DetailHeading> : <h1>{title}</h1>}
         <div className="catalog-actions">
@@ -135,7 +138,11 @@ export function AppointmentsPage({
           ) : (
             <>
               {source && !busy && <BackToReport source={source} />}
-              <DateField day={day} change={(d) => !busy && navigate(d || salonDay())} />
+              <DateField
+                day={day}
+                change={(d) => !busy && navigate(d || salonDay())}
+                guide="calendar"
+              />
               <button className="primary" disabled={!data || busy} onClick={() => edit(null)}>
                 <Plus size={17} />
                 New appointment

@@ -82,6 +82,7 @@ function Portal({
     }
   })
   const [member, setMember] = useState<Member>()
+  const [firstSignIn, setFirstSignIn] = useState(false)
   const [factor, setFactor] = useState<Challenge>()
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
@@ -173,6 +174,7 @@ function Portal({
       dismiss()
       if (account.role === 'mfa') setFactor(await challenge(client, shop.displayName))
       else if (account.role === 'admin') {
+        setFirstSignIn(!!factor?.qr)
         setFactor(undefined)
         setMember(account)
       } else logout('Use the staff app to sign in with this account.')
@@ -183,7 +185,8 @@ function Portal({
       setBusy(false)
     }
   }
-  if (member && client) return <Workspace client={client} me={member} logout={logout} />
+  if (member && client)
+    return <Workspace client={client} me={member} logout={logout} firstSignIn={firstSignIn} />
   function title() {
     if (linkStatus === 'invalid') return 'Link unavailable'
     if (factor?.qr) return 'Set up verification'

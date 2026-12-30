@@ -33,6 +33,18 @@ pnpm dev
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
 
+## First sign-in and setup
+
+After an administrator enrolls an authenticator and verifies the first sign-in, **Setup & tour** opens for that salon. Returning administrators can open it from the sidebar or the mobile **Menu**.
+
+1. Review your name, job and shift. Use **Edit profile** to change them.
+2. Add a service with a duration and price in LKR. Select **Active at checkout** to make it available for bookings and bills.
+3. Invite an employee, choose **No login** for scheduling only, or finish on your own. Sending an invitation requires an explicit action.
+
+**Finish later** remembers the current step in this browser for this administrator and salon. Reopen **Setup & tour** and select **Resume setup**. Only saved changes are kept. You can skip setup or review the settings again.
+
+**Take a tour** highlights the live catalog, booking calendar and reports. **Show me** moves focus to the relevant control. Try **View report**, **Monthly** and **Sales** to trace a total to the bills behind it. Use **Back**, **Next** or Escape at any time. The tour creates no sample records.
+
 ## Checking and correcting bills
 
 1. In **New bill**, adding the same item again asks for confirmation. **Undo** restores the previous draft, including the customer and any price changes. It covers the most recent edit in the current session and expires when the payment is saved, including offline.

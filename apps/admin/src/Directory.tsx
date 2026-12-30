@@ -94,13 +94,22 @@ export function Find({
     </label>
   )
 }
-export function DateField({ day, change }: { day: string; change: (s: string) => void }) {
+export function DateField({
+  day,
+  change,
+  guide,
+}: {
+  day: string
+  change: (s: string) => void
+  guide?: string
+}) {
   return (
     <label className="date-field">
       <CalendarDays size={17} />
       {day ? dateLabel(day, 'full') : 'All dates'}
       <input
         aria-label="Choose date"
+        data-guide={guide}
         type="date"
         value={day}
         onChange={(e) => change(e.target.value)}

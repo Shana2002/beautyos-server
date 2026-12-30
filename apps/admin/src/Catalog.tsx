@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, Check, Droplet, Info, Pencil, Plus, Scissors, Upload } from 'lucide-react'
 import {
   findItems,
@@ -66,7 +66,7 @@ function Icon({ kind }: { kind: Kind }) {
   )
 }
 
-export function CatalogPage({ client }: { client: Client }) {
+export function CatalogPage({ client, guide }: { client: Client; guide?: ReactNode }) {
   const [kind, select] = useState<Kind>('service')
   const [mode, setMode] = useState<'list' | 'edit' | 'import'>('list')
   const [selected, choose] = useState<CatalogItem>()
@@ -108,6 +108,7 @@ export function CatalogPage({ client }: { client: Client }) {
     return <EditItem client={client} done={done} kind={kind} current={selected} />
   return (
     <>
+      {guide}
       <header>
         <h1>Catalog</h1>
         <div className="catalog-actions">
@@ -127,6 +128,7 @@ export function CatalogPage({ client }: { client: Client }) {
             {(['service', 'product'] as const).map((k) => (
               <button
                 key={k}
+                data-guide={k === 'product' ? 'products' : undefined}
                 aria-pressed={kind === k}
                 onClick={() => {
                   select(k)
@@ -324,7 +326,7 @@ function ImportCatalog({ client, done }: { client: Client; done: Done }) {
   )
 }
 
-function EditItem({
+export function EditItem({
   client,
   kind,
   current,

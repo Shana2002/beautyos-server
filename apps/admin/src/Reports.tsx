@@ -44,9 +44,10 @@ type Props = {
   overview: boolean
   link: ReportLink
   go: (section: string, link?: ReportLink) => void
+  onMonthly?: () => void
 }
 
-export function Reports({ client, overview, link, go }: Props) {
+export function Reports({ client, overview, link, go, onMonthly }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const tableId = useId()
   const [pages, setPages] = useState<ReportPages>(link.pages ?? {})
@@ -92,6 +93,7 @@ export function Reports({ client, overview, link, go }: Props) {
   function changePeriod(next: boolean) {
     if (next !== monthly) setPages({})
     period(next)
+    if (next) onMonthly?.()
   }
   function choose(d: string) {
     if (!d) return
@@ -142,7 +144,12 @@ export function Reports({ client, overview, link, go }: Props) {
         {!overview && (
           <div className="period" role="group" aria-label="Report period">
             {['Daily', 'Monthly'].map((label, i) => (
-              <button key={label} aria-pressed={monthly === !!i} onClick={() => changePeriod(!!i)}>
+              <button
+                key={label}
+                data-guide={i ? 'monthly' : undefined}
+                aria-pressed={monthly === !!i}
+                onClick={() => changePeriod(!!i)}
+              >
                 {label}
               </button>
             ))}
@@ -167,7 +174,7 @@ export function Reports({ client, overview, link, go }: Props) {
           <RefreshCw size={16} />
         </button>
         {overview ? (
-          <button className="primary" onClick={() => open('Summary')}>
+          <button className="primary" data-guide="report" onClick={() => open('Summary')}>
             View report <ArrowRight size={17} />
           </button>
         ) : (
@@ -186,7 +193,12 @@ export function Reports({ client, overview, link, go }: Props) {
       {!overview && (
         <div className="report-tabs" role="group" aria-label="Report topic">
           {topics.map((name) => (
-            <button key={name} aria-pressed={topic === name} onClick={() => show(name)}>
+            <button
+              key={name}
+              data-guide={name === 'Sales' ? 'sales' : undefined}
+              aria-pressed={topic === name}
+              onClick={() => show(name)}
+            >
               {name}
             </button>
           ))}

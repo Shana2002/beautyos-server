@@ -10,6 +10,7 @@ import { using } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
 import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
+import { checkSetup } from './admin-setup.mjs'
 export async function browser(cfg, app, key) {
   assert(cfg.disposable)
 
@@ -126,6 +127,11 @@ export async function browser(cfg, app, key) {
     assert.equal(await page.locator('.notice').count(), 0)
     await page.locator('[name=code]').fill(totp(seed))
     await button('Verify').click()
+    await button('Start setup').waitFor()
+    await page.getByText('No active services yet').waitFor()
+    await page.getByText('Only you so far').waitFor()
+    await shot('first-setup')
+    await button('Skip setup').click()
     await page.getByText('Overview', { exact: true }).first().waitFor()
     await delay(500)
     await shot('overview')
@@ -245,9 +251,10 @@ export async function browser(cfg, app, key) {
     await page.getByText('Correction · rejected').waitFor()
     assert.equal(await page.getByText('Record payout').count(), 1)
     await checkOwnerScroll(page, button)
+    await checkSetup(page, button, shot)
     assert.deepEqual(errors, [])
     console.log(
-      'Browser provisioned two salons, enrolled owner MFA, opened nine views and tested corrections, touch scrolling, report returns and keyboard focus',
+      'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',
     )
   } finally {
     await browser?.close()
