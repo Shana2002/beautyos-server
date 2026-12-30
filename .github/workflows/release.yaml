@@ -37,6 +37,7 @@ jobs:
           echo "PG_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"
           pnpm exec playwright install --with-deps chromium
       - run: pnpm lint && pnpm scan && pnpm typecheck && pnpm test
+      - run: bash tests/deploy-ssh.sh
       - run: pnpm test:db && pnpm test:release && pnpm test:restore
       - run: pnpm build && pnpm test:e2e && pnpm build:mobile
       - run: docker compose --env-file .env.example -f infra/compose.yaml config --quiet
@@ -71,6 +72,7 @@ jobs:
           STAGE: staging
           GH_TOKEN: ${{ github.token }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: bash infra/image.sh
@@ -80,6 +82,7 @@ jobs:
           ACTION: ${{ github.event_name == 'push' && 'apply' || inputs.operation }}
           DIGEST: ${{ steps.image.outputs.digest }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: bash infra/send.sh
@@ -115,6 +118,7 @@ jobs:
           STAGE: production
           GH_TOKEN: ${{ github.token }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: bash infra/image.sh
@@ -124,6 +128,7 @@ jobs:
           ACTION: ${{ github.event_name == 'push' && 'apply' || inputs.operation }}
           DIGEST: ${{ steps.image.outputs.digest }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: bash infra/send.sh
@@ -190,6 +195,7 @@ jobs:
           DIGEST: ${{ needs.production.outputs.digest }}
           ACTION: ${{ vars.BEAUTYOS_MOBILE != 'enabled' && 'mobile-disabled' || needs.mobile.outputs.outcome || 'mobile-failed' }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           HOST_KEYS: ${{ secrets.DEPLOY_HOST_KEYS }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: bash infra/send.sh

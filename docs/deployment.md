@@ -34,7 +34,8 @@ Create an empty private repository. Check the new local repository has no remote
 | Repository variable | BEAUTYOS_RELEASE_BRANCH | main, the only trusted branch accepted by the receiver |
 | Repository variable | BEAUTYOS_AUTO_DEPLOY | off, staging or enabled |
 | Repository variables | BEAUTYOS_MOBILE, BEAUTYOS_ANDROID | Keep off until the corresponding new project and signing material are ready. Set enabled separately |
-| Environments staging and production | DEPLOY_HOST variable | DNS name of the corresponding new server |
+| Environments staging and production | DEPLOY_HOST variable | SSH hostname only, without a port or username |
+| Environments staging and production | DEPLOY_PORT variable | Decimal SSH port from 1 to 65535. Unset or empty defaults to 22 |
 | Each server environment secret | DEPLOY_HOST_KEYS | Complete verified OpenSSH known_hosts entry, obtained independently |
 | Each server environment secret | DEPLOY_KEY | Dedicated private SSH key for that environment only |
 | Each protected release job | GITHUB_TOKEN | Ephemeral contents read, packages write and id-token write. Grant the VPS separate read-only access to the private package |
@@ -45,6 +46,15 @@ Create an empty private repository. Check the new local repository has no remote
 | Server .env only | BOS_REPOSITORY, BOS_REPOSITORY_ID, BEAUTYOS_AUTO_DEPLOY, CANARY_SHOP_ID | Exact repository, independent allow switch, immutable active salon ID. Without a canary the earliest active shop goes first |
 | Server .env only | MIGRATION_BATCH_SIZE | Keep at 1. The coordinator currently runs serially |
 | Server backup unit | RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE | Off-site repository and separately stored restic secret |
+
+Set the two variables in each GitHub environment. Keep them out of the server `.env` and avoid repository-wide overrides.
+
+| Variable | Staging | Production |
+|---|---|---|
+| `DEPLOY_HOST` | `ssh-stage.beautyos.bytelooptechnologies.com` | Configured production hostname |
+| `DEPLOY_PORT` | `22022` | Configurable, defaults to `22` |
+
+Use a verified `[hostname]:port` entry in `DEPLOY_HOST_KEYS` for a custom port and a bare hostname for port 22. See [step 8](deployment-steps.md#8-connect-github-actions-to-staging) for complete examples. The sender checks the port and looks up the entry locally with [ssh-keygen -F](https://man.openbsd.org/ssh-keygen.1#F) before requesting a GitHub identity token. OpenSSH verifies the server key on connection. The same settings cover the base lookup during image preparation, preview, apply, retry, resume and status. Mobile status reporting uses the production environment.
 
 Install an administrator-owned copy of infra/deploy.sh as the forced command. Give the SSH key no shell, forwarding, PTY, agent or arbitrary sudo. Configure a root-owned service wrapper if Docker privileges are required. Treat Docker access as administrative. An example authorized_keys prefix is `restrict,command="/usr/local/sbin/beautyos-receive"`. Keep the receiver, infra/switch.sh and tools/proof.mjs at compatible versions. The receiver reads a short-lived GitHub OIDC token and a validated request on stdin. Keep the host clock synchronized. The host needs outbound HTTPS to the GitHub signing keys and GHCR. The server verifies the token with the local jose package. Keep the reviewed host scripts, .env and Compose files outside the deployment identity's write permissions. Prepare read-only GHCR authentication on each host. Update host infrastructure separately after reviewing changes.
 
