@@ -14,10 +14,12 @@ import {
   billVersion,
   businessTimeZone,
   draftTotal,
+  lineIssue,
+  repeatedItems,
+  totalAfterCredits,
   formatLkr,
   parseLkr,
   unitPrice,
-  type Client,
   type BillCustomer,
   type DraftLine,
   type Receipt,
@@ -25,6 +27,7 @@ import {
 import { Action, s } from './Controls'
 import { useShop } from './Activation'
 import { useWork } from './Work'
+import { CorrectionRequest } from './CorrectionRequest'
 
 export function PriceEdit({
   line,
@@ -302,6 +305,7 @@ function BillDetails({ sale }: { sale: Receipt }) {
         {paymentStatus(sale)} · {sale.status === 'paid' ? 'Receipt' : 'Bill'} #FS-{sale.number}
       </Text>
       <Text style={s.title}>{shop.displayName}</Text>
+      {sale.customer && <Text style={s.name}>{sale.customer}</Text>}
       <Text style={s.meta}>
         {new Date(sale.posted_at).toLocaleString('en-GB', { timeZone: businessTimeZone })} ·{' '}
         {sale.cashier}
@@ -320,7 +324,7 @@ function BillDetails({ sale }: { sale: Receipt }) {
         </View>
       ))}
       <View style={s.heading}>
-        <Text style={s.name}>Total</Text>
+        <Text style={s.name}>{sale.credits.length ? 'Original total' : 'Total'}</Text>
         <Text style={s.title}>{formatLkr(sale.total_cents)}</Text>
       </View>
       {sale.transfer && (
@@ -339,7 +343,6 @@ function BillDetails({ sale }: { sale: Receipt }) {
       ) : (
         <Text style={s.good}>Verified bank transfer</Text>
       )}
-      <Text style={s.meta}>{shop.branding.receiptFooter}</Text>
       {sale.credits.map((c) => (
         <Text style={s.meta} key={c.id}>
           {c.source
@@ -348,6 +351,10 @@ function BillDetails({ sale }: { sale: Receipt }) {
           · {formatLkr(c.amount_cents)}
         </Text>
       ))}
+      {sale.credits.length > 0 && (
+        <Metric label="After credits" value={formatLkr(totalAfterCredits(sale))} />
+      )}
+      <Text style={s.meta}>{shop.branding.receiptFooter}</Text>
     </View>
   )
 }
@@ -417,6 +424,15 @@ export function TodaySales({
       {selected ? (
         <>
           <BillDetails sale={selected} />
+          {selected.corrections && selected.status === 'paid' && (
+            <CorrectionRequest
+              key={selected.id + selected.credits.length}
+              sale={selected}
+              savedOnly={savedOnly}
+              refreshing={refreshing}
+              refresh={refresh}
+            />
+          )}
           {selected.status === 'rejected' && <Replacement sale={selected} done={refresh} />}
         </>
       ) : rows.length ? (
@@ -448,6 +464,9 @@ export function TodaySales({
                   {timeLabel(localTime(r.posted_at))} · {r.lines[0]?.name}
                 </Text>
                 <Status label={paymentStatus(r)} />
+                {r.corrections?.[0] && (
+                  <Text style={s.accent}>Correction · {r.corrections[0].state}</Text>
+                )}
               </View>
               <ChevronRight color={colors.muted} size={18} />
             </Pressable>
@@ -467,44 +486,72 @@ export function Payment({
   cashier,
   providers,
   customer,
-  client,
   lines: initialLines,
   offline,
+  onQueued,
   back,
 }: {
   cashier: string
   providers: Catalog['providers']
-  client: Client
   lines: DraftLine[]
   offline: boolean
   customer?: BillCustomer
+  onQueued: () => void
   back: () => void
 }) {
   const work = useWork()
   const [version] = useState(() => randomUUID())
   const [lines] = useState(initialLines)
+  const [draft] = useState(work.state.draft)
+  const [review, setReview] = useState<string>()
+  const [ready, allowConfirmation] = useState(false)
+  useEffect(() => {
+    if (!review) return
+    // The review and confirm buttons can share a screen position. Ignore the second tap of a double tap.
+    const timer = setTimeout(() => allowConfirmation(true), 500)
+    return () => clearTimeout(timer)
+  }, [review])
   const [saved, save] = useState<string>()
   const [error, report] = useState('')
   const [busy, lock] = useState(false)
   const sending = useRef(false)
   const total = draftTotal(lines)!
-  const { drawer, policy } = work.view
+  const { drawer, policy, catalog } = work.view
   const session = drawer?.session
   const payment = usePaymentFields(total, busy || !!saved, policy?.transfers_enabled ?? false)
-  const message = session?.counting
-    ? 'Cash count in progress. Posting is paused.'
-    : drawer?.closed_today
-      ? 'Today’s drawer is closed.'
-      : !policy || !session || policy.today !== salonDay() || session.business_date !== policy.today
-        ? 'Connect and open today’s drawer in Cash before taking payment.'
-        : ''
+  const message =
+    draft !== work.state.draft || !catalog || lines.some((line) => lineIssue(line, catalog))
+      ? 'Bill or catalog changed. Go back and check the items.'
+      : review && review !== session?.id
+        ? 'The drawer changed. Go back and check the payment.'
+        : session?.counting
+          ? 'Cash count in progress. Posting is paused.'
+          : drawer?.closed_today
+            ? 'Today’s drawer is closed.'
+            : !policy ||
+                !session ||
+                policy.today !== salonDay() ||
+                session.business_date !== policy.today
+              ? 'Connect and open today’s drawer in Cash before taking payment.'
+              : ''
   const sale = work.view.sales.find((r) => r.id === version)
   const waiting = work.state.queue.find((e) => e.change.key === saved)
   useEffect(() => {
     if (!offline) void work.refreshDrawer()
   }, [work, offline])
   async function submit() {
-    if (sending.current || saved || !session || message || !payment.input) return
+    if (
+      sending.current ||
+      saved ||
+      !session ||
+      message ||
+      !ready ||
+      !payment.input ||
+      review !== session.id ||
+      work.state.draft !== draft ||
+      work.view.drawer?.session?.id !== review
+    )
+      return
     sending.current = true
     const key = randomUUID()
     report('')
@@ -515,7 +562,10 @@ export function Payment({
         key,
         payload: { bill: billVersion(lines, session.id, version, customer), ...payment.input },
       })
-      if (work.state.queue.some((e) => e.change.key === key)) save(key)
+      if (work.state.queue.some((e) => e.change.key === key)) {
+        save(key)
+        onQueued()
+      }
       await promise
     } catch (e) {
       report((e as Error).message)
@@ -527,8 +577,9 @@ export function Payment({
   const wide = useTablet()
   const [name] = useState(customer?.name ?? 'Walk-in customer')
   const [showReceipt, toggle] = useState(false)
+  const repeats = repeatedItems(lines)
   const summary = (
-    <View style={s.sheet}>
+    <View style={[s.sheet, review && !sale && { padding: 16, gap: 8 }]}>
       <View style={s.heading}>
         <Text style={[u.sub, s.grow]}>{name}</Text>
         <Status label={sale ? paymentStatus(sale) : saved ? 'Saved locally' : 'In progress'} />
@@ -555,7 +606,7 @@ export function Payment({
                     ? providers.find((p) => p.id === l.provider)?.name
                     : l.quantity + ' × ' + formatLkr(unitPrice(l))}
                   {l.adjustment
-                    ? ' · ' + l.adjustment.reason
+                    ? ' · List ' + formatLkr(l.item.price_cents) + ' · ' + l.adjustment.reason
                     : l.item.duration_min
                       ? ' · ' + l.item.duration_min + ' min'
                       : ''}
@@ -628,6 +679,73 @@ export function Payment({
         <Metric label="Change to return" value={formatLkr(sale.change_cents!)} />
         <Next title="New bill" onPress={back} />
       </>
+    ) : review ? (
+      <>
+        <Heading
+          title="Final bill review"
+          back={canEdit ? () => setReview(undefined) : undefined}
+        />
+        {!wide && summary}
+        {repeats.length > 0 && (
+          <View style={[u.notice, { backgroundColor: '#fff2de', alignItems: 'flex-start' }]}>
+            <Text style={s.warning}>Check repeated items</Text>
+            {repeats.map(({ name, quantity }, i) => (
+              <Text style={s.name} key={i}>
+                {quantity} × {name}
+              </Text>
+            ))}
+          </View>
+        )}
+        <View style={[s.sheet, { padding: 16, gap: 8 }]}>
+          {payment.input &&
+            ('tendered_cents' in payment.input ? (
+              <>
+                <Metric label="Cash received" value={formatLkr(payment.input.tendered_cents)} />
+                <Metric
+                  label="Change to return"
+                  value={formatLkr(payment.input.tendered_cents - total)}
+                />
+              </>
+            ) : (
+              <>
+                <Metric
+                  label="Bank transfer"
+                  value={formatLkr(payment.input.transfer.amount_cents)}
+                />
+                <Text style={s.name}>
+                  {payment.input.transfer.reference} · {payment.input.transfer.time}
+                </Text>
+                <Text style={s.meta}>Awaiting owner verification after submission.</Text>
+              </>
+            ))}
+          <View style={[u.inline, { flexWrap: 'wrap', justifyContent: 'space-around' }]}>
+            {!wide && <Action title="Edit bill" subtle disabled={!canEdit} onPress={back} />}
+            <Action
+              title="Edit payment"
+              subtle
+              disabled={!canEdit}
+              onPress={() => setReview(undefined)}
+            />
+          </View>
+        </View>
+        {offline && (
+          <Text style={s.warning}>
+            Confirm to save on this device. A receipt will be issued after sync.
+          </Text>
+        )}
+        {!!(message || error) && <Text style={s.warning}>{error || message}</Text>}
+        <View style={u.bottom}>
+          <Text style={s.meta}>
+            Confirm the customer, items and payment. Changes after checkout need owner review.
+          </Text>
+          <Next
+            title={busy ? 'Saving…' : offline ? 'Save payment offline' : payment.button}
+            amount={total}
+            onPress={submit}
+            disabled={!ready || busy || !!message || !payment.input}
+          />
+        </View>
+      </>
     ) : (
       <>
         {!wide && (
@@ -651,17 +769,27 @@ export function Payment({
         )}
         <View style={u.bottom}>
           <Next
-            title={busy ? 'Saving…' : offline ? 'Save payment offline' : payment.button}
+            title="Review bill"
             amount={total}
-            onPress={submit}
+            onPress={() => {
+              report('')
+              allowConfirmation(false)
+              setReview(session?.id)
+            }}
             disabled={busy || !!message || !payment.input}
           />
         </View>
       </>
     )
   return (
-    <Panes screen={sale?.status ?? 'pay'} focus detail={detail}>
-      <Text style={s.title}>{sale ? 'Payment status' : 'Take payment'}</Text>
+    <Panes
+      screen={sale?.status ?? (saved ? 'saved' : review ? 'review' : 'pay')}
+      focus
+      detail={detail}
+    >
+      <Text style={s.title}>
+        {sale ? 'Payment status' : review && !saved ? 'Bill summary' : 'Take payment'}
+      </Text>
       {summary}
       {!sale && !saved && (
         <View style={{ alignSelf: 'flex-start' }}>

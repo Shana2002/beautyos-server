@@ -21,14 +21,12 @@ import {
   type CatalogItem,
   type Client,
   type Customer,
-  type DraftLine,
   type Member,
-  type BillCustomer,
 } from '@beautyos/shared'
 
 import { Avatar, u, Total, Metric, Next, Heading, tones } from './Layout'
 import { CustomerProfile, CustomerSearch } from './Customers'
-import { billCustomer, syncStatus } from './offline'
+import { billCustomer, syncStatus, type Draft } from './offline'
 import {
   ChevronRight,
   Pencil,
@@ -212,33 +210,22 @@ export function Cash({ client, offline }: { client: Client; offline: boolean }) 
 }
 
 type BillProps = {
-  chooseCustomer: (row: BillCustomer) => void
-  customer?: BillCustomer
-  unlink: () => void
+  saveDraft: (next: Draft) => boolean
   offline: boolean
   client: Client
   account: Member
   wide: boolean
-  lines: DraftLine[]
-  update: (lines: DraftLine[]) => void
 }
 type Choice = { search: string } | { quickAdd: string | null } | { serviceId: string }
 const filters = ['Quick picks', 'Services', 'Products'] as const
-export function NewBill({
-  chooseCustomer,
-  client,
-  account,
-  wide,
-  lines,
-  update,
-  offline,
-  customer,
-  unlink,
-}: BillProps) {
+export function NewBill({ saveDraft, client, account, wide, offline }: BillProps) {
+  const work = useWork()
+  const draft = work.state.draft
+  const { lines, customer } = draft
+  const [undo, remember] = useState<{ before: Draft; after: Draft; label: string }>()
   const booked = !!customer?.appointment_id
   const [choosing, pick] = useState<Choice>()
   const [paying, pay] = useState(false)
-  const work = useWork()
   const catalog = work.view.catalog ?? { items: [], providers: [] }
   const service =
     choosing && 'serviceId' in choosing
@@ -268,6 +255,29 @@ export function NewBill({
   const original = draftTotal(lines.map((l) => ({ ...l, adjustment: undefined })))
   const units = lines.reduce((sum, line) => sum + line.quantity, 0)
   const amount = total === null ? 'Total too large' : formatLkr(total)
+  function change(next: Draft, label: string) {
+    if (work.state.draft !== draft || !saveDraft(next)) return false
+    remember({ before: draft, after: next, label })
+    return true
+  }
+  // Enqueuing a payment replaces the draft, even when the device is offline.
+  const undoBar = undo?.after === draft && (
+    <View style={[s.customer, u.inline, { paddingVertical: 2, backgroundColor: colors.highlight }]}>
+      <Text accessibilityLiveRegion="polite" style={[s.meta, s.grow]} numberOfLines={2}>
+        {undo.label}
+      </Text>
+      <Action
+        title="Undo"
+        subtle
+        onPress={() => {
+          if (work.state.draft !== undo.after || !saveDraft(undo.before)) return
+          remember(undefined)
+          showBill(!!undo.before.lines.length && (review || !undo.after.lines.length))
+          if (undo.before.customer?.appointment_id) select('Products')
+        }}
+      />
+    </View>
+  )
   function findCustomer() {
     Keyboard.dismiss()
     pick({ search: '' })
@@ -278,8 +288,7 @@ export function NewBill({
       Alert.alert('Customer needs attention', 'Resolve the customer in Sync status first.')
       return
     }
-    chooseCustomer(billCustomer(row))
-    pick(undefined)
+    if (change({ ...draft, customer: billCustomer(row) }, 'Customer changed')) pick(undefined)
   }
   function quickAdd(query: string | null) {
     Keyboard.dismiss()
@@ -293,11 +302,32 @@ export function NewBill({
     }
     const next = addItem(lines, item, employeeId)
     if (next === lines) return
-    update(next)
-    pick(undefined)
+    const confirm = () => {
+      if (change({ ...draft, lines: next }, item.name + ' added')) pick(undefined)
+    }
+    const count = lines.reduce((n, l) => n + (l.item.id === item.id ? l.quantity : 0), 0)
+    if (!count) return confirm()
+    Alert.alert(
+      'Add ' + item.name + ' again?',
+      'Already on this bill × ' +
+        count +
+        '. Adding one more will bring the quantity to ' +
+        (count + 1) +
+        '.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => pick(undefined) },
+        { text: 'Add one more', onPress: confirm },
+      ],
+    )
   }
   function remove(index: number) {
-    update(lines.filter((_, i) => i !== index))
+    if (
+      !change(
+        { ...draft, lines: lines.filter((_, i) => i !== index) },
+        lines[index].item.name + ' removed',
+      )
+    )
+      return
     edit(undefined)
     if (lines.length === 1) showBill(false)
   }
@@ -313,8 +343,7 @@ export function NewBill({
           text: 'Clear',
           style: 'destructive',
           onPress: () => {
-            update([])
-            unlink()
+            if (!change({ lines: [] }, 'Bill cleared')) return
             edit(undefined)
             showBill(false)
           },
@@ -333,9 +362,9 @@ export function NewBill({
         cashier={account.name}
         providers={catalog.providers}
         customer={customer}
-        client={client}
         lines={lines}
         offline={offline}
+        onQueued={() => remember(undefined)}
         back={() => {
           pay(false)
           edit(undefined)
@@ -487,6 +516,7 @@ export function NewBill({
           </Text>
         )}
       </ScrollView>
+      {!wide && undoBar}
       {!wide && (
         <Action
           title={
@@ -511,8 +541,13 @@ export function NewBill({
             catalog={catalog}
             back={() => edit(undefined)}
             save={(value) => {
-              update(lines.map((l, i) => (i === editing ? value : l)))
-              edit(undefined)
+              if (
+                change(
+                  { ...draft, lines: lines.map((l, i) => (i === editing ? value : l)) },
+                  value.item.name + ' updated',
+                )
+              )
+                edit(undefined)
             }}
             remove={
               booked && lines[editing].item.kind === 'service' ? undefined : () => remove(editing)
@@ -526,8 +561,7 @@ export function NewBill({
             <Action
               title="Use walk-in customer"
               onPress={() => {
-                unlink()
-                pick(undefined)
+                if (change({ lines }, 'Customer removed')) pick(undefined)
               }}
               subtle
             />
@@ -595,6 +629,7 @@ export function NewBill({
             <Heading title="Current bill" back={!wide ? () => showBill(false) : undefined} />
             <Action title="Clear" onPress={clear} disabled={!lines.length && !customer} subtle />
           </View>
+          {undoBar}
           <View style={[s.customer, u.inline]}>
             <Pressable
               accessibilityRole="button"

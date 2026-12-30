@@ -188,6 +188,8 @@ export async function business(cfg, shop) {
   )
   console.log('Customers, shifts, concurrent bookings and appointment billing passed.')
   sql('-f', 'tests/phase5.sql')
+  sql('-f', 'tests/bill-corrections.sql')
+  console.log('Correction permissions, duplicate requests, approvals, credit limits and stock passed.')
   writeFileSync(
     raceFile,
     `

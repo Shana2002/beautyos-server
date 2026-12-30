@@ -67,13 +67,22 @@ async function main() {
     const submit = () => post({ request, confirm: request.host })
     const { shopId } = await submit()
     assert.equal((await submit()).shopId, shopId)
-    if (crash)
+    if (crash) {
       await assert.rejects(
         provision(cfg, request.requestId, files, (step) => {
           if (step === 'database') throw Error('interruption')
         }),
         /interruption/,
       )
+      if (mode === 'release') {
+        await assert.rejects(
+          provision(cfg, request.requestId, files.slice(0, 2), (step) => {
+            if (step === 'schema') throw Error('interrupted before corrections')
+          }),
+          /interrupted before corrections/,
+        )
+      }
+    }
     const s = await provision(cfg, request.requestId, files)
     assert.equal((await provision(cfg, request.requestId, files)).id, s.id)
     const activation = await post({ activation: shopId })
@@ -103,7 +112,11 @@ async function main() {
   assert.equal((await readShop(reservation.shopId)).status, 'deleted')
   await call(admin, 'operator', pending, cookie, 409)
   const a = await add('Flash Studio', 'flash', manifest(), true)
-  const b = await add('Neshe Beauty', 'neshe')
+  const b = await add(
+    'Neshe Beauty',
+    'neshe',
+    mode === 'release' ? manifest().filter((m) => m.version < '20261230000001') : manifest(),
+  )
   assert.notEqual(a.dbname, b.dbname)
   assert.notEqual(a.code, b.code)
   for (const database of [b.dbname, 'bos_control'])

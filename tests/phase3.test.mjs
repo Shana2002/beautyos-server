@@ -6,6 +6,7 @@ import {
   addItem,
   billVersion,
   draftTotal,
+  repeatedItems,
   sampleCatalog,
   post,
   PostingRejected,
@@ -43,6 +44,16 @@ test('each walk-in service needs its own employee, including repeats of the same
   )
   assert.equal(bill.lines[0].unit_cents, 210000)
   assert.equal(bill.lines[2].unit_cents, 180000)
+})
+
+test('review groups repeated services across employees and merged product quantities by item ID', () => {
+  const lines = addItem(addItem(adjusted, wash, randomUUID()), oil)
+  assert.deepEqual(repeatedItems(lines), [
+    { name: wash.name, quantity: 2 },
+    { name: oil.name, quantity: 2 },
+  ])
+  assert.deepEqual(repeatedItems(addItem(adjusted, { ...wash, id: randomUUID() }, actor)), [])
+  assert.deepEqual(repeatedItems(adjusted), [])
 })
 
 test('walk-in charges preserve list prices and snapshot the service performer', () => {

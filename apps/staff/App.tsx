@@ -121,13 +121,13 @@ function Session({
   const { lines: draft, customer } = work?.state.draft ?? { lines: [], customer: undefined }
   function saveDraft(next: Draft) {
     try {
-      work?.draft(next)
+      work!.draft(next)
+      return true
     } catch {
       Alert.alert('Draft not saved', 'Free space on this device and try again.')
+      return false
     }
   }
-  const link = (customer?: BillCustomer) => saveDraft({ ...work!.state.draft, customer })
-  const update = (lines: DraftLine[]) => saveDraft({ ...work!.state.draft, lines })
   const [booking, book] = useState<Customer>()
   const [billKey, resetBill] = useState(0)
   const hasDraft = !!draft.length || !!customer
@@ -138,7 +138,7 @@ function Session({
       Alert.alert('Bill already open', 'Finish or clear the current bill first.')
       return
     }
-    saveDraft(next)
+    if (!saveDraft(next)) return
     resetBill((k) => k + 1)
     select('New bill')
   }
@@ -460,15 +460,11 @@ function Session({
             <View style={screen === 'New bill' ? s.full : { display: 'none' }}>
               <NewBill
                 key={billKey}
-                chooseCustomer={link}
-                customer={customer}
-                unlink={() => link(undefined)}
+                saveDraft={saveDraft}
                 client={client!}
                 offline={offline}
                 account={account}
                 wide={wide}
-                lines={draft}
-                update={update}
               />
             </View>
             <View style={screen === 'Expenses' ? s.full : { display: 'none' }}>

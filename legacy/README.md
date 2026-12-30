@@ -2,7 +2,7 @@
 
 Run from the project root. No network source or hosted provider credentials are accepted. Use a controlled export workstation. Supply one normalized salon.json and a directory objects containing actual receipt bytes named by their SHA-256 digests. Keep exports outside Git.
 
-The top-level object contains shopId, tables, files, totals and sequences. Use the original stable shop_ identifier. tables maps each of the 27 salon table names listed in import.mjs to an array of complete rows using the original column names and ISO timestamps. Supply empty arrays for empty tables. Convert binary columns to PostgreSQL bytea text and large integers to decimal strings. Exclude authentication and system tables. Each files entry contains key, sha256 and mime. Totals contain integer invoices and decimal strings for payments, money and units. Sequences contains the next values as decimal strings for audit_events, invoices and transfers.
+The top-level object contains shopId, tables, files, totals and sequences. Use the original stable shop_ identifier. tables maps each salon table name listed in import.mjs to an array of complete rows using the original column names and ISO timestamps. Supply empty arrays for empty tables. Earlier exports without correction audit events may omit `bill_corrections`. Convert binary columns to PostgreSQL bytea text and large integers to decimal strings. Exclude authentication and system tables. Each files entry contains key, sha256 and mime. Totals contain integer invoices and decimal strings for payments, money and units. Sequences contains the next values as decimal strings for audit_events, invoices and transfers.
 
 ```sh
 node legacy/import.mjs /isolated/export

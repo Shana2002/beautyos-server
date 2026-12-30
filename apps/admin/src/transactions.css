@@ -73,6 +73,18 @@
 .record-tools select {
   width: auto;
 }
+.correction-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  color: #794208;
+  background: #fff1d9;
+}
 @media (max-width: 1100px) {
   .editor.transactions {
     grid-template-columns: 1fr;

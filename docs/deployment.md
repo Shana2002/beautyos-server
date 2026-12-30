@@ -58,6 +58,20 @@ On pushes the receiver reports the previous verified SHA and image digest. infra
 
 For new SQL files use db/salon/migrations/YYYYMMDDHHMMSS_description.sql or the separate control directory. Keep old files immutable. Avoid client-selected SQL, transaction management, long locks and rewrites. Use nullable additions first and preserve support for older clients. The unattended subset accepts a single simple column or table addition. For pending compatible changes, the coordinator builds a temporary bos_verify database from the full manifest with isolated non-login roles before the canary. It checks existing fingerprints on every target. Never grant the public API those privileges. A server crash may leave a temporary database. Verify its owner and release history before cleaning it up. Destructive, nontransactional and other unrecognized operations stop for offline review. No UI bypass exists. Record the checksum, affected installation IDs, tested client versions, backup manifest and verified restore in the change review. A reviewed execution mechanism for higher-risk DDL remains open. Never rewrite a checksum to accept drift.
 
+### Bill corrections
+
+New salons install `20261230000001_bill_corrections.sql` during setup. This migration adds a private request table, extends the receipt response and adds two operations. Older clients can ignore the extra receipt field. New clients hide the request form when the field is missing.
+
+Existing installations require offline review because the migration changes functions and grants. Use the privileged maintenance environment for the intended revision. Check the environment, release SHA, recent backup and restore rehearsal, then run `pnpm db:migrations:preview`. Match the review checksum against the reviewed SQL with LF line endings. Confirm each installation ID against the registry. It is the suffix of the physical database name after `bos_s_`.
+
+After approval, start with the canary. Run the following once per reviewed installation, substituting the installation ID and SHA-256 checksum.
+
+```sh
+node tools/manage.mjs apply-bill-corrections <installation-id> <reviewed-checksum>
+```
+
+This command accepts only the billing migration on the business baseline, verifies the installation and schema, tests a clean install, records the reviewed checksum and checks the result. Repeating it on the same version is safe. Review suspended salons before reactivation. Run preview again, confirm the migration is current and continue the normal release. The API and owner portal must support the new operations before staff use the new app.
+
 ### First hosted acceptance
 
 Use two designated synthetic staging shops. Record the current versions and financial totals. Review a small additive migration on a new staging-only branch of the test environment, merge to protected main and capture the **push** run URL and SHA. Observe canary order and check the actual public.migration_history of both databases, API readiness, roster access, calendar notifications and private-file isolation. Review every other active database read-only. Add Orchid through the operator and confirm it starts current. Repeat with another additive change and confirm all three advance once. Keep test DDL out of the production branch. Only the disposable test harness may post synthetic invoices automatically. No hosted run URL or hosted before/after results exist yet.

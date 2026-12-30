@@ -200,6 +200,8 @@ export async function drill(cfg, s, other) {
         c,
         `select
  (select jsonb_agg(row_to_json(i) order by number) from salon.invoices i) invoices,
+ (select jsonb_agg(row_to_json(r) order by id) from salon.bill_corrections r) corrections,
+ (select jsonb_agg(row_to_json(c) order by id) from salon.credits c) credits,
  (select jsonb_agg(row_to_json(m) order by id) from salon.money_moves m) movements,
  (select jsonb_agg(row_to_json(h) order by version) from migration_history h) history,
  (select sum(units) from salon.stock_moves) units,

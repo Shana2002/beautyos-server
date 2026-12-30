@@ -5,6 +5,7 @@ import {
   paymentStatus,
   receipt,
   remainingLines,
+  correctionCredit,
   settings,
   statusOf,
   transferInput,
@@ -40,6 +41,19 @@ test('cash history stays readable while an older project waits for the transfer 
   assert.equal(bill.paid_at, cash.posted_at)
   assert.throws(() => receipt.parse({ ...cash, tendered_cents: null }))
 })
+test('credit previews use billed prices, remaining units and whole positive quantities', () => {
+  const bill = receipt.parse(cash)
+  bill.lines[0].unit_cents = 170000
+  bill.credits = [{ lines: [{ line_id: id, quantity: 1, returned: 0 }] }]
+  assert.deepEqual(correctionCredit(bill, { [id]: 1 }), {
+    lines: [{ line_id: id, quantity: 1 }],
+    amount_cents: 170000,
+  })
+  for (const quantity of [0, -1, 1.5, 2])
+    assert.equal(correctionCredit(bill, { [id]: quantity }), null)
+  assert.equal(correctionCredit(bill, { [randomUUID()]: 1 }), null)
+})
+
 test('staff must report the full amount, a reference and a valid Colombo time', () => {
   assert.deepEqual(transferInput(390000, 390000, ' FT 101 ', '09:30'), {
     transfer: { amount_cents: 390000, reference: 'FT 101', time: '09:30' },

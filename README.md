@@ -22,6 +22,15 @@ pnpm dev
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
 
+## Checking and correcting bills
+
+1. In **New bill**, adding the same item again asks for confirmation. **Undo** restores the previous draft, including the customer and any price changes. It covers the most recent edit in the current session and expires when the payment is saved, including offline.
+2. Choose **Take payment**, enter cash or bank details and select **Review bill**. Check the customer, employees, repeated items, prices and change before confirming. Bank transfers still need verification.
+3. To flag one of your own paid bills today, sync first. Open **My profile → My bills & payments**, select the receipt and choose **Report billing mistake**. Explain the error. For an overcharge, select **Request an item credit** and enter the extra units. A report without a credit only records the resolution. Refresh the receipt to see the decision.
+4. In the owner portal, open **Bills & payments → Pending corrections**. Check the original receipt and proposed credit. Enter a decision note and approve or reject. Only put sellable products back into stock. Approval preserves the original receipt and records any selected credit at the billed price. Use **Record payout** once money has actually been returned. Customer, price and payment method changes require separate action.
+
+New installations include corrections. Existing salons need the [reviewed upgrade](docs/deployment.md#bill-corrections) before the reporting option appears.
+
 ## iPhone staging preview
 
 1. Connect the iPhone and computer to the same trusted Wi-Fi. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.

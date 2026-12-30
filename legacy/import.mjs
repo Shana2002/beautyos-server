@@ -6,7 +6,7 @@ import { privileged, manifest, migrate } from '../apps/worker/migrate.mjs'
 import { z } from 'zod'
 import assert from 'node:assert/strict'
 const tables =
-  'employees staff_accounts customers catalog_items accounts checkout_policy expense_categories price_requests shifts appointments appointment_slots drawer_sessions drawer_counts bank_opening deposits invoices invoice_lines transfers payments credits credit_lines stock_moves expenses bank_matches money_moves audit_events request_keys'.split(
+  'employees staff_accounts customers catalog_items accounts checkout_policy expense_categories price_requests shifts appointments appointment_slots drawer_sessions drawer_counts bank_opening deposits invoices invoice_lines transfers payments credits credit_lines bill_corrections stock_moves expenses bank_matches money_moves audit_events request_keys'.split(
     ' ',
   )
 const input = z.strictObject({
@@ -36,6 +36,14 @@ export async function importOne(cfg, folder, approval) {
   const bytes = readFileSync(join(root, 'salon.json'))
   const data = input.parse(JSON.parse(bytes.toString()))
   const digest = hash(bytes)
+  // Earlier exports predate correction requests. Never drop history from a newer export.
+  if (
+    !data.tables.bill_corrections &&
+    !data.tables.audit_events?.some((e) =>
+      ['request_bill_correction', 'decide_bill_correction'].includes(e.action),
+    )
+  )
+    data.tables.bill_corrections = []
   assert.deepEqual(Object.keys(data.tables).sort(), [...tables].sort())
   const rows = data.tables
   const sum = (table, k) => rows[table].reduce((s, r) => s + BigInt(r[k]), 0n).toString()

@@ -235,6 +235,7 @@ export function server(cfg = settings()) {
     if (group === 'calendar') {
       for (let i = 0; i < 5 && result?.revision === req.body.revision; i++) {
         await delay(2000)
+        if (reply.raw.destroyed) return
         const fresh = await find(req, mobile)
         requireThat(fresh.epoch === s.epoch, 401)
         result = await run()

@@ -3,7 +3,7 @@ import { useShop } from './shop'
 import { Back, DateField, Grid, Row, Badge, Find } from './Directory'
 import { salonDay, dateLabel, expenseTotals } from '@beautyos/shared'
 import { Settlement } from './Settlement'
-import { paymentStatus } from '@beautyos/shared'
+import { paymentStatus, pendingCorrection, totalAfterCredits } from '@beautyos/shared'
 import { AddExpense } from './AddExpense'
 import { RefreshCw, FileDown, Plus, Landmark } from 'lucide-react'
 import {
@@ -191,6 +191,7 @@ export function Transactions({
               bill.id,
               bill.status,
               bill.transfer?.id,
+              ...(bill.corrections ?? []).map((c) => c.id + c.state),
               ...bill.credits.map((c) => c.id + c.source),
             ].join('-')}
             client={client}
@@ -220,12 +221,14 @@ export function Transactions({
         </fieldset>
       </>
     )
+  const waiting = salesRows.filter(pendingCorrection).length
   const rows = salesRows.filter(
     (x) =>
       (!day || salonDay(new Date(x.posted_at)) === day) &&
       (!filter ||
         filter === x.status ||
         filter === x.method ||
+        (filter === 'corrections' && pendingCorrection(x)) ||
         (filter === 'credits' && x.credits.length > 0)),
   )
   const costs = paid.filter((x) => !day || x.paid_on === day)
@@ -258,6 +261,22 @@ export function Transactions({
         loading && <p role="status">Loading transactions…</p>
       ) : sales ? (
         <section className="panel records" aria-busy={loading}>
+          {waiting > 0 && !search && filter !== 'corrections' && (
+            <div className="correction-alert">
+              <strong>
+                {waiting} {waiting === 1 ? 'correction needs' : 'corrections need'} owner review
+              </strong>
+              <button
+                onClick={() => {
+                  input('')
+                  change('')
+                  filterBy('corrections')
+                }}
+              >
+                Review all dates
+              </button>
+            </div>
+          )}
           <div className="record-tools">
             <Find
               value={query}
@@ -270,7 +289,7 @@ export function Transactions({
                 value={filter}
                 onChange={(e) => {
                   filterBy(e.target.value)
-                  if (['pending', 'rejected'].includes(e.target.value)) change('')
+                  if (['pending', 'rejected', 'corrections'].includes(e.target.value)) change('')
                 }}
               >
                 <option value="">All payments</option>
@@ -280,6 +299,7 @@ export function Transactions({
                 <option value="cash">Cash</option>
                 <option value="paid">Paid</option>
                 <option value="credits">Credits &amp; refunds</option>
+                <option value="corrections">Pending corrections</option>
               </select>
             )}
             {tools}
@@ -298,7 +318,10 @@ export function Transactions({
                 <span>{r.customer ?? 'Walk-in'}</span>
                 <span>{r.method === 'bank' ? 'Bank transfer' : 'Cash'}</span>
                 <span>{amount(r.total_cents)}</span>
-                <Badge label={paymentStatus(r)} />
+                <span>
+                  <Badge label={paymentStatus(r)} />
+                  {pendingCorrection(r) && <small>Correction requested</small>}
+                </span>
               </Row>
             ))}
           </Grid>
@@ -382,11 +405,16 @@ function Lines({ bill }: { bill: Receipt }) {
         </div>
       ))}
       <div className="stat total">
-        Total{' '}
+        {bill.credits.length ? 'Original total' : 'Total'}{' '}
         <b>
           <small>LKR</small> {formatLkr(bill.total_cents).slice(4)}
         </b>
       </div>
+      {bill.credits.length > 0 && (
+        <div className="stat total">
+          After credits <strong>{formatLkr(totalAfterCredits(bill))}</strong>
+        </div>
+      )}
     </>
   )
 }

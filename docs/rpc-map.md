@@ -14,6 +14,7 @@ Each POST runs on a checked installation in a single PostgreSQL transaction. Exp
 | count_drawer | /api/v1/operations/count_drawer | salon.count_drawer | request_key, payload |
 | customer_visits | /api/v1/operations/customer_visits | salon.customer_visits | customer_id |
 | day_schedule | /api/v1/operations/day_schedule | salon.day_schedule | day |
+| decide_bill_correction | /api/v1/operations/decide_bill_correction | salon.decide_bill_correction | request_key, payload |
 | dispatch_deposit | /api/v1/operations/dispatch_deposit | salon.dispatch_deposit | request_key, payload |
 | drawer_status | /api/v1/operations/drawer_status | salon.drawer_status | {} |
 | find_customers | /api/v1/operations/find_customers | salon.find_customers | search, mode |
@@ -31,6 +32,7 @@ Each POST runs on a checked installation in a single PostgreSQL transaction. Exp
 | record_stock | /api/v1/operations/record_stock | salon.record_stock | request_key, movement |
 | refund_sale | /api/v1/operations/refund_sale | salon.refund_sale | request_key, payload |
 | replace_payment | /api/v1/operations/replace_payment | salon.replace_payment | request_key, payload |
+| request_bill_correction | /api/v1/operations/request_bill_correction | salon.request_bill_correction | request_key, payload |
 | save_catalog_item | /api/v1/operations/save_catalog_item | salon.save_catalog_item | request_key, item |
 | save_customer | /api/v1/operations/save_customer | salon.save_customer | request_key, profile |
 | save_employee | /api/v1/operations/save_employee | salon.save_employee | request_key, profile |

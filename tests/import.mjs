@@ -37,11 +37,22 @@ export async function legacy(cfg, s) {
       join(cfg.root, 'objects', cfg.env, s.installation, sha256),
       join(dir, 'objects', sha256),
     )
+  const { bill_corrections, ...older } = data.tables
+  writeFileSync(join(dir, 'salon.json'), JSON.stringify({ ...data, tables: older }))
+  await assert.rejects(importOne(cfg, dir))
+  const audit_events = older.audit_events.filter((e) => !e.action.endsWith('_bill_correction'))
+  writeFileSync(
+    join(dir, 'salon.json'),
+    JSON.stringify({ ...data, tables: { ...older, audit_events } }),
+  )
+  assert.equal((await importOne(cfg, dir)).counts.bill_corrections, 0)
   writeFileSync(join(dir, 'salon.json'), JSON.stringify(data))
   const preview = await importOne(cfg, dir)
   const imported = await importOne(cfg, dir, preview.digest)
   assert.deepEqual(imported, await importOne(cfg, dir, preview.digest))
   assert.equal(imported.totals.invoices, 1)
+  assert.equal(imported.counts.bill_corrections, 1)
+  assert.equal(bill_corrections[0].state, 'approved')
   console.log(
     'Offline normalized import and resume matched the original invoice, payments, movements, stock and file checksum.',
   )

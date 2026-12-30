@@ -38,6 +38,41 @@ const line = z.object({
   list_cents: z.int(),
   reason: z.string().nullable(),
 })
+export const correctionCategories = {
+  duplicate: 'Duplicate charge',
+  item: 'Wrong item',
+  quantity: 'Wrong quantity',
+  price: 'Wrong price',
+  customer: 'Wrong customer',
+  payment: 'Wrong payment method',
+  missing: 'Missing item',
+  other: 'Other',
+}
+const correction = z.object({
+  id: z.uuid(),
+  state: z.enum(['pending', 'approved', 'rejected']),
+  category: z.enum([
+    'duplicate',
+    'item',
+    'quantity',
+    'price',
+    'customer',
+    'payment',
+    'missing',
+    'other',
+  ]),
+  reason: z.string(),
+  requested_by: z.string(),
+  requested_at: z.string(),
+  reviewed_by: z.string().nullable(),
+  reviewed_at: z.string().nullable(),
+  decision_note: z.string().nullable(),
+  credit_id: z.uuid().nullable(),
+  credit_count: z.int(),
+  amount_cents: z.int(),
+  lines: z.array(z.object({ line_id: z.uuid(), quantity: z.int().positive() })),
+})
+export type BillCorrection = z.infer<typeof correction>
 const issuedBill = z.object({
   id: z.uuid(),
   cashier: z.string(),
@@ -52,6 +87,7 @@ const issuedBill = z.object({
   outstanding_cents: z.int(),
   tendered_cents: z.int().nullable(),
   change_cents: z.int().nullable(),
+  corrections: z.array(correction).optional(),
   transfer: z
     .object({
       id: z.uuid(),
@@ -103,14 +139,32 @@ export const receipt = z.preprocess((value) => {
   return value
 }, issuedBill)
 export type Receipt = z.infer<typeof receipt>
+export function pendingCorrection(bill: Receipt) {
+  return bill.corrections?.find((c) => c.state === 'pending')
+}
+export function totalAfterCredits(bill: Receipt) {
+  return bill.total_cents - bill.credits.reduce((sum, credit) => sum + credit.amount_cents, 0)
+}
+
+export function correctionCredit(bill: Receipt, quantities: Record<string, number>) {
+  const lines = []
+  let amount_cents = 0
+  for (const line of remainingLines(bill)) {
+    const quantity = quantities[line.id] ?? 0
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > line.quantity) return null
+    if (quantity) {
+      lines.push({ line_id: line.id, quantity })
+      amount_cents += quantity * line.unit_cents
+    }
+  }
+  return amount_cents > 0 ? { lines, amount_cents } : null
+}
 export function paymentStatus(bill: Receipt) {
   if (bill.status === 'pending') return 'Awaiting verification'
   if (bill.status === 'rejected') return 'Transfer rejected'
   if (!bill.credits.length) return 'Paid'
   if (bill.credits.some((c) => !c.source)) return 'Payout due'
-  return bill.credits.reduce((sum, c) => sum + c.amount_cents, 0) === bill.total_cents
-    ? 'Refunded'
-    : 'Partly refunded'
+  return totalAfterCredits(bill) === 0 ? 'Refunded' : 'Partly refunded'
 }
 export function remainingLines(bill: Receipt) {
   const credits = bill.credits.flatMap((c) => c.lines)

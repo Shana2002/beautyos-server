@@ -4,17 +4,25 @@ import {
   parseLkr,
   loadDrawer,
   remainingLines,
+  correctionCategories,
+  pendingCorrection,
+  totalAfterCredits,
   businessTimeZone,
+  type BillCorrection,
   type Receipt,
   type Client,
 } from '@beautyos/shared'
 
-type Operation = 'verify_transfer' | 'replace_payment' | 'refund_sale'
+type Operation = 'verify_transfer' | 'replace_payment' | 'refund_sale' | 'decide_bill_correction'
 type Payload = {
   invoice_id: string
   session_id?: string
   [key: string]:
-    string | number | undefined | { line_id: string; quantity: number; returned: number }[]
+    | string
+    | number
+    | undefined
+    | Record<string, number>
+    | { line_id: string; quantity: number; returned: number }[]
 }
 type Command = { op: Operation; payload: Payload; key: string }
 type Submit = (op: Operation, data: Omit<Payload, 'invoice_id'>, drawer?: boolean) => void
@@ -211,12 +219,143 @@ export function Settlement({
             </button>
           </>
         )}
+        {bill.corrections?.map((c) => (
+          <Correction key={c.id} request={c} bill={bill} submit={submit} />
+        ))}
         {paid && enabled && <Refunds bill={bill} submit={submit} />}
       </fieldset>
       {error && <p role="alert">{error}</p>}
       {pending && !busy && <button onClick={() => void send(pending)}>Check and retry</button>}
       {busy && <p role="status">Saving…</p>}
     </section>
+  )
+}
+
+function Correction({
+  bill,
+  request,
+  submit,
+}: {
+  bill: Receipt
+  request: BillCorrection
+  submit: Submit
+}) {
+  const [note, write] = useState('')
+  const [returns, setReturns] = useState<Record<string, number>>({})
+  const [decision, choose] = useState<'approve' | 'reject'>()
+  const pending = request.state === 'pending'
+  const credit = request.amount_cents > 0
+  const stale = credit && request.credit_count !== bill.credits.length
+  const net = totalAfterCredits(bill)
+  return (
+    <div className="credit">
+      <h2>{pending ? 'Review correction' : 'Correction · ' + request.state}</h2>
+      <strong>{correctionCategories[request.category]}</strong>
+      <small>
+        {request.requested_by} · {date(request.requested_at)}
+      </small>
+      <div>{request.reason}</div>
+      {request.lines.map((x) => {
+        const line = bill.lines.find((l) => l.id === x.line_id)!
+        return (
+          <div key={line.id}>
+            <div className="stat">
+              <span>
+                {x.quantity} × {line.name}
+                {line.provider_name && ' · ' + line.provider_name}
+              </span>
+              <strong>{formatLkr(x.quantity * line.unit_cents)}</strong>
+            </div>
+            {decision === 'approve' && !line.provider_name && (
+              <label>
+                Sellable units back in stock (up to {x.quantity})
+                <input
+                  type="number"
+                  min={0}
+                  max={x.quantity}
+                  step={1}
+                  value={returns[line.id] ?? 0}
+                  onChange={(e) => setReturns({ ...returns, [line.id]: Number(e.target.value) })}
+                />
+              </label>
+            )}
+          </div>
+        )
+      })}
+      {credit && (
+        <div className="stat">
+          {request.credit_id ? 'Credit issued' : 'Requested credit'}
+          <strong>{formatLkr(request.amount_cents)}</strong>
+        </div>
+      )}
+      {!pending ? (
+        <>
+          <small>
+            {request.reviewed_by} · {date(request.reviewed_at!)}
+          </small>
+          <div>{request.decision_note}</div>
+        </>
+      ) : (
+        <>
+          <p className="payment-note">
+            {stale
+              ? 'Credits have changed. Reject this request and ask for an updated one.'
+              : credit
+                ? 'Approval leaves ' +
+                  formatLkr(net - request.amount_cents) +
+                  ' after credits. Record a payout separately, only after returning money.'
+                : 'This records a resolution only. The invoice, stock and payment stay unchanged. Document any separate action below.'}
+          </p>
+          <label>
+            Decision note for staff
+            <input
+              value={note}
+              onChange={(e) => write(e.target.value)}
+              maxLength={300}
+              placeholder="Explain the decision or steps taken"
+            />
+          </label>
+          {decision ? (
+            <>
+              <button
+                className="primary"
+                disabled={
+                  !note.trim() ||
+                  (decision === 'approve' &&
+                    (stale ||
+                      request.lines.some((l) => {
+                        const n = returns[l.line_id] ?? 0
+                        return !Number.isInteger(n) || n < 0 || n > l.quantity
+                      })))
+                }
+                onClick={() =>
+                  submit('decide_bill_correction', {
+                    correction_id: request.id,
+                    action: decision,
+                    note: note.trim(),
+                    returns: decision === 'approve' ? returns : undefined,
+                  })
+                }
+              >
+                {decision === 'reject'
+                  ? 'Confirm rejection'
+                  : credit
+                    ? 'Issue credit · ' + formatLkr(request.amount_cents)
+                    : 'Confirm resolution'}
+              </button>
+              <button onClick={() => choose(undefined)}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <button className="primary" disabled={stale} onClick={() => choose('approve')}>
+                {credit ? 'Approve credit' : 'Approve resolution'}
+              </button>
+              <button onClick={() => choose('reject')}>Reject request</button>
+            </>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -279,7 +418,8 @@ function Refunds({ bill, submit }: { bill: Receipt; submit: Submit }) {
           )}
         </div>
       ))}
-      {available.some((l) => l.unit_cents > 0) &&
+      {!pendingCorrection(bill) &&
+        available.some((l) => l.unit_cents > 0) &&
         (!editing ? (
           <button onClick={() => edit(true)}>Issue refund</button>
         ) : (

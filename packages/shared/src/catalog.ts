@@ -117,6 +117,15 @@ export function adjustPrice(line: DraftLine, price: string, reason: string): Dra
     throw Error('Give a reason for the price change.')
   return { ...line, adjustment: { cents, reason: reason.trim() } }
 }
+export function repeatedItems(lines: DraftLine[]) {
+  const counts = new Map<string, { name: string; quantity: number }>()
+  for (const { item, quantity } of lines) {
+    const previous = counts.get(item.id)
+    counts.set(item.id, { name: item.name, quantity: (previous?.quantity ?? 0) + quantity })
+  }
+  return [...counts.values()].filter((entry) => entry.quantity > 1)
+}
+
 export function addItem(lines: DraftLine[], item: CatalogItem, provider?: string): DraftLine[] {
   if (!item.active) return lines
   if (item.kind === 'service') return provider ? [...lines, { item, quantity: 1, provider }] : lines

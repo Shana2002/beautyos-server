@@ -74,7 +74,16 @@ export async function inspect(c, files) {
     pending: files.slice(rows.length),
   }
 }
-export async function migrate(c, files, cfg, s, release = 'bootstrap', init = false) {
+const correctionsFile = '20261230000001_bill_corrections.sql'
+export async function migrate(
+  c,
+  files,
+  cfg,
+  s,
+  release = 'bootstrap',
+  init = false,
+  reviewedChecksum,
+) {
   const { owner, login } = s ? names(s) : { owner: 'postgres', login: 'bos_control_api' }
   requireThat(
     (await one(c, 'select pg_try_advisory_lock(10841) ok')).ok,
@@ -88,9 +97,21 @@ export async function migrate(c, files, cfg, s, release = 'bootstrap', init = fa
         `create table if not exists public.migration_history(version text primary key,filename text not null,checksum text not null,release_id text not null,commit_sha text not null,applied_at timestamptz default now(),fingerprint text not null)`,
       )
     const state = await inspect(c, files)
+    // A new salon may restart partway through provisioning. Only resume the same setup job.
+    const installing =
+      init &&
+      s &&
+      (!state.history.length ||
+        (s.status === 'incomplete' &&
+          !(await one(c, 'select 1 from public.migration_history where release_id <> $1 limit 1', [
+            release,
+          ]))))
     for (const m of state.pending) {
+      const corrections =
+        s && m.filename === correctionsFile && (installing || reviewedChecksum === hash(m.sql))
       if (
         (s ? !init || m.version > '20261228000002' : m.version > '20261228000002') &&
+        !corrections &&
         !expandOnly(m.sql)
       )
         throw Error('Offline review required')
@@ -113,6 +134,42 @@ export async function migrate(c, files, cfg, s, release = 'bootstrap', init = fa
   } finally {
     await c.query('select pg_advisory_unlock(10841)')
   }
+}
+// Privileged maintenance only. Automatic releases still stop for offline review.
+export async function applyBillCorrections(cfg, installation, checksum) {
+  const files = manifest().filter((m) => m.filename <= correctionsFile)
+  const target = files.at(-1)
+  requireThat(
+    target.filename === correctionsFile && checksum === target.checksum,
+    409,
+    'Check reviewed checksum',
+  )
+  requireThat(cfg.env === 'local' || /^[a-f0-9]{40}$/.test(cfg.sha))
+  return locked(cfg, async (c) => {
+    const shop = await one(
+      c,
+      "select * from registry where environment=$1 and installation=$2 and status in ('active','suspended')",
+      [cfg.env, installation],
+    )
+    requireThat(shop, 404, 'Check installation')
+    const state = await verify(cfg, shop, files)
+    requireThat(state.pending.length <= 1, 409, 'Check migration history')
+    if (state.pending.length) {
+      await validateCleanInstall(c, cfg, files)
+      await using(privileged(cfg, shop.dbname), async (d) => {
+        await binding(d, cfg, shop)
+        await migrate(d, files, cfg, shop, 'reviewed-' + checksum, false, checksum)
+      })
+    }
+    const verified = await verify(cfg, shop, files)
+    requireThat(verified.current === target.version, 409)
+    await c.query('update registry set version=$2,last_release=$3 where id=$1', [
+      shop.id,
+      verified.current,
+      cfg.sha,
+    ])
+    return { installation, version: verified.current, checksum }
+  })
 }
 export async function locked(cfg, fn) {
   return using(privileged(cfg), async (c) => {

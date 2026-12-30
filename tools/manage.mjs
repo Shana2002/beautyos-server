@@ -1,5 +1,12 @@
 import { settings, one, using, requireThat } from '../packages/db/runtime.mjs'
-import { release, locked, privileged, manifest, migrate, verify } from '../apps/worker/migrate.mjs'
+import {
+  release,
+  locked,
+  privileged,
+  manifest,
+  migrate,
+  applyBillCorrections,
+} from '../apps/worker/migrate.mjs'
 import { bootstrap, issueOperator } from '../apps/worker/provision.mjs'
 import { execFileSync } from 'node:child_process'
 import { openSync, closeSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
@@ -35,7 +42,8 @@ export function eligible({ event, ref, mode, env, branch = 'main', staged }) {
     (env === 'staging' || (env === 'production' && mode === 'enabled' && staged === true))
   )
 }
-export async function manage(cfg, cmd = 'preview') {
+export async function manage(cfg, cmd = 'preview', installation, checksum) {
+  if (cmd === 'apply-bill-corrections') return applyBillCorrections(cfg, installation, checksum)
   if (cmd === 'bootstrap') return bootstrap(cfg)
   if (cmd === 'operator') return locked(cfg, issueOperator)
   if (cmd === 'status')
@@ -57,4 +65,4 @@ export async function manage(cfg, cmd = 'preview') {
   throw Error('Unknown maintenance action')
 }
 if (import.meta.main)
-  console.log(JSON.stringify(await manage(settings(), process.argv[2]), null, 2))
+  console.log(JSON.stringify(await manage(settings(), ...process.argv.slice(2)), null, 2))

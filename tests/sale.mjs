@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { receipt, pendingCorrection } from '../packages/shared/src/checkout.ts'
 export async function sale(s, admin, staff, call) {
   const uuid = () => crypto.randomUUID()
   const owner = async (op, args = {}) =>
@@ -70,6 +71,40 @@ export async function sale(s, admin, staff, call) {
     action: 'review_expense',
     payload: expense,
   })
+  assert.equal((await mobile('drawer_status')).session.expected_cents, 640000)
+  const proposal = {
+    request_key: uuid(),
+    payload: {
+      invoice_id: result.id,
+      category: 'item',
+      reason: 'Extra oil on bill',
+      lines: [{ line_id: result.lines.find((line) => !line.provider_name).id, quantity: 1 }],
+      amount_cents: 180000,
+      credit_count: 0,
+    },
+  }
+  const correction_id = await mobile('request_bill_correction', proposal)
+  assert.equal(await mobile('request_bill_correction', proposal), correction_id)
+  const query = { kind: 'bills', search: '' }
+  const bill = receipt.parse((await owner('transaction_history', query))[0])
+  assert.equal(pendingCorrection(bill).id, correction_id)
+  const decision = {
+    request_key: uuid(),
+    payload: {
+      invoice_id: result.id,
+      correction_id,
+      action: 'approve',
+      note: 'Confirmed extra unit',
+    },
+  }
+  await call('api.localhost', 'v1/operations/decide_bill_correction', decision, '', 403, staff.auth)
+  const approve = () => owner('decide_bill_correction', decision)
+  assert.deepEqual(await Promise.all([approve(), approve()]), [correction_id, correction_id])
+  const corrected = receipt.parse((await mobile('transaction_history', query))[0])
+  assert.equal(corrected.corrections[0].state, 'approved')
+  assert.equal(corrected.credits.length, 1)
+  assert.equal(corrected.credits[0].source, null)
+  assert.equal(corrected.credits[0].id, corrected.corrections[0].credit_id)
   assert.equal((await mobile('drawer_status')).session.expected_cents, 640000)
   console.log(
     'HTTP checkout retried once. LKR 3,900, change 100, stock 11, balance after review 6,400.',

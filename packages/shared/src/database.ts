@@ -15,6 +15,7 @@ export type Database = {
       count_drawer: { Args: { request_key: string, payload: Json }, Returns: string }
       customer_visits: { Args: { customer_id: string }, Returns: Json }
       day_schedule: { Args: { day: string }, Returns: Json }
+      decide_bill_correction: { Args: { request_key: string, payload: Json }, Returns: string }
       dispatch_deposit: { Args: { request_key: string, payload: Json }, Returns: string }
       drawer_status: { Args: never, Returns: Json }
       find_customers: { Args: { search: string, mode: string }, Returns: Json }
@@ -32,6 +33,7 @@ export type Database = {
       record_stock: { Args: { request_key: string, movement: Json }, Returns: string }
       refund_sale: { Args: { request_key: string, payload: Json }, Returns: string }
       replace_payment: { Args: { request_key: string, payload: Json }, Returns: Json }
+      request_bill_correction: { Args: { request_key: string, payload: Json }, Returns: string }
       save_catalog_item: { Args: { request_key: string, item: Json }, Returns: string }
       save_customer: { Args: { request_key: string, profile: Json }, Returns: string }
       save_employee: { Args: { request_key: string, profile: Json }, Returns: string }

@@ -35,6 +35,20 @@ export async function rehearse(cfg, a, b, add) {
   mkdirSync(join(repo, 'db'))
   const base = commit('test.txt', 'before')
   const files = manifest()
+  // The old salon needs a reviewed upgrade. Preview and normal release cannot apply it.
+  const corrections = files.find((m) => m.version === '20261230000001')
+  const blocked = await release(cfg, { preview: true })
+  assert.deepEqual(blocked.targets[b.id].review, [corrections.checksum])
+  await assert.rejects(release(cfg, { preview: false }), /Review required/)
+  await assert.rejects(manage(cfg, 'apply-bill-corrections', b.installation, 'wrong'), /checksum/)
+  await assert.rejects(
+    manage(cfg, 'apply-bill-corrections', 'invalid', corrections.checksum),
+    /installation/,
+  )
+  assert.equal((await verify(cfg, b, files)).current, '20261228000002')
+  const apply = () => manage(cfg, 'apply-bill-corrections', b.installation, corrections.checksum)
+  assert.equal((await apply()).version, corrections.version)
+  assert.equal((await apply()).version, corrections.version)
   const next = (n) => {
     const sql = 'alter table salon.customers add column fixture_' + n + ' text;'
     const version = '2099010100000' + n,

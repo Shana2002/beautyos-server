@@ -14,7 +14,6 @@ export async function browser(cfg, app, key) {
 
   await app.listen({ port: 0, host: '127.0.0.1' })
   const port = app.server.address().port
-  cfg.webPort = port
   let browser, child
   const proof = '.local/visual'
   mkdirSync(proof, { recursive: true })
@@ -109,7 +108,10 @@ export async function browser(cfg, app, key) {
       .trim()
       .split('\n')
       .at(-1)
-    await page.goto(link)
+    // Preserve the validated local API origin. Only the test browser uses the ephemeral port.
+    const invitation = new URL(link)
+    invitation.port = String(port)
+    await page.goto(invitation.href)
     const password = 'Local-browser-' + crypto.randomUUID()
     await page.locator('[name=password]').fill(password)
     await page.locator('[name=repeat]').fill(password)
@@ -137,8 +139,96 @@ export async function browser(cfg, app, key) {
       await delay(300)
       await shot(topic.toLowerCase().replace(/[^a-z]/g, ''))
     }
+    const invoiceId = await page.evaluate(async () => {
+      async function rpc(op, args = {}) {
+        const res = await fetch('/api/v1/operations/' + op, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-BeautyOS': '1' },
+          body: JSON.stringify(args),
+        })
+        if (!res.ok) throw Error(op + ' failed ' + res.status + ' ' + (await res.text()))
+        return res.json()
+      }
+      const write = (op, data) => rpc(op, { request_key: crypto.randomUUID(), ...data })
+      await write('import_catalog', {
+        items: [
+          {
+            code: 'OIL',
+            kind: 'product',
+            name: 'Hair oil',
+            category: 'Hair',
+            low_stock: 3,
+            price_cents: 180000,
+          },
+        ],
+      })
+      const item = (await rpc('catalog_snapshot')).items.find((i) => i.code === 'OIL')
+      await write('save_catalog_item', { item: { ...item, active: true, opening_units: 12 } })
+      await write('open_drawer', { opening: { opening_cents: 500000 } })
+      const session_id = (await rpc('drawer_status')).session.id
+      const sale = await write('issue_invoice', {
+        payload: {
+          bill: {
+            session_id,
+            version: crypto.randomUUID(),
+            lines: [{ item_id: item.id, quantity: 2, unit_cents: 180000, list_cents: 180000 }],
+          },
+          tendered_cents: 400000,
+        },
+      })
+      await write('request_bill_correction', {
+        payload: {
+          invoice_id: sale.id,
+          category: 'quantity',
+          reason: 'Only one bottle sold',
+          credit_count: 0,
+          amount_cents: 180000,
+          lines: [{ line_id: sale.lines[0].id, quantity: 1 }],
+        },
+      })
+      return sale.id
+    })
+    await button('Bills & payments').click()
+    await button('Review all dates').click()
+    await page.getByText('Correction requested').click()
+    await button('Approve credit').click()
+    const issue = button('Issue credit · LKR 1,800')
+    assert(await issue.isDisabled())
+    await page.getByLabel('Decision note for staff').fill('Confirmed one extra bottle')
+    await page.getByLabel(/Sellable units back in stock/).fill('1')
+    await issue.click()
+    await page.getByText('Correction · approved').waitFor()
+    await page.getByText('After credits').filter({ hasText: 'LKR 1,800' }).waitFor()
+    await page.getByText('Record payout').waitFor()
+    await shot('approved-correction')
+    await page.evaluate(async (invoice_id) => {
+      const response = await fetch('/api/v1/operations/request_bill_correction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-BeautyOS': '1' },
+        body: JSON.stringify({
+          request_key: crypto.randomUUID(),
+          payload: {
+            invoice_id,
+            category: 'customer',
+            reason: 'Verify customer',
+            credit_count: 1,
+            lines: [],
+            amount_cents: 0,
+          },
+        }),
+      })
+      if (!response.ok) throw Error('Could not request review')
+    }, invoiceId)
+    await button('Refresh').click()
+    await button('Reject request').click()
+    await page.getByLabel('Decision note for staff').fill('Customer already correct')
+    await button('Confirm rejection').click()
+    await page.getByText('Correction · rejected').waitFor()
+    assert.equal(await page.getByText('Record payout').count(), 1)
     assert.deepEqual(errors, [])
-    console.log('Browser provisioned two salons, enrolled owner MFA and opened nine portal views')
+    console.log(
+      'Browser provisioned two salons, enrolled owner MFA, opened nine views and tested correction approval and rejection',
+    )
   } finally {
     await browser?.close()
     child?.kill()
