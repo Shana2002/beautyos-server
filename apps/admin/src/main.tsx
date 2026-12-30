@@ -1,6 +1,9 @@
 import { ShopContext, useShop } from './shop'
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
+import { createBrowserRouter, useNavigate } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { operatorPaths, salonPaths, useSessionBoundary, webRoutes } from './navigation'
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import {
   publicError,
@@ -70,6 +73,7 @@ function Portal({
 }) {
   const shop = useShop()
   const [link] = useState(() => passwordLink(location))
+  const navigate = useNavigate()
   const [linkStatus, setLinkStatus] = useState<'checking' | 'ready' | 'invalid'>(
     link ? 'checking' : 'ready',
   )
@@ -87,25 +91,31 @@ function Portal({
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
+  const changed = useSessionBoundary(!!(member || factor || link), () =>
+    reset('Session ended. Sign in again.'),
+  )
   function logout(notice = '') {
+    changed()
     reset(notice)
     if (client) void endSession(client).catch(() => {})
   }
   useEffect(() => {
     if (!link || !client) return
     let active = true
+    // connect() captured the fragment. Remove it before any further navigation.
+    void navigate(location.pathname, { replace: true })
     checkPasswordLink(client, link)
       .catch(() => null)
       .then((result) => {
         if (!active) return
-        history.replaceState(null, '', location.pathname)
+        if (result) changed()
         setFactor(result?.factor)
         setLinkStatus(result ? 'ready' : 'invalid')
       })
     return () => {
       active = false
     }
-  }, [client, link])
+  }, [client, link, navigate])
   useEffect(() => {
     if (!client || !(member || factor || link)) return
     // Pending MFA and password setup keep the shorter sign-in window.
@@ -171,6 +181,7 @@ function Portal({
       const account = factor
         ? await readAccess(client)
         : await signIn(client, value('email'), value('password'))
+      if (!factor) changed()
       dismiss()
       if (account.role === 'mfa') setFactor(await challenge(client, shop.displayName))
       else if (account.role === 'admin') {
@@ -333,14 +344,25 @@ function Portal({
 }
 function App() {
   const [state, set] = useState({ key: 0, notice: '' })
+  const navigate = useNavigate()
+  useEffect(() => {
+    // Opening a root recovery link on the sign-in page can change only the fragment.
+    // Give that callback a fresh client just like a full /welcome request.
+    function receiveLink() {
+      if (location.hash && passwordLink(location))
+        set((current) => ({ key: current.key + 1, notice: '' }))
+    }
+    window.addEventListener('hashchange', receiveLink)
+    return () => window.removeEventListener('hashchange', receiveLink)
+  }, [])
   return (
     <Portal
       key={state.key}
       notice={state.notice}
       dismiss={() => set((current) => ({ ...current, notice: '' }))}
       reset={(notice) => {
-        history.replaceState(null, '', '/')
-        set({ key: state.key + 1, notice })
+        void navigate('/', { replace: true })
+        set((current) => (current.key === state.key ? { key: current.key + 1, notice } : current))
       }}
     />
   )
@@ -405,13 +427,17 @@ function ShopPortal() {
   )
 }
 const Operator = lazy(async () => ({ default: (await import('./Operator')).Operator }))
-if (typeof document !== 'undefined')
+if (typeof document !== 'undefined') {
+  const operator = location.hostname.startsWith('admin.')
+  const routes = operator
+    ? webRoutes(
+        operatorPaths,
+        <Suspense fallback={<main>Opening BeautyOS…</main>}>
+          <Operator />
+        </Suspense>,
+      )
+    : webRoutes(salonPaths, <ShopPortal />)
   createRoot(document.getElementById('root')!).render(
-    location.hostname.startsWith('admin.') ? (
-      <Suspense fallback={<main>Opening BeautyOS…</main>}>
-        <Operator />
-      </Suspense>
-    ) : (
-      <ShopPortal />
-    ),
+    <RouterProvider router={createBrowserRouter(routes)} />,
   )
+}

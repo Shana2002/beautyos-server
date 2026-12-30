@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { usePostingGuard } from './navigation'
 import { Check, Landmark, LockKeyhole, Plus, RefreshCw } from 'lucide-react'
 import {
   businessTimeZone,
@@ -46,6 +47,7 @@ export function CashPage({
   const [view, open] = useState('')
   const [pending, keep] = useState<CashRequest>()
   const [saving, lock] = useState(false)
+  usePostingGuard(saving || !!pending)
   const sending = useRef(false)
   const disabled = loading || !!pending || saving
   function refresh(next = day) {

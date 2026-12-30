@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { branding, initials, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
+import { Destination, operatorPaths } from './navigation'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
 type Props = {
@@ -202,9 +203,9 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                     <dt>Last release</dt>
                     <dd>{shop.lastRelease?.slice(0, 8) || 'No releases yet'}</dd>
                   </dl>
-                  <button className="op-link" onClick={releases}>
+                  <Destination className="op-link" to={operatorPaths.Releases} onVisit={releases}>
                     View releases <ArrowRight size={15} />
-                  </button>
+                  </Destination>
                   <div className="op-brand-summary">
                     <h3>
                       <Palette size={18} />

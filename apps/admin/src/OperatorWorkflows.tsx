@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Check, ListChecks, RotateCw, ArrowRight, ArrowUpRight, Rocket } from 'lucide-react'
 import { slug, shopName } from '@beautyos/shared'
+import { Destination, operatorPaths } from './navigation'
 import {
   message,
   type Directory,
@@ -338,10 +339,10 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
               )}
             </div>
             {job.step === 'complete' ? (
-              <button onClick={() => showShop(job.shopId)}>
+              <Destination to={operatorPaths.Shops} onVisit={() => showShop(job.shopId)}>
                 View shop
                 <ArrowRight size={16} />
-              </button>
+              </Destination>
             ) : job.failed ? (
               <button disabled={busy} onClick={() => action(job)}>
                 <RotateCw size={15} />
@@ -510,10 +511,14 @@ export function Releases({ data, showShop }: View) {
               <div key={row.ref}>
                 <div>
                   {shop ? (
-                    <button className="op-link" onClick={() => showShop(shop.shopId)}>
+                    <Destination
+                      className="op-link"
+                      to={operatorPaths.Shops}
+                      onVisit={() => showShop(shop.shopId)}
+                    >
                       {shop.displayName}
                       <ArrowRight size={14} />
-                    </button>
+                    </Destination>
                   ) : (
                     row.host
                   )}
