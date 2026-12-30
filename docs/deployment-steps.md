@@ -107,7 +107,7 @@ docker buildx version
 pnpm install --prod --frozen-lockfile --ignore-scripts --filter beautyos-server
 ```
 
-- Permit inbound TCP 80 and 443 to Caddy. Restrict SSH on port 22 to the authorized management and deployment paths. The hosted runner must be able to reach the configured SSH endpoint. Confirm firewall behavior outside the host using [Docker's firewall guidance](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Keep PostgreSQL, the Docker socket and API port 4810 private.
+- Permit inbound TCP 80 and 443 to Caddy. Restrict the configured SSH port to the authorized management and deployment paths. Confirm the hosted runner can reach that port through both the host and upstream firewalls. Check [Docker's firewall guidance](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Keep PostgreSQL, the Docker socket and API port 4810 private.
 - Create wildcard DNS for the new base domain. For example, `*.stage.beautyos.example.com` points to the staging VPS. Only publish IPv6 when routing works. The wildcard covers `admin`, `api` and new salon slugs. Use a separate SSH hostname with a verified host key.
 - Obtain a wildcard TLS certificate via [DNS-01](https://letsencrypt.org/docs/challenge-types/). Configure renewal to refresh the two files in step 4 and reload Caddy. Leave existing BeautyOS hostnames unchanged.
 
@@ -207,11 +207,28 @@ Use a separate, access-controlled off-site Restic repository per environment. Th
 
 In **Settings → Environments**, create `staging` and `production`. Limit deployments to protected `main`. Use separate keys per server. Configure production protections before enabling its gate. See the [full variables and secrets table](deployment.md#new-github-repository).
 
-| Setting in each GitHub environment | Type | Contents |
+| Variable | Staging | Production |
 |---|---|---|
-| `DEPLOY_HOST` | Variable | SSH hostname only, without a scheme or username |
-| `DEPLOY_HOST_KEYS` | Secret | Complete known_hosts line for that hostname, independently verified against the server console |
-| `DEPLOY_KEY` | Secret | Private half of a dedicated noninteractive deployment key |
+| `DEPLOY_HOST` | `ssh-stage.beautyos.bytelooptechnologies.com` | Configured production hostname |
+| `DEPLOY_PORT` | `22022` | Configurable, defaults to `22` |
+
+Enter only the hostname in `DEPLOY_HOST`. Set `DEPLOY_PORT` to the reachable SSH port as a decimal integer from 1 to 65535. An unset or empty value selects port 22. Each job reads its own GitHub environment. The VPS `pnpm deploy:check` command only checks local server files.
+
+Set two **environment secrets** per server. Use a dedicated noninteractive private key for `DEPLOY_KEY`. For `DEPLOY_HOST_KEYS`, obtain the server's public host key from the trusted server console and verify it independently. Use the [OpenSSH known_hosts format](https://man.openbsd.org/sshd.8#SSH_KNOWN_HOSTS_FILE_FORMAT). Replace `PUBLIC_HOST_KEY` with the verified public key data and use the actual host key algorithm.
+
+Staging on port 22022 uses a bracketed hostname followed by the port.
+
+```text
+[ssh-stage.beautyos.bytelooptechnologies.com]:22022 ssh-ed25519 PUBLIC_HOST_KEY
+```
+
+For port 22 use the bare hostname, replacing the example with the production hostname.
+
+```text
+ssh-prod.example.com ssh-ed25519 PUBLIC_HOST_KEY
+```
+
+When changing a port, update the corresponding host entry in the same environment. Keep strict host verification enabled. Never trust an unverified network scan.
 
 On each host, the sender expects the SSH account `beautyos-release`. A server administrator must install a forced command for its public key. The following is one setup for a root-owned checkout. Use your administrator session, keep it open while testing and use the full absolute paths shown.
 
@@ -290,6 +307,8 @@ dc run --rm --no-deps maintenance node tools/manage.mjs status
 
 | Failure | Next action |
 |---|---|
+| SSH connection refused during image preparation or deployment | Confirm the environment's `DEPLOY_HOST` and `DEPLOY_PORT` match the SSH listener and allowed firewall port. On pushes, image preparation asks the server for its last verified release. |
+| Missing host entry or host key verification failed | Stop and verify the host key through the server console. Check the hostname and port format in `DEPLOY_HOST_KEYS` before retrying. |
 | Wrong host, TLS error or 404 | Verify wildcard DNS, certificate chain and shop status. Confirm the host belongs to this environment. |
 | Invitation pending | Check the worker, TLS welcome page, SMTP configuration and test inbox. Retry the existing job after correcting the cause. |
 | Migration stopped | Compare actual database history with the report. Correct credentials, binding or reviewed SQL. Leave applied history intact. |

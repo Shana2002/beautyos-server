@@ -6,6 +6,17 @@ Self-hosted BeautyOS for a salon operator, salon owners and staff. The web porta
 
 **[Deploy BeautyOS step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
 
+## Deployment SSH settings
+
+In GitHub **Settings → Environments**, set these variables separately for `staging` and `production`. Use the hostname alone in `DEPLOY_HOST`.
+
+| Variable | Staging | Production |
+|---|---|---|
+| `DEPLOY_HOST` | `ssh-stage.beautyos.bytelooptechnologies.com` | Configured production hostname |
+| `DEPLOY_PORT` | `22022` | Configurable, defaults to `22` |
+
+An unset or empty port defaults to `22`. For other ports, use `[hostname]:port` in the verified `DEPLOY_HOST_KEYS` secret. See [SSH host key examples](docs/deployment-steps.md#8-connect-github-actions-to-staging) before enabling releases.
+
 ## Start locally
 
 Use Node 24, pnpm 10.34.9, Git and PostgreSQL 18 including btree_gist, pg_dump, pg_restore and psql. Use a non-root account. On this prepared Windows workspace, start directly with `pnpm.cmd dev` using the available local dependencies. A fresh installation needs registry access. Set PG_BIN to the binaries directory when they are outside PATH. The Windows fallback is C:/Program Files/PostgreSQL/18/bin. In this workspace the separate local copy under .local/pg18/bin also works.
@@ -51,6 +62,7 @@ Use synthetic data only. Synced changes reach the staging server. The Expo Go pr
 | pnpm lint · pnpm typecheck · pnpm test · pnpm scan | Formatting, type checks, unit tests and local source checks |
 | pnpm test:db | Disposable cluster, multi-shop HTTP checks and PostgreSQL business races |
 | pnpm test:release | Temporary Git history and multi-database coordinator rehearsal |
+| bash tests/deploy-ssh.sh | Offline port, host key and release request checks with Bash and OpenSSH |
 | pnpm test:restore | Encrypted backups, fresh restores, normalized import and repeatability |
 | pnpm deploy:check staging bootstrap | Read-only VPS configuration, key and TLS checks. Select staging or production and bootstrap or release |
 | pnpm test:e2e | Build first and install Playwright Chromium. Uses temporary shops and writes screenshots to .local/visual |
