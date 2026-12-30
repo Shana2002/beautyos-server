@@ -5,7 +5,8 @@ import { DetailHeading, useRecordReturn } from './recordPosition'
 import { salonDay, dateLabel, expenseTotals } from '@beautyos/shared'
 import { Settlement } from './Settlement'
 import { paymentStatus, pendingCorrection, totalAfterCredits } from '@beautyos/shared'
-import { AddExpense } from './AddExpense'
+import { AddExpense, type useExpenseDraft } from './AddExpense'
+import { Destination, salonPaths } from './navigation'
 import { RefreshCw, FileDown, Plus, Landmark } from 'lucide-react'
 import {
   bills,
@@ -26,11 +27,13 @@ export function Transactions({
   kind,
   initialRecord,
   source,
-  cash,
+  expenseDraft,
+  closeRecord,
 }: {
   initialRecord?: string
   source?: ReportReturn
-  cash: () => void
+  expenseDraft: ReturnType<typeof useExpenseDraft>
+  closeRecord: () => void
   client: Client
   kind: 'bills' | 'expenses'
 }) {
@@ -135,7 +138,7 @@ export function Transactions({
   const bill = salesRows.find((r) => r.id === view)
   const expense = paid.find((x) => x.id === view)
   const remember = useRecordReturn(!view && !loading)
-  const close = source?.back ?? (() => open(''))
+  const close = source?.back ?? (initialRecord ? closeRecord : () => open(''))
   const reload = () => refresh((n) => n + 1)
   const title = sales ? 'Bills & payments' : 'Expenses'
   const back = (
@@ -146,7 +149,7 @@ export function Transactions({
       {message} <button onClick={reload}>Refresh</button>
     </p>
   )
-  if (source && !bill && !(expense && policy))
+  if (initialRecord && !bill && !(expense && policy))
     return (
       <>
         <header>
@@ -161,15 +164,17 @@ export function Transactions({
           ))}
       </>
     )
-  if (view === 'new' && policy)
+  if (!sales && !view && expenseDraft.draft && policy)
     return (
       <AddExpense
         client={client}
         policy={policy}
-        cancel={close}
+        draft={expenseDraft.draft}
+        change={expenseDraft.change}
+        cancel={expenseDraft.clear}
         saved={(d) => {
+          expenseDraft.clear()
           change(d)
-          close()
           reload()
         }}
       />
@@ -270,7 +275,11 @@ export function Transactions({
         <div className="catalog-actions">
           <DateField day={day} change={change} />
           {!sales && (
-            <button className="primary" disabled={!policy} onClick={() => open('new')}>
+            <button
+              className="primary"
+              disabled={!policy}
+              onClick={() => policy && expenseDraft.start(policy.today)}
+            >
               <Plus size={16} />
               Add expense
             </button>
@@ -406,10 +415,10 @@ export function Transactions({
             <div className="stat total">
               Total<strong>{formatLkr(totals.total)}</strong>
             </div>
-            <button onClick={cash}>
+            <Destination to={salonPaths['Cash & bank']}>
               <Landmark size={17} />
               View cash &amp; bank
-            </button>
+            </Destination>
             <button style={{ marginTop: 12 }} onClick={() => open('manage')}>
               Manage categories
             </button>

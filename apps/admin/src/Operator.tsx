@@ -1,4 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router'
+import {
+  Destination,
+  operatorPaths,
+  usePage,
+  usePostingGuard,
+  useSessionBoundary,
+} from './navigation'
 import {
   Database,
   CircleHelp,
@@ -32,15 +40,29 @@ const pages = {
 type Page = keyof typeof pages
 
 export function Operator() {
+  const navigate = useNavigate()
+  const page = usePage(operatorPaths)
+  const location = useLocation()
   const [login, enter] = useState<{ api: Session; data: Directory }>()
   const [busy, setBusy] = useState(false)
   const [error, showError] = useState('')
   const [canDemo, allowDemo] = useState(localDemo)
-  async function signIn(api: Session) {
+  const changed = useSessionBoundary(!!login, () => enter(undefined))
+  useEffect(() => {
+    if (!login || login.api.demo) return
+    const timer = setTimeout(() => enter(undefined), 20 * 60 * 1000)
+    return () => clearTimeout(timer)
+  }, [login])
+  async function signIn(token?: string) {
+    const api = operatorSession(token, () => {
+      enter((current) => (current?.api === api ? undefined : current))
+    })
     setBusy(true)
     showError('')
     try {
-      enter({ api, data: await api.read() })
+      const data = await api.read()
+      if (!api.demo) changed()
+      enter({ api, data })
     } catch (e) {
       if (api.demo) allowDemo(false)
       else showError(message(e))
@@ -51,14 +73,19 @@ export function Operator() {
   useEffect(() => {
     if (localDemo) setBusy(false)
   }, [])
-  if (login)
+  if (login && (!page || location.hash || location.search))
+    return <Navigate replace to={operatorPaths[page ?? 'Shops']} />
+  if (login && page)
     return (
       <Panel
         api={login.api}
+        page={page}
         initial={login.data}
         leave={() => {
+          changed()
           void login.api.post({ logout: true }).catch(() => {})
           enter(undefined)
+          void navigate('/', { replace: true })
         }}
       />
     )
@@ -72,7 +99,7 @@ export function Operator() {
           className="auth"
           onSubmit={(e) => {
             e.preventDefault()
-            void signIn(operatorSession(String(new FormData(e.currentTarget).get('token')).trim()))
+            void signIn(String(new FormData(e.currentTarget).get('token')).trim())
           }}
         >
           <h1>Operator sign in</h1>
@@ -86,7 +113,7 @@ export function Operator() {
             {busy ? 'Connecting…' : 'Sign in'}
           </button>
           {canDemo && (
-            <button type="button" disabled={busy} onClick={() => void signIn(operatorSession())}>
+            <button type="button" disabled={busy} onClick={() => void signIn()}>
               Open local demo
             </button>
           )}
@@ -96,20 +123,35 @@ export function Operator() {
   )
 }
 
-function Panel({ api, initial, leave }: { api: Session; initial: Directory; leave: () => void }) {
+function Panel({
+  api,
+  page,
+  initial,
+  leave,
+}: {
+  api: Session
+  page: Page
+  initial: Directory
+  leave: () => void
+}) {
   const [data, setData] = useState(initial)
-  const [page, setPage] = useState<Page>('Shops')
+  const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const [selected, select] = useState<string>()
   const [modal, open] = useState<'guide' | 'add'>()
   const [notice, say] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  usePostingGuard(!!modal && busy, true)
   const count = data.jobs.filter((j) => j.step !== 'complete').length
-  function navigate(p: Page) {
-    setPage(p)
+  function clear() {
     say('')
     setError('')
   }
+  useLayoutEffect(() => {
+    open(undefined)
+    if (navigationType === 'POP') clear()
+  }, [page, navigationType])
   async function refresh() {
     setBusy(true)
     setError('')
@@ -141,7 +183,8 @@ function Panel({ api, initial, leave }: { api: Session; initial: Directory; leav
   }
   function showShop(id: string) {
     select(id)
-    navigate('Shops')
+    clear()
+    void navigate(operatorPaths.Shops)
   }
   return (
     <div className="ops">
@@ -152,15 +195,19 @@ function Panel({ api, initial, leave }: { api: Session; initial: Directory; leav
             {(Object.keys(pages) as Page[]).map((name) => {
               const Icon = pages[name]
               return (
-                <button
+                <Destination
                   key={name}
-                  aria-current={page === name ? 'page' : undefined}
-                  onClick={() => navigate(name)}
+                  current={page === name}
+                  to={operatorPaths[name]}
+                  onVisit={() => {
+                    clear()
+                    if (page !== name) void navigate(operatorPaths[name])
+                  }}
                 >
                   <Icon size={17} />
                   {name}
                   {name === 'Setup queue' && count > 0 && <span>{count}</span>}
-                </button>
+                </Destination>
               )
             })}
           </nav>
@@ -240,7 +287,10 @@ function Panel({ api, initial, leave }: { api: Session; initial: Directory; leav
         {page === 'Shops' ? (
           <ShopDirectory
             {...{ data, api, selected, select, update, busy }}
-            releases={() => navigate('Releases')}
+            releases={() => {
+              clear()
+              void navigate(operatorPaths.Releases)
+            }}
             add={() => open('add')}
           />
         ) : page === 'Setup queue' ? (
@@ -264,7 +314,7 @@ function Panel({ api, initial, leave }: { api: Session; initial: Directory; leav
               {...{ api, data, update, busy }}
               finish={() => {
                 open(undefined)
-                setPage('Setup queue')
+                if (page !== 'Setup queue') void navigate(operatorPaths['Setup queue'])
               }}
             />
           )}

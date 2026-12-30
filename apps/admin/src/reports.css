@@ -93,6 +93,10 @@
   background: transparent;
   text-align: left;
 }
+a.report-amount,
+a.report-link {
+  width: fit-content;
+}
 .report-amount {
   font-size: clamp(24px, 2.2vw, 34px);
   font-weight: 700;
@@ -108,6 +112,7 @@
 }
 h2 .report-link {
   margin-left: auto;
+  letter-spacing: normal;
 }
 .bar-chart {
   display: flex;
@@ -401,6 +406,7 @@ h2 .report-link {
   }
   .report-table table,
   .report-table button,
+  .report-table a,
   .report-table th {
     font-size: 10px;
   }

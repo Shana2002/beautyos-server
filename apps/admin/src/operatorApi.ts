@@ -83,7 +83,7 @@ export type Session = {
 }
 export type Update = (body: object, success: string) => Promise<void>
 
-export function operatorSession(token?: string): Session {
+export function operatorSession(token?: string, denied?: () => void): Session {
   const demo = localDemo && token === undefined
   async function request<T>(body?: object): Promise<T> {
     const exchange = token
@@ -107,6 +107,7 @@ export function operatorSession(token?: string): Session {
       throw Error('Could not reach BeautyOS. Check your connection and refresh.')
     })
     if (!response.ok) {
+      if (response.status === 403 && !exchange && !demo) denied?.()
       const errors: Record<number, string> = {
         400: 'Check the details and try again.',
         403: 'Operator access denied. Check your token and admin address.',

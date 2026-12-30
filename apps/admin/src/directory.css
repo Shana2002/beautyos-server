@@ -5,7 +5,7 @@
 .shell main > header {
   min-height: 46px;
 }
-.shell aside nav button {
+.shell aside nav a {
   font-size: 15px;
   min-height: 48px;
   border-radius: 11px;
@@ -13,10 +13,10 @@
   gap: 16px;
   margin-bottom: 6px;
 }
-.shell nav button[aria-current='page'] {
+.shell nav a[aria-current='page'] {
   font-weight: 650;
 }
-.shell nav button:nth-child(6) {
+.shell nav a:nth-child(6) {
   position: relative;
 }
 .shell .panel {
@@ -40,7 +40,7 @@
   font-size: 14px;
   min-height: 46px;
 }
-.shell button svg {
+.shell :is(button, a) svg {
   stroke-width: 1.85;
 }
 @media (min-width: 981px) {
@@ -51,10 +51,10 @@
     overflow: auto;
     padding: 32px 19px 20px;
   }
-  .shell nav button:nth-child(6) {
+  .shell nav a:nth-child(6) {
     margin-top: 38px;
   }
-  .shell nav button:nth-child(6):before {
+  .shell nav a:nth-child(6):before {
     content: '';
     position: absolute;
     top: -20px;

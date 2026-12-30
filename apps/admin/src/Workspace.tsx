@@ -1,4 +1,14 @@
-import { useState, useEffect, useRef, useSyncExternalStore, type FormEvent } from 'react'
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
+import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { Destination, readTarget, salonPaths, salonURL, usePage, type Section } from './navigation'
+import { useExpenseDraft } from './AddExpense'
 import {
   ArrowLeft,
   CalendarDays,
@@ -68,17 +78,35 @@ type Props = {
   me: Member
   client: Client
   logout: () => void
-  initialSection?: (typeof links)[number][0]
   firstSignIn?: boolean
 }
-export function Workspace({
+export function Workspace(props: Props) {
+  const shop = useShop()
+  const section = usePage(salonPaths)
+  const location = useLocation()
+  if (!section) {
+    const first = props.firstSignIn && !readProgress(setupKey(shop, props.me.id))
+    return <Navigate replace to={salonPaths[first ? 'Setup & tour' : 'Overview']} />
+  }
+  const target = readTarget(section, location.search)
+  const canonical = salonURL(section, target)
+  if (canonical !== location.pathname + location.search || location.hash)
+    return <Navigate replace to={canonical} />
+  return <Salon {...props} section={section} target={target} />
+}
+
+function Salon({
   me,
   client,
   logout,
-  initialSection = 'Overview',
-  firstSignIn = false,
-}: Props) {
+  section,
+  target,
+}: Props & { section: Section; target: ReportLink }) {
   const shop = useShop()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const navigationType = useNavigationType()
+  const expenseDraft = useExpenseDraft()
   const mobile = useSyncExternalStore(
     watchMenu,
     () => compactMenu().matches,
@@ -88,9 +116,6 @@ export function Workspace({
   const main = useRef<HTMLElement>(null)
   const key = setupKey(shop, me.id)
   const [progress, setProgress] = useState(() => readProgress(key))
-  const [section, select] = useState<string>(
-    firstSignIn && !progress ? 'Setup & tour' : initialSection,
-  )
   const [tour, setTour] = useState<number>()
   function remember(value: Progress) {
     setProgress(value)
@@ -110,6 +135,10 @@ export function Workspace({
         client.rpc('list_employees'),
       ])
       if (!active) return
+      if ([overview, roster].some((r) => r.status === 401 || r.status === 403)) {
+        logout()
+        return
+      }
       if (overview.error || roster.error) throw Error()
       setCounts(summary.parse(overview.data))
       setTeam(team.parse(roster.data))
@@ -124,19 +153,47 @@ export function Workspace({
     return () => {
       active = false
     }
-  }, [refresh, client])
-  const [link, setLink] = useState<ReportLink>({})
-  const source = link.source
-  function go(page: string, target: ReportLink = {}, stop?: number) {
+  }, [refresh, client, section])
+
+  // Positions belong to the originating entry and only to this signed-in shell.
+  const returns = useRef(new Map<string, NonNullable<ReportLink['source']>>())
+  const link = returns.current.get(location.key) ?? target
+  const source = returns.current.get(location.state?.from)
+  function resetPage() {
     menu.current?.close()
-    main.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
-    setLink(target)
-    setTour(stop)
-    select(page)
+    if (!main.current?.contains(document.activeElement)) {
+      main.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
     edit(undefined)
     notify('')
+  }
+  const previous = useRef(location)
+  useLayoutEffect(() => {
+    const before = previous.current
+    previous.current = location
+    if (
+      before.key === location.key ||
+      (before.pathname === location.pathname &&
+        navigationType === 'REPLACE' &&
+        (section === 'Overview' || section === 'Reports'))
+    )
+      return
+    resetPage()
+    if (navigationType === 'POP' || (tour !== undefined && stops[tour].page !== section))
+      setTour(undefined)
+  }, [location, navigationType, section, tour])
+  function repeat() {
+    resetPage()
+    setTour(undefined)
     reload((r) => r + 1)
+  }
+  function go(page: Section, next: ReportLink = {}, stop?: number) {
+    const to = salonURL(page, next)
+    if (to === location.pathname + location.search) return repeat()
+    if (next.source) returns.current.set(location.key, next.source)
+    setTour(stop)
+    void navigate(to, { state: next.source ? { from: location.key } : null })
   }
   function visitStop(index: number) {
     const page = stops[index].page
@@ -147,25 +204,32 @@ export function Workspace({
     setTour(undefined)
     main.current?.focus({ preventScroll: true })
   }
-  const guide = tour !== undefined && (
+  const guide = tour !== undefined && stops[tour].page === section && (
     <ProductTour index={tour} move={visitStop} close={closeTour} />
   )
   const reportReturn = source && {
     name: source.section === 'Overview' ? 'Overview' : source.topic,
-    back: () => go(source.section, source),
+    back: () => void navigate(-1),
   }
   const navigation = (
     <>
       <nav aria-label="Salon">
         {links.map(([name, Icon]) => (
-          <button
+          <Destination
             key={name}
-            aria-current={section === name ? 'page' : undefined}
-            onClick={() => go(name, source?.section === name ? source : undefined)}
+            current={section === name}
+            to={salonPaths[name]}
+            onVisit={
+              source?.section === name
+                ? reportReturn?.back
+                : section === name && !target.record
+                  ? repeat
+                  : undefined
+            }
           >
             <Icon size={18} />
             {name}
-          </button>
+          </Destination>
         ))}
       </nav>
       <div className="foot">
@@ -238,7 +302,8 @@ export function Workspace({
           />
         ) : section === 'Appointments' ? (
           <AppointmentsPage
-            initialDay={link.day}
+            initialDay={target.day}
+            key={target.day}
             client={client}
             source={reportReturn}
             guide={guide}
@@ -247,17 +312,23 @@ export function Workspace({
           <CustomersPage client={client} />
         ) : section === 'Bills & payments' || section === 'Expenses' ? (
           <Transactions
-            initialRecord={link.record}
+            initialRecord={target.record}
             source={reportReturn}
-            cash={() => go('Cash & bank')}
-            key={link.record ?? section}
+            expenseDraft={expenseDraft}
+            closeRecord={() => void navigate(salonPaths[section], { replace: true })}
+            key={target.record ?? section}
             client={client}
             kind={section === 'Expenses' ? 'expenses' : 'bills'}
           />
         ) : section === 'Catalog' ? (
           <CatalogPage client={client} guide={guide} />
         ) : section === 'Cash & bank' ? (
-          <CashPage initialDay={link.day} client={client} source={reportReturn} />
+          <CashPage
+            key={target.day}
+            initialDay={target.day}
+            client={client}
+            source={reportReturn}
+          />
         ) : section === 'Overview' || section === 'Reports' ? (
           <>
             {guide}
@@ -266,6 +337,11 @@ export function Workspace({
               client={client}
               overview={section === 'Overview'}
               link={link}
+              setPeriod={(day, monthly) => {
+                void navigate(salonURL(section, { day, monthly, topic: target.topic }), {
+                  replace: true,
+                })
+              }}
               go={(page, target) => {
                 const followTour =
                   tour !== undefined &&
@@ -290,10 +366,10 @@ export function Workspace({
                       ['Linked accounts', counts.accounts],
                       ['Awaiting invitation', counts.pending],
                     ].map(([name, count]) => (
-                      <button key={name} onClick={() => go('Employees')}>
+                      <Destination key={name} to={salonPaths.Employees}>
                         {name}
                         <b>{count}</b>
-                      </button>
+                      </Destination>
                     ))}
                   </div>
                 )}
@@ -306,7 +382,7 @@ export function Workspace({
             client={client}
             employee={editor}
             done={(msg) => {
-              go('Employees')
+              repeat()
               notify(msg)
             }}
           />

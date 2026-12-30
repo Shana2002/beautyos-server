@@ -34,6 +34,7 @@
   font-size: 13px;
 }
 .ops button,
+.ops a:where(.destination),
 .op-download {
   font-size: 14px;
   border-radius: 9px;
@@ -45,14 +46,15 @@
   min-height: 44px;
   padding: 10px 19px;
 }
-.ops a {
+.ops a:where(:not(.destination)) {
   color: var(--accent);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.ops a:hover,
+.ops a:where(:not(.destination)):hover,
+.ops a.op-link:hover,
 .ops button.op-link:hover:enabled {
   text-decoration: underline;
 }
@@ -66,14 +68,14 @@
 .ops :is(select, input[type='color']) {
   cursor: pointer;
 }
-.ops :is(button.op-quiet, button.op-link) {
+.ops :is(button.op-quiet, .op-link) {
   background: none;
   border: 0;
   min-height: 34px;
   padding: 0;
   color: var(--accent);
 }
-.ops button.op-link:hover:enabled {
+.ops .op-link:hover {
   background: transparent;
 }
 .ops button.op-quiet {
@@ -131,7 +133,7 @@
   align-self: center;
   margin-right: 14px;
 }
-.ops .op-bar button {
+.ops .op-bar :is(button, a) {
   background: none;
   border: 0;
   color: #e1d9de;
@@ -143,11 +145,11 @@
   border-radius: 0;
   justify-content: center;
 }
-.ops .op-bar button:hover:enabled {
+.ops .op-bar :is(button:enabled, a):hover {
   color: white;
   background: #ffffff0c;
 }
-.ops .op-bar button:focus-visible {
+.ops .op-bar :is(button, a):focus-visible {
   outline-color: var(--gold);
   outline-offset: -3px;
 }
@@ -159,7 +161,7 @@
 .op-bar [aria-current] svg {
   color: #dabc95;
 }
-.op-bar button span {
+.op-bar nav a span {
   color: var(--plum);
   background: var(--gold);
   font-size: 12px;
@@ -358,9 +360,12 @@
   margin: 0;
   min-width: 0;
 }
-.ops .op-info button {
+.ops .op-info :is(button, a.op-link) {
   margin-top: 10px;
   font-size: 13px;
+}
+.ops a.op-link {
+  width: fit-content;
 }
 .op-brand-summary {
   border-top: 1px solid var(--border);
@@ -667,7 +672,7 @@
   .ops nav:before {
     display: none;
   }
-  .ops nav button {
+  .ops nav a {
     min-height: 49px;
   }
   .ops main {
@@ -693,6 +698,7 @@
 }
 @media (max-width: 640px) {
   .ops button,
+  .ops a:where(.destination),
   .ops .op-download {
     font-size: 13px;
     padding: 9px 11px;
@@ -715,12 +721,12 @@
     justify-content: space-between;
     gap: 2px;
   }
-  .ops nav button {
+  .ops nav a {
     padding: 0 4px;
     font-size: 13px;
     gap: 5px;
   }
-  .op-bar nav button svg {
+  .op-bar nav a svg {
     width: 15px;
   }
   .ops h1 {
@@ -807,7 +813,7 @@
   }
 }
 @media (max-width: 370px) {
-  .op-bar nav button svg,
+  .op-bar nav a svg,
   .op-env:before {
     display: none;
   }

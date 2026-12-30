@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { usePostingGuard } from './navigation'
 import {
   formatLkr,
   parseLkr,
@@ -46,6 +47,7 @@ export function Settlement({
 }) {
   const [pending, keep] = useState<Command>()
   const [busy, lock] = useState(false)
+  usePostingGuard(busy || !!pending)
   const sending = useRef(false)
   const [error, report] = useState('')
   const [entry, setEntry] = useState('')

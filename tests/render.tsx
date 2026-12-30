@@ -1,6 +1,27 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import {
+  operatorPaths,
+  readTarget,
+  salonPaths,
+  salonURL,
+  webRoutes,
+} from '../apps/admin/src/navigation'
 import assert from 'node:assert/strict'
 globalThis.location = new URL('http://admin.localhost:5173')
+assert.equal(
+  salonURL('Reports', readTarget('Reports', '?day=2024-02-29&period=monthly&topic=Sales&extra=x')),
+  '/reports?day=2024-02-29&period=monthly&topic=Sales',
+)
+for (const query of [
+  '?day=2025-02-29',
+  '?day=9999-12-31',
+  '?day=2025-01-01T00:00',
+  '?period=weekly&topic=unknown',
+  '?record=10000000-0000-4000-a000-000000000000',
+])
+  assert.equal(salonURL('Reports', readTarget('Reports', query)), '/reports')
+assert.deepEqual(readTarget('Bills & payments', '?record=bad&day=2024-01-01'), {})
 const { Workspace } = require('../apps/admin/src/Workspace')
 const { ShopContext } = require('../apps/admin/src/shop')
 const { Operator } = require('../apps/admin/src/Operator')
@@ -51,6 +72,14 @@ const data = {
     },
   ],
 }
+function render(element, path = '/', paths = operatorPaths) {
+  const router = createMemoryRouter(webRoutes(paths, element), { initialEntries: [path] })
+  try {
+    return renderToStaticMarkup(<RouterProvider router={router} />)
+  } finally {
+    router.dispose()
+  }
+}
 for (const [Page, heading] of [
   [Operator, 'Operator sign in'],
   [ShopDirectory, 'Flash Studio'],
@@ -59,27 +88,19 @@ for (const [Page, heading] of [
   [DatabaseMigrations, 'Shop databases'],
   [Releases, 'Verified'],
 ]) {
-  assert.ok(renderToStaticMarkup(<Page data={data} />).includes(heading), heading)
+  assert.ok(render(<Page data={data} />).includes(heading), heading)
 }
-for (const page of [
-  'Overview',
-  'Appointments',
-  'Customers',
-  'Catalog',
-  'Employees',
-  'Bills & payments',
-  'Expenses',
-  'Cash & bank',
-  'Reports',
-]) {
-  const markup = renderToStaticMarkup(
+for (const [page, path] of Object.entries(salonPaths)) {
+  const markup = render(
     <ShopContext.Provider value={s}>
-      <Workspace initialSection={page} me={{ name: 'Studio owner' }} client={{}} />
+      <Workspace me={{ name: 'Studio owner' }} client={{}} />
     </ShopContext.Provider>,
+    path,
+    salonPaths,
   )
   assert.match(markup, /aria-current="page"/)
   assert.ok(
-    markup.match(/aria-current="page".*?<\/button>/)?.[0].includes(page.replace('&', '&amp;')),
+    markup.match(/aria-current="page".*?<\/a>/)?.[0].includes(page.replace('&', '&amp;')),
     page,
   )
   assert.ok(markup.includes('Flash Studio') && /<main tabindex="-1">/i.test(markup), page)

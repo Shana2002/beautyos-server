@@ -1,5 +1,6 @@
 import {validEvidence} from '@beautyos/shared'
-import { useState } from 'react'
+import { useState, useLayoutEffect, useRef } from 'react'
+import { usePostingGuard } from './navigation'
 import { Check, Upload } from 'lucide-react'
 import {
   expenseEntry,
@@ -12,26 +13,59 @@ import {
   type settings,
 } from '@beautyos/shared'
 
+type ExpenseDraft = {
+  category: string
+  amount: string
+  day: string
+  note: string
+  source: 'drawer' | 'bank'
+  file?: File
+  pending?: Posting
+  error: string
+}
+
+// This hook belongs to the signed-in workspace. Never serialize the receipt or the retry key.
+export function useExpenseDraft() {
+  const [draft, set] = useState<ExpenseDraft>()
+  return {
+    draft,
+    start(day: string) {
+      set(current => current ?? { category: '', amount: '', note: '', day, source: 'drawer', error: '' })
+    },
+    change(fields: Partial<ExpenseDraft>) {
+      set(current => current && { ...current, ...fields })
+    },
+    clear: () => set(undefined),
+  }
+}
+
 export function AddExpense({
   client,
   policy,
+  draft,
+  change,
   cancel,
   saved,
 }: {
   client: Client
+  draft: ExpenseDraft
+  change: (fields: Partial<ExpenseDraft>) => void
   policy: ReturnType<typeof settings.parse>
   cancel: () => void
   saved: (day: string) => void
 }) {
-  const [category, choose] = useState('')
-  const [amount, enter] = useState('')
-  const [day, change] = useState(policy.today)
-  const [note, describe] = useState('')
-  const [source, select] = useState<'drawer' | 'bank'>('drawer')
-  const [file, attach] = useState<File>()
-  const [pending, retain] = useState<Posting>()
+  const { category, amount, day, note, source, file, pending, error } = draft
+  const receipt = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => {
+    if (!file || !receipt.current || receipt.current.files?.length) return
+    const transfer = new DataTransfer()
+    transfer.items.add(file)
+    receipt.current.files = transfer.files
+  }, [file])
+  const retain = (pending?: Posting) => change({ pending })
+  const report = (error: string) => change({ error })
   const [busy, lock] = useState(false)
-  const [error, report] = useState('')
+  usePostingGuard(busy)
   const cents = parseLkr(amount)
   const frozen = busy || !!pending
   async function save() {
@@ -118,7 +152,7 @@ export function AddExpense({
               required
               disabled={frozen}
               value={category}
-              onChange={(e) => choose(e.target.value)}
+              onChange={(e) => change({ category: e.target.value })}
             >
               <option value="">Choose category</option>
               {policy.categories
@@ -137,7 +171,7 @@ export function AddExpense({
               required
               inputMode="decimal"
               value={amount}
-              onChange={(e) => enter(e.target.value)}
+              onChange={(e) => change({ amount: e.target.value })}
             />
           </label>
           <label>
@@ -146,7 +180,7 @@ export function AddExpense({
               disabled={frozen}
               value={note}
               maxLength={300}
-              onChange={(e) => describe(e.target.value)}
+              onChange={(e) => change({ note: e.target.value })}
             />
           </label>
           <label>
@@ -157,7 +191,7 @@ export function AddExpense({
               required
               max={policy.today}
               value={day}
-              onChange={(e) => change(e.target.value)}
+              onChange={(e) => change({ day: e.target.value })}
             />
           </label>
           <strong>Payment method</strong>
@@ -168,7 +202,7 @@ export function AddExpense({
                 key={method}
                 disabled={frozen}
                 aria-pressed={source === method}
-                onClick={() => select(method)}
+                onClick={() => change({ source: method })}
               >
                 {i ? 'Bank transfer' : 'Cash'}
               </button>
@@ -180,9 +214,10 @@ export function AddExpense({
             </span>
             <input
               type="file"
+              ref={receipt}
               disabled={frozen}
               accept="image/jpeg,image/png,application/pdf"
-              onChange={(e) => attach(e.target.files?.[0])}
+              onChange={(e) => change({ file: e.target.files?.[0] })}
             />
           </label>
           {error && <p role="alert">{error}</p>}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Download, Printer, RefreshCw } from 'lucide-react'
 import {
   appName,
@@ -18,6 +18,7 @@ import {
   type Topic,
 } from '@beautyos/shared'
 import { DateField } from './Directory'
+import { Destination, salonURL, type Section } from './navigation'
 import { recordPosition, useRecordReturn, type RecordPosition } from './recordPosition'
 import './reports.css'
 
@@ -43,16 +44,17 @@ type Props = {
   client: Client
   overview: boolean
   link: ReportLink
-  go: (section: string, link?: ReportLink) => void
+  go: (section: Section, link?: ReportLink) => void
+  setPeriod: (day: string, monthly: boolean) => void
   onMonthly?: () => void
 }
 
-export function Reports({ client, overview, link, go, onMonthly }: Props) {
+export function Reports({ client, overview, link, go, setPeriod, onMonthly }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const tableId = useId()
   const [pages, setPages] = useState<ReportPages>(link.pages ?? {})
-  const [day, select] = useState(link.day ?? salonDay())
-  const [monthly, period] = useState(link.monthly ?? false)
+  const day = link.day ?? salonDay()
+  const monthly = link.monthly ?? false
   const [topic, show] = useState<Topic>(link.topic ?? 'Summary')
   const [tick, reload] = useState(0)
   const [result, set] = useState<{ key: string; data?: OwnerReport }>()
@@ -91,14 +93,16 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
     else show(topic)
   }
   function changePeriod(next: boolean) {
-    if (next !== monthly) setPages({})
-    period(next)
+    if (next !== monthly) {
+      setPages({})
+      setPeriod(day, next)
+    }
     if (next) onMonthly?.()
   }
-  function choose(d: string) {
+  function choose(d: string, month = monthly) {
     if (!d) return
     setPages({})
-    select(d > salonDay() ? salonDay() : d)
+    setPeriod(d > salonDay() ? salonDay() : d, month)
   }
   function download() {
     if (!data) return
@@ -112,28 +116,16 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  function source(button: HTMLButtonElement): ReportSource {
-    return {
+  function follow(target: ReportTarget, anchor: HTMLAnchorElement) {
+    const source: ReportSource = {
       section: overview ? 'Overview' : 'Reports',
       day,
       monthly,
       topic,
       pages,
-      position: recordPosition(button),
+      position: recordPosition(anchor),
     }
-  }
-  function transaction(record: string, button: HTMLButtonElement, expense = false) {
-    go(expense ? 'Expenses' : 'Bills & payments', { record, source: source(button) })
-  }
-  function drawer(day: string, button: HTMLButtonElement) {
-    go('Cash & bank', { day, source: source(button) })
-  }
-  function follow(row: ReportRow, button: HTMLButtonElement) {
-    if (row.bill) transaction(row.bill, button)
-    else if (row.expense) transaction(row.expense, button, true)
-    else if (row.drawer) drawer(row.drawer, button)
-    else if (row.visit) go('Appointments', { day: row.visit, source: source(button) })
-    else if (row.topic) open(row.topic)
+    go(target.section, { ...target.link, source })
   }
   return (
     <>
@@ -174,9 +166,14 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
           <RefreshCw size={16} />
         </button>
         {overview ? (
-          <button className="primary" data-guide="report" onClick={() => open('Summary')}>
+          <Destination
+            className="primary"
+            data-guide="report"
+            to={salonURL('Reports', { day })}
+            onVisit={() => open('Summary')}
+          >
             View report <ArrowRight size={17} />
-          </button>
+          </Destination>
         ) : (
           <>
             <button disabled={!data} onClick={download}>
@@ -226,12 +223,12 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
           )}
           {topic === 'Summary' && (
             <Highlights
+              overview={overview}
               data={data}
               monthly={monthly}
               open={open}
               choose={(d) => {
-                changePeriod(false)
-                choose(d)
+                choose(d, false)
                 if (!overview) {
                   show('Sales')
                   heading.current?.focus({ preventScroll: true })
@@ -241,7 +238,7 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
             />
           )}
           {overview ? (
-            <Today data={data} go={go} open={open} transaction={transaction} openDrawer={drawer} />
+            <Today data={data} follow={follow} />
           ) : (
             <div className="report-sections">
               {details.some((table) => table.rows.length > pageSize) && (
@@ -263,6 +260,7 @@ export function Reports({ client, overview, link, go, onMonthly }: Props) {
                   title={tableId + i}
                   table={table}
                   follow={follow}
+                  open={open}
                   topic={topic}
                   page={pages[i] ?? 0}
                   changePage={
@@ -286,7 +284,39 @@ type HighlightsProps = {
   open: (t: Topic) => void
   choose: (day: string) => void
 }
-function Highlights({ data, monthly, open, choose }: HighlightsProps) {
+function ReportAction({
+  overview,
+  day,
+  topic,
+  open,
+  className,
+  children,
+}: {
+  overview: boolean
+  day: string
+  topic: Topic
+  open: HighlightsProps['open']
+  className: string
+  children: ReactNode
+}) {
+  return overview ? (
+    <Destination className={className} to={salonURL('Reports', { day, topic })}>
+      {children}
+    </Destination>
+  ) : (
+    <button className={className} onClick={() => open(topic)}>
+      {children}
+    </button>
+  )
+}
+
+function Highlights({
+  data,
+  monthly,
+  open,
+  choose,
+  overview,
+}: HighlightsProps & { overview: boolean }) {
   const chart = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (monthly && chart.current) chart.current.scrollLeft = chart.current.scrollWidth
@@ -298,10 +328,16 @@ function Highlights({ data, monthly, open, choose }: HighlightsProps) {
     <div className="report-highlights">
       <section className="panel">
         <h2>Net sales</h2>
-        <button className="report-amount" onClick={() => open('Sales')}>
+        <ReportAction
+          overview={overview}
+          open={open}
+          day={data.start}
+          topic="Sales"
+          className="report-amount"
+        >
           {formatLkr(t.net)}
           <ChevronRight />
-        </button>
+        </ReportAction>
         <div
           className={'bar-chart' + (monthly ? ' month' : '')}
           ref={chart}
@@ -348,43 +384,57 @@ function Highlights({ data, monthly, open, choose }: HighlightsProps) {
       </section>
       <section className="panel">
         <h2>Payments received</h2>
-        <button className="report-amount" onClick={() => open('Collections')}>
+        <ReportAction
+          overview={overview}
+          open={open}
+          day={data.start}
+          topic="Collections"
+          className="report-amount"
+        >
           {formatLkr(received)}
           <ChevronRight />
-        </button>
+        </ReportAction>
         <div className="split-bar" style={{ background: received ? '#83c9b2' : 'var(--border)' }}>
           <div style={{ width: (received ? (100 * t.cash) / received : 0) + '%' }} />
         </div>
-        <button className="report-stat" onClick={() => open('Collections')}>
+        <ReportAction
+          overview={overview}
+          open={open}
+          day={data.start}
+          topic="Collections"
+          className="report-stat"
+        >
           <i />
           Cash <strong>{formatLkr(t.cash)}</strong>
-        </button>
-        <button className="report-stat" onClick={() => open('Collections')}>
+        </ReportAction>
+        <ReportAction
+          overview={overview}
+          open={open}
+          day={data.start}
+          topic="Collections"
+          className="report-stat"
+        >
           <i className="bank" />
           Verified bank <strong>{formatLkr(t.bank)}</strong>
-        </button>
-        <button className="report-stat due" onClick={() => open('Collections')}>
+        </ReportAction>
+        <ReportAction
+          overview={overview}
+          open={open}
+          day={data.start}
+          topic="Collections"
+          className="report-stat due"
+        >
           Unpaid bills ({t.unpaid.length}) <strong>{formatLkr(t.outstanding)}</strong>
           <ChevronRight size={16} />
-        </button>
+        </ReportAction>
       </section>
     </div>
   )
 }
 
-function Today({
-  data,
-  open,
-  go,
-  transaction,
-  openDrawer,
-}: {
-  data: OwnerReport
-  open: HighlightsProps['open']
-  go: Props['go']
-  transaction: (record: string, button: HTMLButtonElement) => void
-  openDrawer: (day: string, button: HTMLButtonElement) => void
-}) {
+type ReportTarget = { section: Section; link: ReportLink }
+type Follow = (target: ReportTarget, anchor: HTMLAnchorElement) => void
+function Today({ data, follow }: { data: OwnerReport; follow: Follow }) {
   const t = reportTotals(data)
   const drawer = data.drawers[0]
   const upcoming = data.visits.filter(
@@ -395,65 +445,76 @@ function Today({
       <div className="report-sections">
         <section className="panel">
           <h2>Cash drawer</h2>
-          <button
+          <Destination
+            to={salonURL('Cash & bank', { day: data.start })}
             className="report-stat"
             data-record={'drawer:' + data.start}
-            onClick={(e) => openDrawer(data.start, e.currentTarget)}
+            onVisit={(el) => follow({ section: 'Cash & bank', link: { day: data.start } }, el)}
           >
             Expected cash{' '}
             <strong>{drawer ? formatLkr(drawer.expected_cents) : 'No session'}</strong>
             <ChevronRight size={16} />
-          </button>
-          <button className="report-stat" onClick={() => open('Expenses')}>
+          </Destination>
+          <Destination
+            className="report-stat"
+            to={salonURL('Reports', { day: data.start, topic: 'Expenses' })}
+          >
             Expenses <strong>{formatLkr(t.spent)}</strong>
             <ChevronRight size={16} />
-          </button>
-          <button className="report-stat" onClick={() => open('Cash & bank')}>
+          </Destination>
+          <Destination
+            className="report-stat"
+            to={salonURL('Reports', { day: data.start, topic: 'Cash & bank' })}
+          >
             Deposits in transit <strong>{formatLkr(t.transit)}</strong>
             <ChevronRight size={16} />
-          </button>
+          </Destination>
         </section>
         <section className="panel">
           <h2>
             Upcoming bookings ({upcoming.length})
-            <button className="report-link" onClick={() => go('Appointments', { day: data.start })}>
+            <Destination className="report-link" to={salonURL('Appointments', { day: data.start })}>
               Schedule <ChevronRight size={16} />
-            </button>
+            </Destination>
           </h2>
           {!upcoming.length && <p className="report-note">No more bookings for this day.</p>}
           {upcoming.slice(0, 3).map((v) => (
-            <button
+            <Destination
               className="report-stat"
               key={v.id}
-              onClick={() => go('Appointments', { day: data.start })}
+              to={salonURL('Appointments', { day: data.start })}
             >
               {localTime(v.starts_at)} · {v.customer}
               <strong>{v.team.map((x) => x.service).join(', ')}</strong>
-            </button>
+            </Destination>
           ))}
         </section>
       </div>
       <section className="panel">
         <h2>
           Recent bills
-          <button className="report-link" onClick={() => open('Sales')}>
+          <Destination
+            className="report-link"
+            to={salonURL('Reports', { day: data.start, topic: 'Sales' })}
+          >
             View all <ChevronRight size={16} />
-          </button>
+          </Destination>
         </h2>
         {!t.issued.length && <p className="report-note">No bills issued on this day.</p>}
         {t.issued.slice(0, 5).map((b) => (
-          <button
+          <Destination
             className="report-stat"
             key={b.id}
             data-record={b.id}
-            onClick={(e) => transaction(b.id, e.currentTarget)}
+            to={salonURL('Bills & payments', { record: b.id })}
+            onVisit={(el) => follow({ section: 'Bills & payments', link: { record: b.id } }, el)}
           >
             #FS-{b.number} · {b.customer}
             <strong>
               {b.status} · {formatLkr(b.amount)}
             </strong>
             <ChevronRight size={16} />
-          </button>
+          </Destination>
         ))}
       </section>
     </>
@@ -468,11 +529,19 @@ function jumpToTable(id: string) {
   heading?.scrollIntoView({ block: 'start' })
 }
 
+function rowTarget(row: ReportRow): ReportTarget | undefined {
+  if (row.bill) return { section: 'Bills & payments', link: { record: row.bill } }
+  if (row.expense) return { section: 'Expenses', link: { record: row.expense } }
+  if (row.drawer) return { section: 'Cash & bank', link: { day: row.drawer } }
+  if (row.visit) return { section: 'Appointments', link: { day: row.visit } }
+}
+
 function Table({
   index,
   title,
   table,
   follow,
+  open,
   topic,
   page,
   changePage,
@@ -480,7 +549,8 @@ function Table({
   index: number
   title: string
   table: ReportTable
-  follow: (r: ReportRow, button: HTMLButtonElement) => void
+  follow: Follow
+  open: (topic: Topic) => void
   topic: Topic
   page: number
   changePage?: (page: number) => void
@@ -515,8 +585,7 @@ function Table({
             </thead>
             <tbody>
               {table.rows.map((r, i) => {
-                const link =
-                  r.bill || r.expense || r.drawer || r.visit || (r.topic && r.topic !== topic)
+                const target = rowTarget(r)
                 const primary = r.bill && billColumn >= 0 ? billColumn : 0
                 return (
                   <tr
@@ -542,14 +611,20 @@ function Table({
                           <span className="cell-label" aria-hidden="true">
                             {table.columns[j]}
                           </span>
-                          {link && j === primary ? (
-                            <button
+                          {target && j === primary ? (
+                            <Destination
+                              to={salonURL(target.section, target.link)}
                               className="report-link"
                               data-record={
                                 r.bill ?? r.expense ?? (r.drawer ? 'drawer:' + r.drawer : r.visit)
                               }
-                              onClick={(e) => follow(r, e.currentTarget)}
+                              onVisit={(el) => follow(target, el)}
                             >
+                              {content}
+                              <ChevronRight size={14} />
+                            </Destination>
+                          ) : r.topic && r.topic !== topic && j === primary ? (
+                            <button className="report-link" onClick={() => open(r.topic!)}>
                               {content}
                               <ChevronRight size={14} />
                             </button>

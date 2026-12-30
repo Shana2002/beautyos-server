@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 export async function checkSetup(page, button, shot) {
   const openSetup = async () => {
     if (page.viewportSize().width <= 980) await button('Menu').click()
-    await button('Setup & tour').click()
+    await page.getByRole('link', { name: 'Setup & tour' }).click()
   }
   const title = (name) => page.getByRole('heading', { name, exact: true }).waitFor()
   const tour = page.getByRole('region', { name: 'Product tour' })
@@ -66,7 +66,7 @@ export async function checkSetup(page, button, shot) {
   await button('Show me').click()
   assert(await page.getByLabel('Choose date').evaluate((el) => el === document.activeElement))
   await button('Next').click()
-  await button('View report').click()
+  await page.getByRole('link', { name: 'View report' }).click()
   await title('Compare a full month')
   await button('Monthly').click()
   await title('Trace a sale to a bill')

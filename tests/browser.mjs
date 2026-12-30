@@ -4,13 +4,19 @@ import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
-import { staticWeb } from '../tools/local-web.mjs'
 import { tick } from '../apps/worker/main.mjs'
 import { using } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
 import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 import { checkSetup } from './admin-setup.mjs'
+import {
+  checkDocuments,
+  checkOperator,
+  checkSalon,
+  checkExpense,
+  checkReturn,
+} from './admin-navigation.mjs'
 export async function browser(cfg, app, key) {
   assert(cfg.disposable)
 
@@ -48,14 +54,29 @@ export async function browser(cfg, app, key) {
       }
       assert(browser, 'Chromium debugging endpoint unavailable')
     } else browser = await chromium.launch()
-    const page = await browser.newPage({ viewport: { width: 1400, height: 960 }, hasTouch: true })
-    page.setDefaultTimeout(7000)
+    const context = await browser.newContext({
+      viewport: { width: 1400, height: 960 },
+      hasTouch: true,
+    })
+    context.setDefaultTimeout(7000)
     const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
+    context.on('page', (tab) => {
+      tab.on('pageerror', (e) => errors.push(e.message))
+      tab.on('console', (message) => {
+        if (message.type() !== 'error') return
+        const url = message.location().url
+        // Saving a password already revoked the temporary cookie before sign-out.
+        if (url.endsWith('/auth/logout') && message.text().includes('401')) return
+        errors.push(message.text())
+      })
+    })
+    const page = await context.newPage()
     page.on('response', (r) => {
       if (r.status() >= 400) console.log('HTTP', r.status(), new URL(r.url()).pathname)
     })
     const button = (name) => page.getByRole('button', { name, exact: true }).first()
+    const destination = (name) =>
+      page.getByRole('navigation').getByRole('link', { name, exact: true })
     const shot = async (name) => {
       await page.evaluate(() => document.fonts.ready)
       const file = proof + '/' + name + '.png'
@@ -85,6 +106,7 @@ export async function browser(cfg, app, key) {
       await page.locator('input[name=owner]').fill('owner@example.test')
       await button('Review setup').click()
       await button('Confirm and queue').click()
+      await page.waitForURL((url) => url.pathname === '/setup-queue')
       await page
         .getByText(name.toLowerCase().replaceAll(' ', '-') + '.localhost added to the setup queue.')
         .waitFor()
@@ -93,13 +115,14 @@ export async function browser(cfg, app, key) {
       await button('Refresh directory').click()
       await page.getByText('Directory refreshed.').waitFor()
     }
-    await button('Shops').click()
+    await destination('Shops').click()
     await page.getByAltText(/activation QR/).waitFor()
     await shot('directory')
     await page.setViewportSize({ width: 390, height: 844 })
     await shot('compact')
     await checkShopDialog(page, button)
     await page.setViewportSize({ width: 1400, height: 960 })
+    await checkOperator(page, cfg)
     const rows = await using(
       privileged(cfg),
       async (c) => (await c.query('select * from registry')).rows,
@@ -114,10 +137,12 @@ export async function browser(cfg, app, key) {
     // Preserve the validated local API origin. Only the test browser uses the ephemeral port.
     const invitation = new URL(link)
     invitation.port = String(port)
+    await checkDocuments(app, invitation.hostname, cfg)
     await page.goto(invitation.href)
     const password = 'Local-browser-' + crypto.randomUUID()
     await page.locator('[name=password]').fill(password)
     await page.locator('[name=repeat]').fill(password)
+    assert.equal(new URL(page.url()).hash, '')
     await button('Save password').click()
     await page.locator('form .notice [role=status]').waitFor()
     await page.locator('[name=email]').fill('owner@example.test')
@@ -128,6 +153,7 @@ export async function browser(cfg, app, key) {
     await page.locator('[name=code]').fill(totp(seed))
     await button('Verify').click()
     await button('Start setup').waitFor()
+    assert.equal(new URL(page.url()).pathname, '/setup-tour')
     await page.getByText('No active services yet').waitFor()
     await page.getByText('Only you so far').waitFor()
     await shot('first-setup')
@@ -145,7 +171,7 @@ export async function browser(cfg, app, key) {
       'Cash & bank',
       'Reports',
     ]) {
-      await button(topic).click()
+      await destination(topic).click()
       await delay(300)
       await shot(topic.toLowerCase().replace(/[^a-z]/g, ''))
     }
@@ -213,7 +239,7 @@ export async function browser(cfg, app, key) {
       })
       return sale.id
     })
-    await button('Bills & payments').click()
+    await destination('Bills & payments').click()
     await button('Review all dates').click()
     await page.getByText('Correction requested').click()
     await button('Approve credit').click()
@@ -252,6 +278,9 @@ export async function browser(cfg, app, key) {
     assert.equal(await page.getByText('Record payout').count(), 1)
     await checkOwnerScroll(page, button)
     await checkSetup(page, button, shot)
+    const receipt = await checkSalon(page, cfg, rows)
+    await checkExpense(page)
+    await checkReturn(page, cfg, rows, receipt, password, seed)
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

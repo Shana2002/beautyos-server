@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
 // Keep the record anchored even if a refresh inserts or reorders earlier rows.
-export function recordPosition(button: HTMLButtonElement) {
-  const rows = [...document.querySelectorAll<HTMLButtonElement>('main button[data-record]')]
+export function recordPosition(button: HTMLElement) {
+  const rows = [...document.querySelectorAll<HTMLElement>('main [data-record]')]
   // A bill can occur in both Issued bills and multiple Sales and credits lines.
   const matching = rows.filter((row) => row.dataset.record === button.dataset.record)
   return {
@@ -18,13 +18,13 @@ export type RecordPosition = ReturnType<typeof recordPosition>
 export function useRecordReturn(
   ready: boolean,
   initial?: RecordPosition,
-  revealPage?: (button: HTMLButtonElement) => boolean,
+  revealPage?: (button: HTMLElement) => boolean,
 ) {
   const pending = useRef(initial)
   useLayoutEffect(() => {
     const saved = pending.current
     if (!ready || !saved) return
-    const rows = [...document.querySelectorAll<HTMLButtonElement>('main button[data-record]')]
+    const rows = [...document.querySelectorAll<HTMLElement>('main [data-record]')]
     const matches = rows.filter((row) => row.dataset.record === saved.id)
     const button =
       matches[saved.occurrence] ?? matches[0] ?? rows[Math.min(saved.index, rows.length - 1)]
