@@ -51,9 +51,22 @@ export function Grid({
     </div>
   )
 }
-export function Row({ children, open }: { children: ReactNode; open: () => void }) {
+export function Row({
+  children,
+  record,
+  open,
+}: {
+  children: ReactNode
+  record?: string
+  open: (button: HTMLButtonElement) => void
+}) {
   return (
-    <button className="record" type="button" onClick={open}>
+    <button
+      className="record"
+      type="button"
+      data-record={record}
+      onClick={(e) => open(e.currentTarget)}
+    >
       {children}
       <ChevronRight size={16} />
     </button>

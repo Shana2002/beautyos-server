@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useShop } from './shop'
 import { Back, DateField, Grid, Row, Badge, Find } from './Directory'
+import { DetailHeading, useRecordReturn } from './recordPosition'
 import { salonDay, dateLabel, expenseTotals } from '@beautyos/shared'
 import { Settlement } from './Settlement'
 import { paymentStatus, pendingCorrection, totalAfterCredits } from '@beautyos/shared'
@@ -24,9 +25,11 @@ export function Transactions({
   client,
   kind,
   initialRecord,
+  source,
   cash,
 }: {
   initialRecord?: string
+  source?: { name: string; back: () => void }
   cash: () => void
   client: Client
   kind: 'bills' | 'expenses'
@@ -131,15 +134,33 @@ export function Transactions({
   }, [query])
   const bill = salesRows.find((r) => r.id === view)
   const expense = paid.find((x) => x.id === view)
-  const close = () => open('')
+  const remember = useRecordReturn(!view && !loading)
+  const close = source?.back ?? (() => open(''))
   const reload = () => refresh((n) => n + 1)
   const title = sales ? 'Bills & payments' : 'Expenses'
-  const back = <Back label={sales ? 'Back to bills' : 'Back to expenses'} close={close} />
+  const back = (
+    <Back label={'Back to ' + (source?.name ?? (sales ? 'bills' : 'expenses'))} close={close} />
+  )
   const alert = message && (
     <p role="alert">
       {message} <button onClick={reload}>Refresh</button>
     </p>
   )
+  if (source && !bill && !(expense && policy))
+    return (
+      <>
+        <header>
+          <h1>{title}</h1>
+          {back}
+        </header>
+        {alert ||
+          (loading ? (
+            <p role="status">Loading transaction…</p>
+          ) : (
+            <p role="alert">This record is no longer available.</p>
+          ))}
+      </>
+    )
   if (view === 'new' && policy)
     return (
       <AddExpense
@@ -157,13 +178,13 @@ export function Transactions({
     return (
       <>
         <header>
-          <h1>
+          <DetailHeading>
             {bill.status === 'pending'
               ? 'Verify bank transfer'
               : bill.status === 'paid'
                 ? 'Receipt'
                 : 'Outstanding bill'}
-          </h1>
+          </DetailHeading>
           <div className="catalog-actions">
             <Badge label={paymentStatus(bill)} />
             <button disabled={loading} onClick={reload} aria-label="Refresh">
@@ -208,7 +229,7 @@ export function Transactions({
     return (
       <>
         <header>
-          <h1>{expense ? 'Expense details' : 'Expense categories'}</h1>
+          <DetailHeading>{expense ? 'Expense details' : 'Expense categories'}</DetailHeading>
           {back}
         </header>
         {alert}
@@ -310,7 +331,14 @@ export function Transactions({
             empty={!rows.length ? 'No matching bills.' : ''}
           >
             {rows.map((r) => (
-              <Row open={() => open(r.id)} key={r.id}>
+              <Row
+                record={r.id}
+                open={(button) => {
+                  remember(button)
+                  open(r.id)
+                }}
+                key={r.id}
+              >
                 <b>
                   #FS-{r.number}
                   {!day && <small>{dateLabel(salonDay(new Date(r.posted_at)))}</small>}
@@ -339,7 +367,14 @@ export function Transactions({
               empty={!costs.length ? 'No expenses recorded.' : ''}
             >
               {costs.map((x) => (
-                <Row key={x.id} open={() => open(x.id)}>
+                <Row
+                  key={x.id}
+                  record={x.id}
+                  open={(button) => {
+                    remember(button)
+                    open(x.id)
+                  }}
+                >
                   <b>
                     {x.category}
                     {!day && <small>{dateLabel(x.paid_on)}</small>}

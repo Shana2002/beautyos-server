@@ -9,6 +9,7 @@ import { tick } from '../apps/worker/main.mjs'
 import { using } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
+import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 export async function browser(cfg, app, key) {
   assert(cfg.disposable)
 
@@ -46,7 +47,7 @@ export async function browser(cfg, app, key) {
       }
       assert(browser, 'Chromium debugging endpoint unavailable')
     } else browser = await chromium.launch()
-    const page = await browser.newPage({ viewport: { width: 1400, height: 960 } })
+    const page = await browser.newPage({ viewport: { width: 1400, height: 960 }, hasTouch: true })
     page.setDefaultTimeout(7000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -96,6 +97,7 @@ export async function browser(cfg, app, key) {
     await shot('directory')
     await page.setViewportSize({ width: 390, height: 844 })
     await shot('compact')
+    await checkShopDialog(page, button)
     await page.setViewportSize({ width: 1400, height: 960 })
     const rows = await using(
       privileged(cfg),
@@ -116,10 +118,12 @@ export async function browser(cfg, app, key) {
     await page.locator('[name=password]').fill(password)
     await page.locator('[name=repeat]').fill(password)
     await button('Save password').click()
+    await page.locator('form .notice [role=status]').waitFor()
     await page.locator('[name=email]').fill('owner@example.test')
     await page.locator('[name=password]').fill(password)
     await button('Sign in').click()
     const seed = await page.locator('form code').textContent()
+    assert.equal(await page.locator('.notice').count(), 0)
     await page.locator('[name=code]').fill(totp(seed))
     await button('Verify').click()
     await page.getByText('Overview', { exact: true }).first().waitFor()
@@ -163,19 +167,34 @@ export async function browser(cfg, app, key) {
         ],
       })
       const item = (await rpc('catalog_snapshot')).items.find((i) => i.code === 'OIL')
-      await write('save_catalog_item', { item: { ...item, active: true, opening_units: 12 } })
+      await write('save_catalog_item', { item: { ...item, active: true, opening_units: 100 } })
       await write('open_drawer', { opening: { opening_cents: 500000 } })
       const session_id = (await rpc('drawer_status')).session.id
-      const sale = await write('issue_invoice', {
-        payload: {
-          bill: {
-            session_id,
-            version: crypto.randomUUID(),
-            lines: [{ item_id: item.id, quantity: 2, unit_cents: 180000, list_cents: 180000 }],
+      const issueSale = () =>
+        write('issue_invoice', {
+          payload: {
+            bill: {
+              session_id,
+              version: crypto.randomUUID(),
+              lines: [{ item_id: item.id, quantity: 2, unit_cents: 180000, list_cents: 180000 }],
+            },
+            tendered_cents: 400000,
           },
-          tendered_cents: 400000,
-        },
-      })
+        })
+      // Exercise the return paths well beyond the first screen of records.
+      for (let i = 10; i < 44; i++) {
+        await write('save_customer', {
+          profile: {
+            name: 'Test customer ' + i,
+            mobile: '+947700000' + i,
+            birthday: null,
+            marketing: false,
+            allow_shared: false,
+          },
+        })
+        await issueSale()
+      }
+      const sale = await issueSale()
       await write('request_bill_correction', {
         payload: {
           invoice_id: sale.id,
@@ -225,9 +244,10 @@ export async function browser(cfg, app, key) {
     await button('Confirm rejection').click()
     await page.getByText('Correction · rejected').waitFor()
     assert.equal(await page.getByText('Record payout').count(), 1)
+    await checkOwnerScroll(page, button)
     assert.deepEqual(errors, [])
     console.log(
-      'Browser provisioned two salons, enrolled owner MFA, opened nine views and tested correction approval and rejection',
+      'Browser provisioned two salons, enrolled owner MFA, opened nine views and tested corrections, touch scrolling, report returns and keyboard focus',
     )
   } finally {
     await browser?.close()

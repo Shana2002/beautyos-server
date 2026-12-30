@@ -82,5 +82,5 @@ for (const page of [
     markup.match(/aria-current="page".*?<\/button>/)?.[0].includes(page.replace('&', '&amp;')),
     page,
   )
-  assert.ok(markup.includes('Flash Studio') && markup.includes('<main>'), page)
+  assert.ok(markup.includes('Flash Studio') && /<main tabindex="-1">/i.test(markup), page)
 }

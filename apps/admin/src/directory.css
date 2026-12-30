@@ -11,6 +11,7 @@
   border-radius: 11px;
   padding: 13px 18px;
   gap: 16px;
+  margin-bottom: 6px;
 }
 .shell nav button[aria-current='page'] {
   font-weight: 650;
@@ -349,17 +350,6 @@
   }
   .page-pair {
     grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr);
-  }
-}
-@media (max-width: 980px) {
-  .shell aside nav {
-    flex-wrap: wrap;
-  }
-  .shell aside nav button {
-    width: auto;
-    padding: 10px;
-    flex: 1;
-    white-space: nowrap;
   }
 }
 @media (max-width: 760px) {

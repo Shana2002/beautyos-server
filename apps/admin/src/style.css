@@ -419,49 +419,118 @@ select:disabled {
   color: #92233d;
 }
 .notice {
-  position: fixed;
-  z-index: 1;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 92%;
-  box-shadow: 0 4px 20px #21192322;
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--highlight);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+.shell aside button:focus-visible {
+  outline-color: var(--gold);
+}
+.shell main:focus {
+  outline: none;
+}
+.shell main:focus-visible h1,
+.shell main h1:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
 }
 @media (max-width: 980px) {
-  .shell {
-    grid-template-columns: 1fr;
+  html:has(.mobile-bar) {
+    scroll-padding-top: 76px;
   }
-  .shell aside {
-    padding: 16px;
-    display: flex;
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .shell .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 16px;
     flex-direction: row;
     align-items: center;
     gap: 14px;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    min-width: 0;
   }
-  .shell .brand {
+  .mobile-title {
+    min-width: 0;
+  }
+  .mobile-title strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-title small {
+    color: var(--gold);
     margin: 0;
   }
-  .foot {
+  .mobile-bar > button,
+  .menu-heading button {
+    flex-shrink: 0;
+    min-height: 44px;
+    min-width: 44px;
+    background: transparent;
+    border-color: var(--gold);
+    padding: 8px 12px;
+  }
+  .mobile-bar > button:hover:enabled,
+  .menu-heading button:hover:enabled {
+    background: var(--gold);
+    color: var(--plum);
+  }
+  .salon-menu {
     margin: 0 0 0 auto;
+    width: min(100%, 345px);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: var(--plum);
+    color: white;
+    border: 0;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    scroll-padding: 80px 0 12px;
   }
-  nav {
+  .salon-menu::backdrop {
+    background: #21192380;
+  }
+  .menu-heading {
     display: flex;
-    gap: 5px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    background: var(--plum);
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
-  nav button {
+  .menu-heading .brand {
     margin: 0;
+    max-width: 65%;
+    max-height: 44px;
+    object-fit: contain;
   }
-  nav button:disabled,
-  .foot p {
-    display: none;
+  .salon-menu .foot p {
+    overflow-wrap: anywhere;
+  }
+  .salon-menu .me button {
+    min-width: 44px;
+    min-height: 44px;
   }
   .shell main {
     padding: 22px;
-  }
-  .shell {
-    grid-template-rows: auto 1fr;
   }
 }
 @media (max-width: 820px) {
@@ -488,8 +557,7 @@ select:disabled {
     display: flex;
     flex-direction: column;
   }
-  .heading,
-  .me > div {
+  .heading {
     display: none;
   }
   .panel {
@@ -520,14 +588,6 @@ select:disabled {
   }
   .row span:nth-child(even) {
     text-align: right;
-  }
-  nav {
-    order: 3;
-    width: 100%;
-  }
-  nav button {
-    padding: 10px;
-    justify-content: center;
   }
   header h1 {
     font-size: 25px;

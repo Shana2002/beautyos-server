@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronRight, Download, Printer, RefreshCw } from 'lucide-react'
 import {
   appName,
@@ -18,9 +18,24 @@ import {
   type Topic,
 } from '@beautyos/shared'
 import { DateField } from './Directory'
+import { recordPosition, useRecordReturn, type RecordPosition } from './recordPosition'
 import './reports.css'
 
-export type ReportLink = { day?: string; topic?: Topic; record?: string }
+type ReportSource = {
+  section: 'Overview' | 'Reports'
+  day: string
+  monthly: boolean
+  topic: Topic
+  position: RecordPosition
+}
+export type ReportLink = {
+  day?: string
+  monthly?: boolean
+  topic?: Topic
+  position?: RecordPosition
+  record?: string
+  source?: ReportSource
+}
 type Props = {
   client: Client
   overview: boolean
@@ -29,13 +44,15 @@ type Props = {
 }
 
 export function Reports({ client, overview, link, go }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null)
   const [day, select] = useState(link.day ?? salonDay())
-  const [monthly, period] = useState(false)
+  const [monthly, period] = useState(link.monthly ?? false)
   const [topic, show] = useState<Topic>(link.topic ?? 'Summary')
   const [tick, reload] = useState(0)
   const [result, set] = useState<{ key: string; data?: OwnerReport }>()
   const key = [day, monthly, tick].join('/')
   const data = result?.key === key ? result.data : undefined
+  useRecordReturn(!!data, link.position)
   useEffect(() => {
     let active = true
     async function load() {
@@ -71,9 +88,21 @@ export function Reports({ client, overview, link, go }: Props) {
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  function follow(row: ReportRow) {
-    if (row.bill) go('Bills & payments', { record: row.bill })
-    else if (row.expense) go('Expenses', { record: row.expense })
+  function transaction(record: string, button: HTMLButtonElement, expense = false) {
+    go(expense ? 'Expenses' : 'Bills & payments', {
+      record,
+      source: {
+        section: overview ? 'Overview' : 'Reports',
+        day,
+        monthly,
+        topic,
+        position: recordPosition(button),
+      },
+    })
+  }
+  function follow(row: ReportRow, button: HTMLButtonElement) {
+    if (row.bill) transaction(row.bill, button)
+    else if (row.expense) transaction(row.expense, button, true)
     else if (row.drawer) go('Cash & bank', { day: row.drawer })
     else if (row.visit) go('Appointments', { day: row.visit })
     else if (row.topic) open(row.topic)
@@ -81,7 +110,9 @@ export function Reports({ client, overview, link, go }: Props) {
   return (
     <>
       <header className="report-tools">
-        <h1>{overview ? 'Overview' : 'Reports'}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {overview ? 'Overview' : 'Reports'}
+        </h1>
         {!overview && (
           <div className="period">
             {['Daily', 'Monthly'].map((label, i) => (
@@ -163,12 +194,16 @@ export function Reports({ client, overview, link, go }: Props) {
               choose={(d) => {
                 period(false)
                 choose(d)
-                if (!overview) show('Sales')
+                if (!overview) {
+                  show('Sales')
+                  heading.current?.focus({ preventScroll: true })
+                  window.scrollTo(0, 0)
+                }
               }}
             />
           )}
           {overview ? (
-            <Today data={data} go={go} open={open} />
+            <Today data={data} go={go} open={open} transaction={transaction} />
           ) : (
             <div className="report-sections">
               {reportTables(data, topic, monthly).map((table) => (
@@ -189,6 +224,10 @@ type HighlightsProps = {
   choose: (day: string) => void
 }
 function Highlights({ data, monthly, open, choose }: HighlightsProps) {
+  const chart = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (monthly && chart.current) chart.current.scrollLeft = chart.current.scrollWidth
+  }, [monthly, data.end])
   const t = reportTotals(data)
   const scale = Math.max(1, ...data.trend.map((x) => Math.abs(x.net)))
   const received = t.cash + t.bank
@@ -200,8 +239,13 @@ function Highlights({ data, monthly, open, choose }: HighlightsProps) {
           {formatLkr(t.net)}
           <ChevronRight />
         </button>
-        <div className={'bar-chart' + (monthly ? ' month' : '')}>
-          {data.trend.map(({ day, net }, i) => {
+        <div
+          className={'bar-chart' + (monthly ? ' month' : '')}
+          ref={chart}
+          role="group"
+          aria-label="Net sales by day"
+        >
+          {data.trend.map(({ day, net }) => {
             const label = dateLabel(day) + ' · ' + formatLkr(net)
             return (
               <button
@@ -215,13 +259,7 @@ function Highlights({ data, monthly, open, choose }: HighlightsProps) {
                   className={net < 0 ? 'negative' : ''}
                   style={{ height: Math.max(2, (Math.abs(net) / scale) * 100) + '%' }}
                 />
-                <b>
-                  {monthly
-                    ? i % 5 === 0
-                      ? Number(day.slice(-2))
-                      : ''
-                    : dateLabel(day, 'weekday').slice(0, 3)}
-                </b>
+                <b>{monthly ? Number(day.slice(-2)) : dateLabel(day, 'weekday').slice(0, 3)}</b>
               </button>
             )
           })}
@@ -229,6 +267,21 @@ function Highlights({ data, monthly, open, choose }: HighlightsProps) {
         <p className="report-note">
           {monthly ? 'Daily net sales' : 'Last 7 days'} · Select a day for details
         </p>
+        {monthly && (
+          <label className="day-picker">
+            View daily sales
+            <select value="" onChange={(e) => choose(e.target.value)}>
+              <option value="" disabled>
+                Choose a day
+              </option>
+              {data.trend.map(({ day, net }) => (
+                <option key={day} value={day}>
+                  {dateLabel(day)} · {formatLkr(net)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </section>
       <section className="panel">
         <h2>Payments received</h2>
@@ -260,10 +313,12 @@ function Today({
   data,
   open,
   go,
+  transaction,
 }: {
   data: OwnerReport
   open: HighlightsProps['open']
   go: Props['go']
+  transaction: (record: string, button: HTMLButtonElement) => void
 }) {
   const t = reportTotals(data)
   const drawer = data.drawers[0]
@@ -321,7 +376,8 @@ function Today({
           <button
             className="report-stat"
             key={b.id}
-            onClick={() => go('Bills & payments', { record: b.id })}
+            data-record={b.id}
+            onClick={(e) => transaction(b.id, e.currentTarget)}
           >
             #FS-{b.number} · {b.customer}
             <strong>
@@ -341,21 +397,27 @@ function Table({
   topic,
 }: {
   table: ReportTable
-  follow: (r: ReportRow) => void
+  follow: (r: ReportRow, button: HTMLButtonElement) => void
   topic: Topic
 }) {
+  const title = useId()
+  const billColumn = table.columns.findIndex(
+    (column) => column === 'Bill' || column === 'Bill / slip',
+  )
   return (
     <section className={'panel report-table' + (table.columns.length > 2 ? ' wide' : '')}>
-      <h2>{table.title}</h2>
+      <h2 id={title}>{table.title}</h2>
       {!table.rows.length ? (
         <p className="report-note">No records in this period.</p>
       ) : (
         <div className="table-scroll">
-          <table>
+          <table aria-labelledby={title}>
             <thead>
               <tr>
                 {table.columns.map((c) => (
-                  <th key={c}>{c}</th>
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -363,15 +425,32 @@ function Table({
               {table.rows.map((r, i) => {
                 const link =
                   r.bill || r.expense || r.drawer || r.visit || (r.topic && r.topic !== topic)
+                const primary = r.bill && billColumn >= 0 ? billColumn : 0
                 return (
                   <tr key={i}>
                     {r.cells.map((v, j) => {
                       const content =
                         v == null ? '—' : typeof v === 'object' ? formatLkr(v.cents).slice(4) : v
                       return (
-                        <td key={j}>
-                          {link && j === 0 ? (
-                            <button className="report-link" onClick={() => follow(r)}>
+                        <td
+                          key={j}
+                          className={
+                            j === primary
+                              ? 'report-id'
+                              : table.columns[j].endsWith('LKR')
+                                ? 'report-value'
+                                : undefined
+                          }
+                        >
+                          <span className="cell-label" aria-hidden="true">
+                            {table.columns[j]}
+                          </span>
+                          {link && j === primary ? (
+                            <button
+                              className="report-link"
+                              data-record={r.bill ?? r.expense}
+                              onClick={(e) => follow(r, e.currentTarget)}
+                            >
                               {content}
                               <ChevronRight size={14} />
                             </button>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent } from 'react'
+import { useState, useEffect, useRef, useSyncExternalStore, type FormEvent } from 'react'
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Menu,
   Plus,
   ReceiptText,
   Users,
@@ -18,6 +19,7 @@ import {
   FileText,
   Info,
   UserRound,
+  X,
 } from 'lucide-react'
 import {
   team,
@@ -50,6 +52,13 @@ const links = [
   ['Cash & bank', Wallet],
   ['Reports', ChartNoAxesColumn],
 ] as const
+const compactMenu = () => window.matchMedia('(max-width: 980px)')
+function watchMenu(change: () => void) {
+  const query = compactMenu()
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
+
 type Props = {
   me: Member
   client: Client
@@ -58,6 +67,13 @@ type Props = {
 }
 export function Workspace({ me, client, logout, initialSection = 'Overview' }: Props) {
   const shop = useShop()
+  const mobile = useSyncExternalStore(
+    watchMenu,
+    () => compactMenu().matches,
+    () => false,
+  )
+  const menu = useRef<HTMLDialogElement>(null)
+  const main = useRef<HTMLElement>(null)
   const [section, select] = useState<string>(initialSection)
   const [editor, edit] = useState<Employee | null>()
   const [employees, setTeam] = useState<Employee[]>()
@@ -88,46 +104,76 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
     }
   }, [refresh, client])
   const [link, setLink] = useState<ReportLink>({})
+  const source = link.source
   function go(page: string, target: ReportLink = {}) {
+    menu.current?.close()
+    main.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
     setLink(target)
     select(page)
     edit(undefined)
     notify('')
     reload((r) => r + 1)
   }
+  const navigation = (
+    <>
+      <nav aria-label="Salon">
+        {links.map(([name, Icon]) => (
+          <button
+            key={name}
+            aria-current={section === name ? 'page' : undefined}
+            onClick={() => go(name, source?.section === name ? source : undefined)}
+          >
+            <Icon size={18} />
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div className="foot">
+        <p>
+          <MapPin size={15} /> {shop.displayName}
+        </p>
+        <div className="me">
+          <span className="avatar">{initials(me.name)}</span>
+          <div>
+            {me.name}
+            <small>Administrator</small>
+          </div>
+          <button title="Sign out" aria-label="Sign out" onClick={() => logout()}>
+            <LogOut size={18} />
+          </button>
+        </div>
+      </div>
+    </>
+  )
   return (
     <div className="shell">
-      <aside>
-        <Brand />
-        <nav>
-          {links.map(([name, Icon]) => (
-            <button
-              key={name}
-              aria-current={section === name ? 'page' : undefined}
-              onClick={() => go(name)}
-            >
-              <Icon size={18} />
-              {name}
-            </button>
-          ))}
-        </nav>
-        <div className="foot">
-          <p>
-            <MapPin size={15} /> {shop.displayName}
-          </p>
-          <div className="me">
-            <span className="avatar">{initials(me.name)}</span>
-            <div>
-              {me.name}
-              <small>Administrator</small>
-            </div>
-            <button title="Sign out" aria-label="Sign out" onClick={() => logout()}>
-              <LogOut size={18} />
-            </button>
+      {mobile ? (
+        <aside className="mobile-bar">
+          <div className="mobile-title">
+            <strong>{shop.displayName}</strong>
+            <small>{section}</small>
           </div>
-        </div>
-      </aside>
-      <main>
+          <button aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+            <Menu size={19} /> Menu
+          </button>
+          <dialog className="salon-menu" ref={menu} aria-label="Salon menu">
+            <div className="menu-heading">
+              <Brand />
+              <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+                <X size={20} />
+              </button>
+            </div>
+            {navigation}
+          </dialog>
+        </aside>
+      ) : (
+        <aside>
+          <Brand />
+          {navigation}
+        </aside>
+      )}
+      <main ref={main} tabIndex={-1}>
         {section === 'Appointments' ? (
           <AppointmentsPage initialDay={link.day} client={client} />
         ) : section === 'Customers' ? (
@@ -135,8 +181,14 @@ export function Workspace({ me, client, logout, initialSection = 'Overview' }: P
         ) : section === 'Bills & payments' || section === 'Expenses' ? (
           <Transactions
             initialRecord={link.record}
+            source={
+              source && {
+                name: source.section === 'Overview' ? 'Overview' : source.topic,
+                back: () => go(source.section, source),
+              }
+            }
             cash={() => go('Cash & bank')}
-            key={section}
+            key={link.record ?? section}
             client={client}
             kind={section === 'Expenses' ? 'expenses' : 'bills'}
           />
