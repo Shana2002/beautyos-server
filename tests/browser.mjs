@@ -86,6 +86,15 @@ export async function browser(cfg, app, key) {
       page.getByRole('navigation').getByRole('link', { name, exact: true })
     const shot = async (name) => {
       await page.evaluate(() => document.fonts.ready)
+      const mismatchedHeadings = await page.locator('h1,h2,h3,h4,h5,h6').evaluateAll((headings) =>
+        headings
+          .filter((heading) => {
+            const style = getComputedStyle(heading)
+            return style.fontFamily.split(',')[0] !== 'Inter' || style.fontWeight !== '600'
+          })
+          .map((heading) => heading.textContent),
+      )
+      assert.deepEqual(mismatchedHeadings, [], name + ' headings should use Inter Semibold')
       const file = proof + '/' + name + '.png'
       const snap = await page.screenshot({
         path: file,
@@ -102,6 +111,27 @@ export async function browser(cfg, app, key) {
     }
     await page.goto('http://admin.localhost:' + port)
     await page.getByText('Operator sign in').waitFor()
+    assert.equal(await page.title(), 'BeautyLedger · Admin')
+    const logo = page.locator('picture.brand img[alt="BeautyLedger"]')
+    for (const [width, variant] of [
+      [320, 'Wordmark'],
+      [430, 'Primary'],
+      [1400, 'Ivory'],
+    ]) {
+      await page.setViewportSize({ width, height: 960 })
+      await page.waitForFunction(
+        (src) => document.querySelector('picture.brand img')?.currentSrc.endsWith(src),
+        `/BeautyLedger_${variant}.svg`,
+      )
+      await logo.evaluate((img) => img.decode())
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+    const manifest = await page.evaluate(async () => {
+      const response = await fetch(document.querySelector('link[rel=manifest]').href)
+      return { type: response.headers.get('content-type'), ...(await response.json()) }
+    })
+    assert.match(manifest.type, /^application\/manifest\+json/)
+    assert.equal(manifest.name, 'BeautyLedger')
     await shot('sign-in')
     await page.locator('[name=token]').fill(key)
     await button('Sign in').click()

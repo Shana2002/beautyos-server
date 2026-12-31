@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-test('Render the BeautyOS portal routes and operator workflows with React', () => {
+test('Render the BeautyLedger portal routes and operator workflows with React', () => {
   const fromAdmin = createRequire(resolve('apps/admin/package.json'))
   const windows = process.platform === 'win32'
   const bin =

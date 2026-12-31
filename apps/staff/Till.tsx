@@ -500,7 +500,7 @@ export function NewBill({ saveDraft, client, account, wide, offline }: BillProps
               </View>
               {!wide && <Text style={s.money}>{formatLkr(item.price_cents).slice(4)}</Text>}
               {selected ? (
-                <View style={{ padding: 5, borderRadius: 20, backgroundColor: colors.plum }}>
+                <View style={{ padding: 5, borderRadius: 20, backgroundColor: colors.noir }}>
                   <Check size={15} color="white" />
                 </View>
               ) : (
@@ -621,7 +621,7 @@ export function NewBill({ saveDraft, client, account, wide, offline }: BillProps
                     <Avatar name={employee.name} index={index} />
                     <Text style={[s.name, s.grow]}>{employee.name}</Text>
                     {employee.id === account.id && <Text style={s.accent}>You</Text>}
-                    <Plus size={18} color={colors.plum} />
+                    <Plus size={18} color={colors.noir} />
                   </Pressable>
                 ))}
               </>

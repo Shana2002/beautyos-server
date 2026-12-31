@@ -1,9 +1,19 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as SecureStore from 'expo-secure-store'
 import {
   apiOrigin,
+  appName,
   publicError,
   selector,
   validateShop,
@@ -13,7 +23,9 @@ import {
 import { readBinding, verify, type Activation } from './binding'
 import { expoPreview, origin as configuredOrigin, stage } from './runtime'
 import { colors } from './theme'
+import { s } from './Controls'
 import { SalonLogo } from './SalonLogo'
+const body = { fontFamily: 'Inter', fontSize: 16, lineHeight: 24, color: colors.noir }
 const key = 'beautyos.server.active.' + stage
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 const Current = createContext<Shop | null>(null)
@@ -72,6 +84,8 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
   const [error, say] = useState('')
   const [locked, lock] = useState(false)
   const [permission, request] = useCameraPermissions()
+  const { width } = useWindowDimensions()
+  const showPrimary = width >= 400
   const [scan, camera] = useState(false)
   const [attempt, retry] = useState(0)
   const controller = useRef(new AbortController())
@@ -130,7 +144,7 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
       say(
         e instanceof Rejected
           ? e.message
-          : 'Connect to the BeautyOS directory and retry. Check the API environment.',
+          : `Connect to the ${appName} directory and retry. Check the API environment.`,
       )
     } finally {
       wait(false)
@@ -169,9 +183,21 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
         backgroundColor: colors.ivory,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 24,
+        padding: 16,
+        gap: 24,
       }}
     >
+      <Image
+        accessibilityLabel={appName}
+        accessible
+        resizeMode="contain"
+        source={
+          showPrimary
+            ? require('./assets/BeautyLedger_Primary.png')
+            : require('./assets/BeautyLedger_Wordmark.png')
+        }
+        style={{ width: '100%', maxWidth: 430, aspectRatio: showPrimary ? 1600 / 384 : 1440 / 408 }}
+      />
       <View
         style={{
           width: '100%',
@@ -182,30 +208,20 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
           gap: 16,
         }}
       >
-        <SalonLogo
-          url={candidate?.shop.branding.logoUrl}
-          style={{ width: 62, height: 62, borderRadius: 14 }}
-        />
-        <Text
-          style={{ fontFamily: 'Manrope', fontWeight: '700', fontSize: 28, color: colors.plum }}
-        >
-          BeautyOS
-        </Text>
-        {expoPreview && (
-          <Text style={{ color: colors.accent, fontWeight: '600' }}>
-            Staging · Use a test shop only
-          </Text>
+        {candidate?.shop.branding.logoUrl && (
+          <SalonLogo url={candidate.shop.branding.logoUrl} style={{ width: 62, height: 62 }} />
         )}
+        {expoPreview && <Text style={s.accent}>Staging · Use a test shop only</Text>}
         {busy ? (
-          <Text>Checking shop…</Text>
+          <Text style={body}>Checking shop…</Text>
         ) : locked ? (
           <Pressable onPress={() => retry(attempt + 1)}>
-            <Text>Retry verification</Text>
+            <Text style={s.accent}>Retry verification</Text>
           </Pressable>
         ) : candidate ? (
           <>
-            <Text style={{ fontSize: 20 }}>{candidate.shop.displayName}</Text>
-            <Text>Confirm this is your shop before signing in.</Text>
+            <Text style={s.title}>{candidate.shop.displayName}</Text>
+            <Text style={body}>Confirm this is your shop before signing in.</Text>
             <Pressable
               onPress={() => {
                 try {
@@ -215,31 +231,28 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
                 }
               }}
             >
-              <Text style={{ fontWeight: '600', color: colors.accent }}>Confirm shop</Text>
+              <Text style={s.accent}>Confirm shop</Text>
             </Pressable>
             <Pressable onPress={() => select(undefined)}>
-              <Text>Use another code</Text>
+              <Text style={s.accent}>Use another code</Text>
             </Pressable>
           </>
         ) : (
           <>
-            <Text>Enter the shop code provided by your owner.</Text>
+            <Text style={body}>Enter the shop code provided by your owner.</Text>
             <TextInput
               accessibilityLabel="Shop code"
               autoCapitalize="characters"
               autoCorrect={false}
               placeholder="Shop code"
-              style={{ borderColor: colors.outline, borderWidth: 1, borderRadius: 10, padding: 14 }}
+              style={s.input}
               maxLength={64}
               value={code}
               onChangeText={enter}
               onSubmitEditing={() => resolve(code)}
             />
-            <Pressable
-              onPress={() => resolve(code)}
-              style={{ backgroundColor: colors.plum, borderRadius: 10, padding: 16 }}
-            >
-              <Text style={{ color: 'white', textAlign: 'center' }}>Find shop</Text>
+            <Pressable onPress={() => resolve(code)} style={s.button}>
+              <Text style={s.action}>Find shop</Text>
             </Pressable>
             {scan && permission?.granted && (
               <CameraView
@@ -259,18 +272,18 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
                 }
               }}
             >
-              <Text style={{ textAlign: 'center', color: colors.accent }}>
+              <Text style={[s.accent, { textAlign: 'center' }]}>
                 {scan ? 'Close camera' : 'Scan QR code'}
               </Text>
             </Pressable>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>
+            <Text style={s.meta}>
               Changing systems? Sync the previous app and check pending sales with the owner before
               entering the new code. Keep the previous app and its data until reconciled.
             </Text>
           </>
         )}
         {!!error && (
-          <Text accessibilityLiveRegion="polite" style={{ color: '#902749' }}>
+          <Text accessibilityLiveRegion="polite" style={s.warning}>
             {error}
           </Text>
         )}

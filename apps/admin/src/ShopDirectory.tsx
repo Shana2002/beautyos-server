@@ -16,7 +16,7 @@ import {
   RefreshCw,
   ArrowRight,
 } from 'lucide-react'
-import { branding, initials, logoFile, shopName } from '@beautyos/shared'
+import { appName, branding, initials, logoFile, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
 import { prepareLogo } from './operatorLogo'
 import { OperatorSms } from './OperatorSms'
@@ -270,7 +270,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                         {shop.branding.accentColor.toUpperCase()}
                       </dd>
                       <dt>Logo</dt>
-                      <dd>{shop.branding.logoUrl ? 'Custom salon logo' : 'BeautyOS default'}</dd>
+                      <dd>{shop.branding.logoUrl ? 'Custom salon logo' : `${appName} default`}</dd>
                       <dt>Receipt footer</dt>
                       <dd>{shop.branding.receiptFooter || 'None'}</dd>
                     </dl>
@@ -377,7 +377,7 @@ function Activation({ shop, api }: { shop: ShopEntry; api: Session }) {
   }
   return (
     <>
-      <p>Scan in the BeautyOS staff app or enter the shop code.</p>
+      <p>Scan in the {appName} staff app or enter the shop code.</p>
       <img
         width="180"
         height="180"
@@ -396,7 +396,7 @@ function Activation({ shop, api }: { shop: ShopEntry; api: Session }) {
         </button>
       </div>
       {copied && <p role="status">{copied}</p>}
-      <a className="op-download" href={result.qr} download={'BeautyOS-' + shop.slug + '-QR.png'}>
+      <a className="op-download" href={result.qr} download={`${appName}-${shop.slug}-QR.png`}>
         <Download size={16} />
         Download QR
       </a>
@@ -407,7 +407,7 @@ function Activation({ shop, api }: { shop: ShopEntry; api: Session }) {
 
 function LogoPreview({ url }: { url: string | null }) {
   const [unavailable, markUnavailable] = useState(false)
-  if (!url) return <img src="/apple-touch-icon.png" alt="BeautyOS default" />
+  if (!url) return <img src="/apple-touch-icon.png" alt={`${appName} default`} />
 
   if (unavailable)
     return <span role="alert">Logo unavailable. Choose another image or use the default.</span>
@@ -532,7 +532,7 @@ function BrandEditor({
               <input
                 type="color"
                 aria-label="Choose accent color"
-                value={validColor ? color : '#211923'}
+                value={validColor ? color : '#211B19'}
                 onChange={(e) => setColor(e.target.value)}
               />
               <input
@@ -604,7 +604,7 @@ function BrandEditor({
         </fieldset>
         <div className="op-preview">
           <h3>Brand preview</h3>
-          <div style={{ borderColor: validColor ? color : 'var(--plum)' }}>
+          <div style={{ borderColor: validColor ? color : 'var(--noir)' }}>
             {logoUrl && shop.status === 'suspended' ? (
               <span>Logo preview unavailable while suspended.</span>
             ) : !logoUrl || logoFile.test(file.trim()) ? (

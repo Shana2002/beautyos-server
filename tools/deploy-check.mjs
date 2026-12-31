@@ -66,7 +66,7 @@ export function inspectHost(root, target, phase) {
   }
   const text = read('.env')
   if (!text)
-    return ['Run from the BeautyOS server checkout and prepare .env as described in step 4']
+    return ['Run from the BeautyLedger server checkout and prepare .env as described in step 4']
   const { errors, domain, sms } = checkConfig(text, target, phase)
   if (errors.length) return errors
   for (const name of ['.env', '.local/keys', '.local/certs']) {

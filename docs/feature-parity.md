@@ -1,4 +1,4 @@
-# BeautyOS feature and visual coverage
+# BeautyLedger feature and visual coverage
 
 The read-only reference was the local integration branch at 25ed3e5. The local main at 3762b4b included staff password reset. The integration branch also included quick customer creation during Android billing, workspace renaming and Windows formatting changes. The cached origin/main at 9b70e66 included the stock history time index. The staff reset, workspace naming and multi-account migration branches were visible locally. Remote PR status was unavailable. No old merge or checkout was performed.
 
@@ -7,7 +7,7 @@ The read-only reference was the local integration branch at 25ed3e5. The local m
 - [Reference index](reference-index.json) contains paths, line counts and normalized SHA-256 for 179 text files. The final comparison recomputed all 179 hashes from the read-only reference.
 - [Machine checklist](feature-checklist.json) groups 2,498 source anchors under 105 entries, including all 27 TSX components and 14 SQL migrations. Each group records the source, replacement, access, API, relevant test files and result. Anchors are source line and text pairs. They include generated menu loops, prompts, inputs, disabled and offline states, validation, functions, constraints, policies and tasks. The list is a source audit. A matched line does not establish that every runtime branch has passed. Former development destinations were removed from the excerpts.
 - [Screen index](screen-map.json) records all 104 reference pages by size, title and form factor. The first launcher is excluded. Tablet, phone and admin sample pages 2, 44 and 79 were visually inspected. Full screenshot matching is pending.
-- [Asset manifest](visual-assets.json) records all 23 source UI stylesheets, fonts, logos, icons and splash assets. They matched the reference byte for byte on this workstation. CSS keeps the 980, 820 and 740 px page-specific breakpoints. Staff uses the original 760 dp switch. Inter, Manrope, the plum and gold palette, Lucide controls and source navigation are retained.
+- [Asset manifest](visual-assets.json) records all 23 source UI stylesheets, fonts, logos, icons and splash assets. These hashes describe the original reference before the rebrand. The current [portal](../apps/admin/DESIGN.md) and [staff app](../apps/staff/DESIGN.md) use BeautyLedger artwork and Inter, with Semibold headings.
 - [Routine map](rpc-map.md) and [OpenAPI](openapi.json) describe all 36 business operations and supporting HTTP entry points. Provider-specific invitation transport was replaced by the isolated mail outbox. Per-installation binding is enforced before requests. The two source time indexes are in the new business baseline.
 
 ## Workflows and evidence

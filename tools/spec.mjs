@@ -1,3 +1,4 @@
+import { appName } from '../packages/shared/src/brand.ts'
 import { writeFileSync } from 'node:fs'
 import { z } from 'zod'
 import { smsRequest } from '../apps/api/sms.mjs'
@@ -120,7 +121,7 @@ writeFileSync(
   JSON.stringify(
     {
       openapi: '3.1.0',
-      info: { title: 'BeautyOS', version: '1.0.0' },
+      info: { title: appName, version: '1.0.0' },
       components: {
         securitySchemes: {
           web: { type: 'apiKey', in: 'cookie', name: '__Host-bos_account' },

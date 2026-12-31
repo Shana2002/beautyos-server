@@ -136,7 +136,7 @@ export function DayPicker({
 }
 
 const p = StyleSheet.create({
-  picker: { backgroundColor: colors.plum, borderRadius: 20, padding: 8 },
+  picker: { backgroundColor: colors.noir, borderRadius: 20, padding: 8 },
   bar: { flexDirection: 'row', alignItems: 'center' },
   heading: {
     flex: 1,
@@ -147,8 +147,8 @@ const p = StyleSheet.create({
     paddingLeft: 10,
   },
   month: {
-    fontFamily: 'Manrope',
-    fontWeight: '700',
+    fontFamily: 'Inter',
+    fontWeight: '600',
     fontSize: 17,
     flexShrink: 1,
     color: colors.ivory,
@@ -172,6 +172,6 @@ const p = StyleSheet.create({
   current: { borderWidth: 1, borderColor: colors.gold },
   selected: { backgroundColor: colors.gold, borderColor: colors.gold },
   number: { ...s.name, color: colors.ivory, fontSize: 16 },
-  outside: { color: '#b4a8b6' },
-  chosen: { color: colors.plum },
+  outside: { color: colors.taupe },
+  chosen: { color: colors.noir },
 })

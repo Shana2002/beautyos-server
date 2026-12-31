@@ -1,3 +1,4 @@
+import { appName } from '../packages/shared/src/brand.ts'
 import { settings, using, tx } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import assert from 'node:assert/strict'
@@ -18,7 +19,7 @@ await using(privileged(cfg), async (c) => {
     const base = 'https://' + s.host
     const shop = await (await read(base + '/api/shop-config')).json()
     assert.equal(shop.installationId, s.installation)
-    assert((await (await read(base + '/')).text()).includes('BeautyOS'))
+    assert((await (await read(base + '/')).text()).includes(appName))
   }
   await tx(c, async () => {
     await c.query(

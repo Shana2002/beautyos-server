@@ -16,7 +16,7 @@ Keep appointments and payments moving through a salon's working day. A successfu
 
 ## Positioning
 
-BeautyOS ties the salon calendar to billing. A visit can become a bill, and the device can queue supported changes while offline. Staff can see what is stored on the device, what the server has accepted and what needs a decision.
+BeautyLedger ties the salon calendar to billing. A visit can become a bill, and the device can queue supported changes while offline. Staff can see what is stored on the device, what the server has accepted and what needs a decision.
 
 ## Operating Context
 
@@ -35,7 +35,7 @@ BeautyOS ties the salon calendar to billing. A visit can become a bill, and the 
 
 ## Brand Commitments
 
-Preserve the BeautyOS name, [app artwork](assets/) and the active salon's identity. Use the existing task names so staff can follow instructions across devices.
+Preserve the BeautyLedger name, [app artwork](assets/) and the active salon's identity. Use the existing task names so staff can follow instructions across devices.
 
 ## Evidence on Hand
 

@@ -1,10 +1,10 @@
-# BeautyOS
+# BeautyLedger
 
-Self-hosted BeautyOS for a salon operator, salon owners and staff. The web portal is a single React build. The Expo client serves Android and iOS. Fastify handles access to an isolated PostgreSQL database for each installation. Local development needs no paid service or account.
+Self-hosted BeautyLedger for a salon operator, salon owners and staff. The web portal is a single React build. The Expo client serves Android and iOS. Fastify handles access to an isolated PostgreSQL database for each installation. Local development needs no paid service or account.
 
 **Read [implementation status](docs/implementation-status.md) before release.** Hosted deployment, clean registry installation, browser parity and device acceptance are open. The external release switch defaults to off.
 
-**[Deploy BeautyOS step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
+**[Deploy BeautyLedger step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
 
 ## Deployment SSH settings
 
@@ -32,6 +32,12 @@ pnpm dev
 4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+## Product identity
+
+BeautyLedger uses the supplied “The Beauty Ledger” artwork. See the [web](apps/admin/DESIGN.md) and [mobile](apps/staff/DESIGN.md) design guides. The product name comes from [the shared brand settings](packages/shared/src/brand.ts). The web metadata and Expo config also declare it for launchers.
+
+Keep the existing `@beautyos` workspace scope, app IDs, saved data keys, API headers and deployment names stable across upgrades. Existing authenticator entries keep their original label and work as before.
 
 ## Salon branding
 
@@ -83,7 +89,7 @@ Both features start off for each salon. Existing shops need the [reviewed settin
 
 1. Connect the iPhone and computer to the same trusted Wi-Fi. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
 2. Run `pnpm staff:staging` from the repository root. Only Metro runs on the LAN. The app uses `https://api.stage.beautyos.bytelooptechnologies.com` and does not need the local API or database.
-3. Scan the terminal QR with the iPhone Camera, open Expo Go and allow local network access. In BeautyOS, enter the test shop code or scan the shop's separate QR. Confirm the shop name and sign in with a staging staff account.
+3. Scan the terminal QR with the iPhone Camera, open Expo Go and allow local network access. In BeautyLedger, enter the test shop code or scan the shop's separate QR. Confirm the shop name and sign in with a staging staff account.
 4. Check Today, open the account panel and verify sync status before signing out. Press Ctrl+C in the terminal to stop Metro.
 
 Use synthetic data only. Synced changes reach the staging server. The Expo Go preview keeps the shop, session and SQLite work in memory. Closing or reloading the app clears them. Signing out also discards drafts and unsynced changes. For encrypted offline storage and restart tests, use a signed staging build with a separate iOS identifier.

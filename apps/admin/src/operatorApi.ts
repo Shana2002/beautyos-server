@@ -1,4 +1,4 @@
-import type { Shop } from '@beautyos/shared'
+import { appName, type Shop } from '@beautyos/shared'
 
 export type ShopEntry = Pick<
   Shop,
@@ -105,7 +105,7 @@ export function operatorSession(token?: string, denied?: () => void): Session {
       signal: AbortSignal.timeout(15000),
       body: body ? JSON.stringify(body) : undefined,
     }).catch(() => {
-      throw Error('Could not reach BeautyOS. Check your connection and refresh.')
+      throw Error(`Could not reach ${appName}. Check your connection and refresh.`)
     })
     if (!response.ok) {
       if (response.status === 403 && !exchange && !demo) denied?.()

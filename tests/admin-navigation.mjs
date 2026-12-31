@@ -101,7 +101,7 @@ async function checkBrandEditor(page) {
     await editor.getByText(/unsaved.jpg/).waitFor()
     await button(editor, 'Cancel').click()
     await edit.click()
-    await editor.getByAltText('BeautyOS default').waitFor()
+    await editor.getByAltText('BeautyLedger default').waitFor()
     await picker.setInputFiles('apps/admin/public/apple-touch-icon.png')
     await editor.getByText(/Ready to save/).waitFor()
     await editor.getByAltText('Shop logo').evaluate((img) => img.decode())
@@ -130,7 +130,7 @@ async function checkBrandEditor(page) {
       canvas.height = 320
       const ctx = canvas.getContext('2d')
       ctx.fillStyle = '#765432'
-      ctx.font = 'bold 122px Manrope'
+      ctx.font = '600 122px Inter'
       ctx.fillText('Neshe Beauty', 65, 195)
       return canvas.toDataURL('image/webp').split(',')[1]
     })
@@ -155,11 +155,22 @@ async function checkBrandEditor(page) {
     await tab.screenshot({ path: '.local/visual/branding-sign-in.png' })
     await edit.click()
     await button(editor, 'Use default').click()
-    await editor.getByAltText('BeautyOS default').waitFor()
+    await editor.getByAltText('BeautyLedger default').waitFor()
     await save.click()
     await edit.waitFor()
     await tab.reload()
-    await tab.locator('picture.brand').waitFor()
+    await tab.locator('[name=email]').waitFor()
+    const restored = tab.getByAltText('BeautyLedger', { exact: true })
+    await restored.evaluate((img) => img.decode())
+    await tab.evaluate(() => document.fonts.ready)
+    await tab.screenshot({ path: '.local/visual/beautyledger-desktop.png' })
+    await tab.setViewportSize({ width: 390, height: 844 })
+    await tab.waitForFunction(() =>
+      document.querySelector('picture.brand img')?.currentSrc.endsWith('/BeautyLedger_Wordmark.svg'),
+    )
+    await restored.evaluate((img) => img.decode())
+    assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await tab.screenshot({ path: '.local/visual/beautyledger-phone.png' })
     assert.equal(await identity.count(), 0)
     // Reusing the same artwork should restore the same URL for the salon and receipt checks.
     await edit.click()
@@ -487,7 +498,7 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await tab.locator('[name=email]').waitFor()
     await tab.locator('picture.brand').waitFor()
     assert.equal(await tab.locator('.shell').count(), 0)
-    assert.equal(await tab.title(), other.name + ' · BeautyOS')
+    assert.equal(await tab.title(), other.name + ' · BeautyLedger')
     const inbox = join(cfg.root, 'inbox')
     const invitation = readdirSync(inbox)
       .map((file) => readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1))

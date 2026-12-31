@@ -191,6 +191,8 @@ async function main() {
     const message = await deliver(cfg, s)
     assert(message)
     const raw = readFileSync(join(cfg.root, 'inbox', message + '.eml'), 'utf8')
+    assert.match(raw, /^From: BeautyLedger <beautyledger@example\.test>$/m)
+    assert.match(raw, /^Subject: BeautyLedger account access$/m)
     const url = new URL(raw.trim().split('\n').at(-1))
     assert.equal(url.host, s.host + ':5173')
     return new URLSearchParams(url.hash.slice(1)).get('token')
@@ -199,7 +201,7 @@ async function main() {
     const token = await tokenFor(s)
     const invite = await call(s.host, 'v1/auth/link', { token })
     await call(s.host, 'v1/auth/link', { token }, '', 403)
-    const password = '!BeautyOS-Test-' + suffix
+    const password = '!BeautyLedger-Test-' + suffix
     await call(s.host, 'v1/auth/password', { password }, invite.cookie)
     const { cookie } = await call(s.host, 'v1/auth/login', {
       email: 'owner@example.test',
@@ -223,7 +225,7 @@ async function main() {
   await call(
     a.host,
     'v1/auth/login',
-    { email: 'owner@example.test', password: '!BeautyOS-Test-b' },
+    { email: 'owner@example.test', password: '!BeautyLedger-Test-b' },
     '',
     401,
   )
@@ -277,7 +279,7 @@ async function main() {
     await call('api.localhost', 'v1/operations/list_employees', {}, '', 403, auth)
     await call('api.localhost', 'v1/calendar/subscribe', { revision: '' }, '', 200, auth)
     const path = session.user.id + '/' + key
-    const bytes = Buffer.from('%PDF-1.4\nBeautyOS ' + s.slug + '\n%%EOF')
+    const bytes = Buffer.from('%PDF-1.4\nBeautyLedger ' + s.slug + '\n%%EOF')
     await call(
       'api.localhost',
       'v1/evidence/upload?key=' + encodeURIComponent(path),

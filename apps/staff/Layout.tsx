@@ -150,7 +150,7 @@ export function Total({ amount, label = 'Total' }: { amount: number; label?: str
     <View style={[s.pair, { alignItems: 'center' }]}>
       <Text style={u.sub}>{label}</Text>
       <Text style={s.meta}>
-        LKR <Text style={s.title}>{formatLkr(amount).slice(4)}</Text>
+        LKR <Text style={[s.money, { fontSize: 20 }]}>{formatLkr(amount).slice(4)}</Text>
       </Text>
     </View>
   )
@@ -201,7 +201,7 @@ export function Select({
               style={[s.line, u.inline]}
             >
               <Text style={[s.name, s.grow]}>{item.name}</Text>
-              {item.id === value && <Check size={18} color={colors.plum} />}
+              {item.id === value && <Check size={18} color={colors.noir} />}
             </Pressable>
           ))}
         </View>
@@ -244,9 +244,9 @@ export const u = StyleSheet.create({
     paddingVertical: 6,
   },
   sub: {
-    fontFamily: 'Manrope',
-    color: colors.plum,
-    fontWeight: '700',
+    fontFamily: 'Inter',
+    color: colors.noir,
+    fontWeight: '600',
     fontSize: 18,
     letterSpacing: -0.35,
   },

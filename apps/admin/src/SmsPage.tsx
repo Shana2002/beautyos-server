@@ -10,6 +10,7 @@ import {
   Send,
 } from 'lucide-react'
 import {
+  appName,
   renderSms,
   smsApplication,
   smsKinds,
@@ -163,7 +164,7 @@ function Application({ run, cancel, busy }: { run: Run; cancel: () => void; busy
         </small>
         <label className="sms-check sms-wide">
           <input name="authorized" type="checkbox" required />I am authorized to submit these
-          details and share these documents with BeautyOS and the SMS provider for sender
+          details and share these documents with {appName} and the SMS provider for sender
           registration.
         </label>
       </fieldset>

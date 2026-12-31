@@ -1,3 +1,4 @@
+import { appName } from '../packages/shared/src/brand.ts'
 import { writeFileSync } from 'node:fs'
 import { localCluster } from './cluster.mjs'
 import { server } from '../apps/api/server.mjs'
@@ -45,7 +46,7 @@ if (process.argv.includes('--check')) {
   for (const host of ['admin.localhost', 'flash.localhost', 'neshe.localhost']) {
     const r = await app.inject({ url: '/', headers: { host } })
     assert.equal(r.statusCode, 200)
-    assert.match(r.body, /BeautyOS/)
+    assert(r.body.includes(appName))
   }
   await app.close()
   mail.close()

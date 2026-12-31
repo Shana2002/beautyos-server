@@ -11,6 +11,7 @@ export function staticWeb(app, cfg) {
     '.css': 'text/css',
     '.html': 'text/html',
     '.svg': 'image/svg+xml',
+    '.webmanifest': 'application/manifest+json',
     '.png': 'image/png',
     '.otf': 'font/otf',
     '.ttf': 'font/ttf',
@@ -25,7 +26,7 @@ export function staticWeb(app, cfg) {
         r &&
           (r.status === 'active' ||
             (r.status === 'incomplete' &&
-              (path === 'welcome' || /\.(css|js|otf|ttf|woff2|png|svg)$/.test(path)))),
+              (path === 'welcome' || /\.(css|js|otf|ttf|woff2|png|svg|webmanifest)$/.test(path)))),
         404,
       )
     }

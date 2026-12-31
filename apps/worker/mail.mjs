@@ -1,3 +1,4 @@
+import { appName } from '../../packages/shared/src/brand.ts'
 import net from 'node:net'
 import tls from 'node:tls'
 import { once } from 'node:events'
@@ -38,7 +39,7 @@ export async function catcher(cfg) {
 }
 async function send(cfg, row, url) {
   const local = cfg.env === 'local'
-  const from = local ? 'beautyos@example.test' : process.env.SMTP_FROM
+  const from = local ? 'beautyledger@example.test' : process.env.SMTP_FROM
   requireThat(!cfg.disposable || local)
   requireThat(/^[^\s<>@]+@[^\s<>@]+$/.test(from) && !/[\r\n<>]/.test(row.recipient))
   const socket = local
@@ -76,9 +77,9 @@ async function send(cfg, row, url) {
     await expect(
       [
         'Message-ID: <' + row.id + '@' + cfg.base + '>',
-        'From: BeautyOS <' + from + '>',
+        `From: ${appName} <${from}>`,
         'To: ' + row.recipient,
-        'Subject: BeautyOS account access',
+        `Subject: ${appName} account access`,
         '',
         'Open this one-time link within one hour.',
         url,

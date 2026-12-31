@@ -52,7 +52,7 @@ export function CustomerSearch({
       <View style={[s.input, u.inline]}>
         <Search color={colors.muted} size={20} />
         <TextInput
-          style={[s.grow, { fontFamily: 'Inter', fontSize: 16, color: colors.plum }]}
+          style={[s.grow, { fontFamily: 'Inter', fontSize: 16, color: colors.noir }]}
           accessibilityLabel="Search customers"
           placeholder="Find by name or mobile number"
           value={query}

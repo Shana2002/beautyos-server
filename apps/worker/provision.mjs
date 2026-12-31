@@ -1,3 +1,4 @@
+import { appName } from '../../packages/shared/src/brand.ts'
 export { reserve } from '../api/registration.mjs'
 import { queueInvite } from '../api/mail.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -174,7 +175,7 @@ export async function provision(cfg, jobId, files = manifest(), hook) {
             redirect: 'error',
             signal: AbortSignal.timeout(8000),
           })
-          requireThat(res.ok && (await res.text()).includes('BeautyOS'), 503)
+          requireThat(res.ok && (await res.text()).includes(appName), 503)
         }
       })
       await step('invitation', () =>

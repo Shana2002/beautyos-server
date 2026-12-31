@@ -1,27 +1,27 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-30T09:37:36Z",
-  "title": "Design System: BeautyOS Admin",
+  "title": "Design System: BeautyLedger Admin",
   "extensions": {
     "colorMeta": {
-      "plum": {
+      "noir": {
         "role": "primary",
-        "displayName": "Plum",
-        "canonical": "#211923",
+        "displayName": "Espresso Noir",
+        "canonical": "#211b19",
         "tonalRamp": [
-          "#0d0a0d",
-          "#272228",
-          "#473f49",
-          "#695f6b",
-          "#8c828f",
-          "#b1a7b3",
-          "#d2cbd3",
-          "#f0edf1"
+          "#0c0a0a",
+          "#282220",
+          "#46403e",
+          "#67615f",
+          "#8a8482",
+          "#adaaa9",
+          "#cfcecd",
+          "#eeeeee"
         ]
       },
       "gold": {
         "role": "secondary",
-        "displayName": "Gold",
+        "displayName": "Champagne Gold",
         "canonical": "#c4a47c",
         "tonalRamp": [
           "#110902",
@@ -36,17 +36,17 @@
       },
       "ivory": {
         "role": "neutral",
-        "displayName": "Ivory",
-        "canonical": "#f8f6f2",
+        "displayName": "Warm Ivory",
+        "canonical": "#faf7f2",
         "tonalRamp": [
-          "#0c0b0a",
-          "#252422",
-          "#44423f",
-          "#656360",
-          "#888682",
-          "#acaaa7",
-          "#cfcdcb",
-          "#efeeed"
+          "#0b0b0b",
+          "#252423",
+          "#434241",
+          "#666460",
+          "#8a8782",
+          "#afaca7",
+          "#d2cfca",
+          "#f1efeb"
         ]
       },
       "white": {
@@ -96,7 +96,7 @@
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Taupe",
+        "displayName": "Muted brown",
         "canonical": "#685e59",
         "tonalRamp": [
           "#0d0a09",
@@ -139,34 +139,34 @@
           "#f1eeeb"
         ]
       },
-      "ink": {
+      "plum": {
         "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "#121114",
+        "displayName": "Midnight Plum",
+        "canonical": "#302331",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242426",
-          "#434245",
-          "#646266",
-          "#878589",
-          "#abaaae",
-          "#cecdd0",
-          "#eeeeef"
+          "#0c090d",
+          "#291e2a",
+          "#483b49",
+          "#695c6a",
+          "#8b808c",
+          "#aea8ae",
+          "#cfccd0",
+          "#eeeeee"
         ]
       },
-      "rose": {
+      "taupe": {
         "role": "secondary",
-        "displayName": "Rose",
-        "canonical": "#c9a6a0",
+        "displayName": "Soft Taupe",
+        "canonical": "#b8a99a",
         "tonalRamp": [
-          "#110908",
-          "#301f1c",
-          "#553b37",
-          "#7a5a55",
-          "#9e7d77",
-          "#c2a29d",
-          "#dec8c4",
-          "#f6ecea"
+          "#0c0b0a",
+          "#262422",
+          "#47423d",
+          "#6d6359",
+          "#958677",
+          "#b9ab9d",
+          "#d5cec7",
+          "#f0eeec"
         ]
       },
       "alert": {
@@ -407,7 +407,7 @@
     "shadows": [
       {
         "name": "selection",
-        "value": "0 1px 3px #21192310",
+        "value": "0 1px 3px #211b1910",
         "purpose": "White selected catalog segment."
       },
       {
@@ -484,7 +484,7 @@
       "refersTo": "button-primary",
       "description": "Open the full report from Overview.",
       "html": "<button type=\"button\" class=\"ds-primary\">View report <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14m-7-7 7 7-7 7\"/></svg></button>",
-      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:46px;gap:9px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;background:var(--plum, #211923);color:#fff;border:1px solid transparent;border-radius:11px;padding:11px 18px}.ds-primary:hover:enabled{background:var(--ink, #121114)}.ds-primary:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-primary:active:enabled{background:var(--ink, #121114)}.ds-primary:disabled{cursor:default;opacity:.6}"
+      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:46px;gap:9px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;background:var(--noir, #211b19);color:#fff;border:1px solid transparent;border-radius:11px;padding:11px 18px}.ds-primary:hover:enabled{background:var(--plum, #302331)}.ds-primary:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-primary:active:enabled{background:var(--plum, #302331)}.ds-primary:disabled{cursor:default;opacity:.6}"
     },
     {
       "name": "Secondary action",
@@ -492,7 +492,7 @@
       "refersTo": "button-secondary",
       "description": "A supporting action in an owner form.",
       "html": "<button type=\"button\" class=\"ds-secondary\">Cancel</button>",
-      "css": ".ds-secondary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;gap:9px;font:600 15px/1.45 Inter,\"Segoe UI\",sans-serif;background:#fff;color:var(--plum, #211923);border:1px solid var(--outline, #d6ccc1);border-radius:11px;padding:11px 18px}.ds-secondary:hover:enabled{background:var(--highlight, #f4eadb)}.ds-secondary:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-secondary:active:enabled{background:var(--highlight, #f4eadb)}.ds-secondary:disabled{cursor:default;opacity:.6}"
+      "css": ".ds-secondary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;gap:9px;font:600 15px/1.45 Inter,\"Segoe UI\",sans-serif;background:#fff;color:var(--noir, #211b19);border:1px solid var(--outline, #d6ccc1);border-radius:11px;padding:11px 18px}.ds-secondary:hover:enabled{background:var(--highlight, #f4eadb)}.ds-secondary:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-secondary:active:enabled{background:var(--highlight, #f4eadb)}.ds-secondary:disabled{cursor:default;opacity:.6}"
     },
     {
       "name": "Owner field",
@@ -500,7 +500,7 @@
       "refersTo": "input",
       "description": "Keep the label visible when a price has been entered.",
       "html": "<label class=\"ds-field\">Price (LKR)<input class=\"ds-value\" inputmode=\"decimal\" value=\"1800\" /></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--plum, #211923);max-width:320px}.ds-value{box-sizing:border-box;width:100%;min-height:48px;font:400 16px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--plum, #211923);background:#fff;border:1px solid var(--outline, #d6ccc1);border-radius:10px;padding:12px 15px}.ds-value:hover{border-color:var(--outline, #d6ccc1)}.ds-value:focus,.ds-value:focus-visible,.ds-value:active{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-value:disabled{background:var(--ivory, #f8f6f2);color:var(--muted, #685e59)}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--noir, #211b19);max-width:320px}.ds-value{box-sizing:border-box;width:100%;min-height:48px;font:400 16px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--noir, #211b19);background:#fff;border:1px solid var(--outline, #d6ccc1);border-radius:10px;padding:12px 15px}.ds-value:hover{border-color:var(--outline, #d6ccc1)}.ds-value:focus,.ds-value:focus-visible,.ds-value:active{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-value:disabled{background:var(--ivory, #faf7f2);color:var(--muted, #685e59)}"
     },
     {
       "name": "Current owner destination",
@@ -508,7 +508,7 @@
       "refersTo": "nav-selected",
       "description": "The full row marks the selected page in the owner rail.",
       "html": "<nav class=\"ds-rail\" aria-label=\"Salon\"><button type=\"button\" class=\"ds-destination\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4v16h16M9 14v-3m5 3V6m5 8V9\"/></svg> Reports</button></nav>",
-      "css": ".ds-rail{box-sizing:border-box;max-width:242px;padding:19px;background:var(--plum, #211923)}.ds-destination{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;justify-content:flex-start;gap:16px;border:0;border-radius:11px;width:100%;min-height:48px;padding:13px 18px;font:650 15px/1.45 Inter,\"Segoe UI\",sans-serif;background:var(--gold, #c4a47c);color:var(--plum, #211923)}.ds-destination:hover:enabled{background:var(--gold, #c4a47c)}.ds-destination:focus-visible{outline:3px solid var(--gold, #c4a47c);outline-offset:2px}.ds-destination:active:enabled{background:var(--gold, #c4a47c)}.ds-destination:disabled{cursor:default;opacity:.6}"
+      "css": ".ds-rail{box-sizing:border-box;max-width:242px;padding:19px;background:var(--noir, #211b19)}.ds-destination{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;justify-content:flex-start;gap:16px;border:0;border-radius:11px;width:100%;min-height:48px;padding:13px 18px;font:650 15px/1.45 Inter,\"Segoe UI\",sans-serif;background:var(--gold, #c4a47c);color:var(--noir, #211b19)}.ds-destination:hover:enabled{background:var(--gold, #c4a47c)}.ds-destination:focus-visible{outline:3px solid var(--gold, #c4a47c);outline-offset:2px}.ds-destination:active:enabled{background:var(--gold, #c4a47c)}.ds-destination:disabled{cursor:default;opacity:.6}"
     },
     {
       "name": "Paid bill",
@@ -522,9 +522,9 @@
       "name": "Report period",
       "kind": "custom",
       "refersTo": "period-selected",
-      "description": "Daily and Monthly share a single track. The selected period uses white text on Plum.",
+      "description": "Daily and Monthly share a single track. The selected period uses white text on Espresso Noir.",
       "html": "<div role=\"group\" aria-label=\"Report period\" class=\"ds-period\"><button type=\"button\" class=\"ds-segment\" aria-pressed=\"true\">Daily</button><button type=\"button\" class=\"ds-segment\" aria-pressed=\"false\">Monthly</button></div>",
-      "css": ".ds-period{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--border, #e7e1da);border-radius:12px}.ds-segment{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:46px;border-radius:11px;background:transparent;color:var(--muted, #685e59);border:0;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;padding:9px 15px}.ds-segment[aria-pressed=true]{background:var(--plum, #211923);color:#fff}.ds-segment[aria-pressed=false]:hover:enabled{background:var(--highlight, #f4eadb)}.ds-segment:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-segment[aria-pressed=false]:active:enabled{background:var(--highlight, #f4eadb)}.ds-segment:disabled{cursor:default;opacity:.6}"
+      "css": ".ds-period{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--border, #e7e1da);border-radius:12px}.ds-segment{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:46px;border-radius:11px;background:transparent;color:var(--muted, #685e59);border:0;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif;padding:9px 15px}.ds-segment[aria-pressed=true]{background:var(--noir, #211b19);color:#fff}.ds-segment[aria-pressed=false]:hover:enabled{background:var(--highlight, #f4eadb)}.ds-segment:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-segment[aria-pressed=false]:active:enabled{background:var(--highlight, #f4eadb)}.ds-segment:disabled{cursor:default;opacity:.6}"
     },
     {
       "name": "Payment summary",
@@ -532,7 +532,7 @@
       "refersTo": "panel",
       "description": "Use the split and labelled values together so the amounts explain the graphic.",
       "html": "<section class=\"ds-summary\"><h2 class=\"ds-title\">Payments received</h2><button class=\"ds-amount\" type=\"button\">LKR 3,900 <svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button><div aria-hidden=\"true\" class=\"ds-split\"></div><button class=\"ds-stat\" type=\"button\"><i class=\"ds-cash\"></i>Cash<strong class=\"ds-total\">LKR 2,600</strong></button><button class=\"ds-stat\" type=\"button\"><i class=\"ds-bank\"></i>Verified bank<strong class=\"ds-total\">LKR 1,300</strong></button><button type=\"button\" class=\"ds-stat ds-due\">Unpaid bills (1)<strong class=\"ds-total\">LKR 900</strong><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></section>",
-      "css": ".ds-summary{box-sizing:border-box;background:#fff;padding:24px;border-radius:16px;border:1px solid var(--border, #e7e1da);max-width:412px;font:400 15px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--plum, #211923)}.ds-title{font:500 19px/1.45 Manrope,sans-serif;letter-spacing:-.3px;margin:0 0 12px}.ds-amount{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;gap:9px;padding:0;flex-wrap:wrap;background:transparent;color:var(--plum, #211923);border:0;border-radius:11px;font:700 clamp(24px,2.2vw,34px)/1.45 Inter,\"Segoe UI\",sans-serif;letter-spacing:-1px}.ds-split{height:13px;margin:22px 0 10px;border-radius:10px;background:linear-gradient(to right,var(--plum, #211923) 66.6667%,#83c9b2 66.6667%)}.ds-stat{display:flex;background:transparent;color:inherit;border:0;width:100%;cursor:pointer;border-radius:11px;flex-wrap:wrap;gap:9px;align-items:center;font:500 14px/1.45 Inter,\"Segoe UI\",sans-serif;padding:11px 0}.ds-cash,.ds-bank{height:10px;width:10px;border-radius:3px;background:var(--plum, #211923)}.ds-bank{background:#83c9b2}.ds-total{margin-left:auto}.ds-amount:hover:enabled{background:var(--highlight, #f4eadb)}.ds-amount:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-amount:active:enabled{background:var(--highlight, #f4eadb)}.ds-amount:disabled{cursor:default;opacity:.6}.ds-stat:hover,.ds-stat:active{background:var(--highlight, #f4eadb)}.ds-stat:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-stat.ds-due{padding:13px;margin-top:12px;background:#fff3db;color:#835016}.ds-stat.ds-due:hover,.ds-stat.ds-due:active{background:var(--highlight, #f4eadb)}.ds-stat{box-sizing:border-box;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}"
+      "css": ".ds-summary{box-sizing:border-box;background:#fff;padding:24px;border-radius:16px;border:1px solid var(--border, #e7e1da);max-width:412px;font:400 15px/1.45 Inter,\"Segoe UI\",sans-serif;color:var(--noir, #211b19)}.ds-title{font:600 19px/1.45 Inter,sans-serif;letter-spacing:-.3px;margin:0 0 12px}.ds-amount{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;gap:9px;padding:0;flex-wrap:wrap;background:transparent;color:var(--noir, #211b19);border:0;border-radius:11px;font:700 clamp(24px,2.2vw,34px)/1.45 Inter,\"Segoe UI\",sans-serif;letter-spacing:-1px}.ds-split{height:13px;margin:22px 0 10px;border-radius:10px;background:linear-gradient(to right,var(--noir, #211b19) 66.6667%,#83c9b2 66.6667%)}.ds-stat{display:flex;background:transparent;color:inherit;border:0;width:100%;cursor:pointer;border-radius:11px;flex-wrap:wrap;gap:9px;align-items:center;font:500 14px/1.45 Inter,\"Segoe UI\",sans-serif;padding:11px 0}.ds-cash,.ds-bank{height:10px;width:10px;border-radius:3px;background:var(--noir, #211b19)}.ds-bank{background:#83c9b2}.ds-total{margin-left:auto}.ds-amount:hover:enabled{background:var(--highlight, #f4eadb)}.ds-amount:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-amount:active:enabled{background:var(--highlight, #f4eadb)}.ds-amount:disabled{cursor:default;opacity:.6}.ds-stat:hover,.ds-stat:active{background:var(--highlight, #f4eadb)}.ds-stat:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-stat.ds-due{padding:13px;margin-top:12px;background:#fff3db;color:#835016}.ds-stat.ds-due:hover,.ds-stat.ds-due:active{background:var(--highlight, #f4eadb)}.ds-stat{box-sizing:border-box;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}"
     },
     {
       "name": "Operator action",
@@ -540,14 +540,14 @@
       "refersTo": "operator-primary",
       "description": "Add a shop from the separate operator workspace.",
       "html": "<button type=\"button\" class=\"ds-operator\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg> Add shop</button>",
-      "css": ".ds-operator{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:44px;gap:8px;background:var(--plum, #211923);color:#fff;border:1px solid transparent;border-radius:9px;padding:10px 19px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif}.ds-operator:hover:enabled{background:var(--ink, #121114)}.ds-operator:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-operator:active:enabled{background:var(--ink, #121114)}.ds-operator:disabled{cursor:default;opacity:.6}"
+      "css": ".ds-operator{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;max-width:100%;min-height:44px;gap:8px;background:var(--noir, #211b19);color:#fff;border:1px solid transparent;border-radius:9px;padding:10px 19px;font:600 14px/1.45 Inter,\"Segoe UI\",sans-serif}.ds-operator:hover:enabled{background:var(--plum, #302331)}.ds-operator:focus-visible{outline:3px solid var(--focus, #765432);outline-offset:2px}.ds-operator:active:enabled{background:var(--plum, #302331)}.ds-operator:disabled{cursor:default;opacity:.6}"
     }
   ],
   "narrative": {
     "northStar": "The Salon Ledger",
-    "overview": "An owner reading the day's takings should be able to start at the total, move down the column and find the payment that explains it. The page stays warm, calm and precise. A Plum rail frames the workspace, while white panels on Ivory give names, times and amounts room to stand out.\n\nOperators use the same palette with a horizontal bar. The current destination has a Gold underline, so a selected shop can have its own highlight in the directory below. Fine borders keep those two choices legible without decorative clutter or heavy shadows.",
+    "overview": "An owner reading the day's takings should be able to start at the total, move down the column and find the payment that explains it. The page stays warm, calm and precise. An Espresso Noir rail frames the workspace, while white panels on Ivory give names, times and amounts room to stand out.\n\nOperators use the same palette with a horizontal bar. The current destination has a Gold underline, so a selected shop can have its own highlight in the directory below. Fine borders keep those two choices legible without decorative clutter or heavy shadows.",
     "keyCharacteristics": [
-      "Plum anchors navigation, primary actions and prominent amounts.",
+      "Espresso Noir anchors navigation, primary actions and prominent amounts.",
       "Gold marks the current destination, with a different treatment for each workspace.",
       "Names lead rows. Amounts line up at the right edge of report tables.",
       "White panels group related records, with fine rules between rows."

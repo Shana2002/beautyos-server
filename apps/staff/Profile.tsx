@@ -278,7 +278,7 @@ export function StaffProfile({
                   style={u.square}
                   onPress={back}
                 >
-                  <ArrowLeft size={20} color={colors.plum} />
+                  <ArrowLeft size={20} color={colors.noir} />
                 </Pressable>
               )}
               <Text
@@ -293,7 +293,7 @@ export function StaffProfile({
                 style={[u.square, p.close]}
                 onPress={close}
               >
-                <X size={20} color={colors.plum} />
+                <X size={20} color={colors.noir} />
               </Pressable>
             </View>
             <ScrollView
@@ -327,7 +327,7 @@ const p = StyleSheet.create({
   close: { borderRadius: 24 },
   body: { flexGrow: 1, gap: 24, paddingTop: 6, paddingBottom: 46 },
   card: {
-    backgroundColor: colors.plum,
+    backgroundColor: colors.noir,
     padding: 20,
     borderRadius: 22,
     gap: 18,
@@ -343,7 +343,7 @@ const p = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initials: { fontFamily: 'Manrope', fontSize: 22, fontWeight: '700', color: colors.accent },
+  initials: { fontFamily: 'Inter', fontSize: 22, fontWeight: '600', color: colors.accent },
   light: { color: colors.ivory },
   job: { fontFamily: 'Inter', fontSize: 14, color: colors.outline },
   info: { gap: 14, borderTopColor: '#4c424d', borderTopWidth: 1, paddingTop: 16 },

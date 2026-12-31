@@ -30,6 +30,8 @@ import {
 import { DatabaseMigrations } from './DatabaseMigrations'
 import { ShopDirectory } from './ShopDirectory'
 import { AddShop, SetupQueue, Releases } from './OperatorWorkflows'
+import { appName, endorsement } from '@beautyos/shared'
+import { ProductLogo } from './Brand'
 import './operator.css'
 
 const pages = {
@@ -93,7 +95,8 @@ export function Operator() {
   return (
     <main className="login op-login">
       <aside>
-        <img width="175" alt="BeautyOS" src="/beautyos-primary.svg" />
+        <ProductLogo welcome />
+        <p>{endorsement}</p>
       </aside>
       <section>
         <form
@@ -105,7 +108,7 @@ export function Operator() {
         >
           <div>
             <h1>Operator sign in</h1>
-            <p>Manage shops and releases with your BeautyOS operator token.</p>
+            <p>Manage shops and releases with your {appName} operator token.</p>
           </div>
           <label>
             Operator token
@@ -194,7 +197,7 @@ function Panel({
     <div className="ops">
       <header className="op-bar">
         <div className="op-wrap op-toolbar">
-          <img className="op-logo" src="/beautyos-dark.svg" alt="BeautyOS" />
+          <ProductLogo />
           <nav aria-label="Operator">
             {(Object.keys(pages) as Page[]).map((name) => {
               const Icon = pages[name]
@@ -383,9 +386,9 @@ function Guide({ local }: { local: boolean }) {
       </p>
       <h3>Update branding</h3>
       <p>
-        Choose a shop and select Edit branding. Upload a salon logo or choose Use default to
-        restore BeautyOS. Check the preview, name, accent color and receipt footer, then choose
-        Save branding. Refresh the website or reconnect the staff app to see the changes.
+        Choose a shop and select Edit branding. Upload a salon logo or choose Use default to restore{' '}
+        {appName}. Check the preview, name, accent color and receipt footer, then choose Save
+        branding. Refresh the website or reconnect the staff app to see the changes.
       </p>
       <h3>Staff sign-in</h3>
       <p>
@@ -393,7 +396,7 @@ function Guide({ local }: { local: boolean }) {
         own email and password at that address.
       </p>
       <p>
-        Download the QR or copy the shop code. In the BeautyOS staff app, scan or enter it. Confirm
+        Download the QR or copy the shop code. In the {appName} staff app, scan or enter it. Confirm
         the shop name and sign in with a staff account.
       </p>
       <h3>Manage releases</h3>

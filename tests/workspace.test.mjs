@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import root from '../package.json' with { type: 'json' }
 import shared from '../packages/shared/package.json' with { type: 'json' }
 
-test('BeautyOS commands target the local apps and both apps resolve the shared workspace', () => {
+test('BeautyLedger commands target the local apps and both apps resolve the shared workspace', () => {
   assert.equal(shared.name, '@beautyos/shared')
   const entry = realpathSync(new URL('../packages/shared/src/index.ts', import.meta.url))
   for (const [app, commands] of Object.entries({

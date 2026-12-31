@@ -90,7 +90,7 @@ export function useAppUpdates(disconnected: boolean, safe: boolean) {
     setProgress(0)
     setError('')
     try {
-      const apk = new File(Paths.cache, 'beautyos-update.apk')
+      const apk = new File(Paths.cache, 'beautyledger-update.apk')
       if (!ready || !apk.exists || apk.size !== target.bytes) {
         await File.downloadFileAsync(apkUrl(target), apk, {
           idempotent: true,
@@ -120,7 +120,7 @@ export function useAppUpdates(disconnected: boolean, safe: boolean) {
   const notice = update && dismissed !== update.versionCode && (
     <View style={styles.notice}>
       <View style={styles.row}>
-        <Download size={19} color={colors.plum} />
+        <Download size={19} color={colors.noir} />
         <Text style={[s.name, s.grow]} accessibilityLiveRegion="polite">
           {busy
             ? progress === 100
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 5,
   },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.rose },
-  fill: { height: 4, borderRadius: 2, backgroundColor: colors.plum },
+  track: { height: 4, borderRadius: 2, backgroundColor: colors.taupe },
+  fill: { height: 4, borderRadius: 2, backgroundColor: colors.noir },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   later: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 6 },
   settings: { alignItems: 'center', marginTop: 18, gap: 6, width: '100%', maxWidth: 520 },

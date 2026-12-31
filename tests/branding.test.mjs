@@ -6,7 +6,7 @@ test('salon accents preserve readable defaults, dark colors and safe focus rings
   for (const color of ['#FFFFFF', '#c4a47c', '#fff3db']) {
     assert.deepEqual(accentColors(color), { text: 'var(--bronze)', focus: 'var(--bronze)' })
   }
-  for (const color of ['#765432', '#211923', '#004080']) {
+  for (const color of ['#765432', '#211b19', '#004080']) {
     assert.deepEqual(accentColors(color), { text: color, focus: color })
   }
   assert.deepEqual(accentColors('#727272'), { text: 'var(--bronze)', focus: '#727272' })

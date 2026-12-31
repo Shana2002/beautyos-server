@@ -26,7 +26,7 @@ import {
   type Member,
 } from '@beautyos/shared'
 import { Workspace } from './Workspace'
-import { Brand } from './Brand'
+import { Brand, ProductLogo } from './Brand'
 import { accentColors } from './branding'
 import { checkPasswordLink, passwordLink } from './passwordLink'
 import './style.css'
@@ -385,7 +385,7 @@ function ShopPortal() {
           import.meta.env.DEV ? 'local' : import.meta.env.VITE_ENVIRONMENT || 'local',
         )
         if (!active) return
-        document.title = value.displayName + ' · BeautyOS'
+        document.title = value.displayName + ' · ' + appName
         const accent = accentColors(value.branding.accentColor)
         document.documentElement.style.setProperty('--accent', accent.text)
         document.documentElement.style.setProperty('--focus', accent.focus)
@@ -408,11 +408,11 @@ function ShopPortal() {
   ) : (
     <main className="login">
       <aside>
-        <img width="175" alt={appName} src="/beautyos-primary.svg" />
+        <ProductLogo welcome />
       </aside>
       <section>
         <div className="auth">
-          <h1>BeautyOS</h1>
+          <h1>{appName}</h1>
           <p role="status">{error || 'Opening your shop…'}</p>
           {error && (
             <button className="primary" onClick={() => reload(retry + 1)}>
@@ -431,7 +431,7 @@ if (typeof document !== 'undefined') {
   const routes = operator
     ? webRoutes(
         operatorPaths,
-        <Suspense fallback={<main>Opening BeautyOS…</main>}>
+        <Suspense fallback={<main>Opening {appName}…</main>}>
           <Operator />
         </Suspense>,
       )

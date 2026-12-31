@@ -1,3 +1,4 @@
+import { appName } from '../../packages/shared/src/brand.ts'
 import { randomBytes, scrypt, timingSafeEqual, createHmac } from 'node:crypto'
 import { promisify } from 'node:util'
 import { SignJWT, jwtVerify } from 'jose'
@@ -217,11 +218,11 @@ export async function auth(c, cfg, s, req, reply, mobile, action) {
       a.id,
     ])
     const uri =
-      'otpauth://totp/BeautyOS:' +
+      `otpauth://totp/${appName}:` +
       encodeURIComponent(s.name + ' ' + a.email) +
       '?secret=' +
       seed +
-      '&issuer=BeautyOS'
+      `&issuer=${appName}`
     return { id: 'totp', totp: { secret: seed, qr_code: await QRCode.toDataURL(uri) } }
   }
   if (action === 'verify') {
