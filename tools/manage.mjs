@@ -6,6 +6,7 @@ import {
   manifest,
   migrate,
   applyBillCorrections,
+  applyShopSettings,
 } from '../apps/worker/migrate.mjs'
 import { bootstrap, issueOperator } from '../apps/worker/provision.mjs'
 import { execFileSync } from 'node:child_process'
@@ -44,6 +45,7 @@ export function eligible({ event, ref, mode, env, branch = 'main', staged }) {
 }
 export async function manage(cfg, cmd = 'preview', installation, checksum) {
   if (cmd === 'apply-bill-corrections') return applyBillCorrections(cfg, installation, checksum)
+  if (cmd === 'apply-shop-settings') return applyShopSettings(cfg, installation, checksum)
   if (cmd === 'bootstrap') return bootstrap(cfg)
   if (cmd === 'operator') return locked(cfg, issueOperator)
   if (cmd === 'status')

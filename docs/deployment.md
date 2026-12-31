@@ -82,6 +82,18 @@ node tools/manage.mjs apply-bill-corrections <installation-id> <reviewed-checksu
 
 This command accepts only the billing migration on the business baseline, verifies the installation and schema, tests a clean install, records the reviewed checksum and checks the result. Repeating it on the same version is safe. Review suspended salons before reactivation. Run preview again, confirm the migration is current and continue the normal release. The API and owner portal must support the new operations before staff use the new app.
 
+### Shop settings and SMS
+
+New salons install `20261231000001_shop_settings_sms.sql` automatically. Existing installations must first have bill corrections. Follow the same backup, restore rehearsal, preview and checksum review above. Run the following command in the maintenance environment for each reviewed installation.
+
+```sh
+node tools/manage.mjs apply-shop-settings <installation-id> <reviewed-checksum>
+```
+
+Run preview again to verify the version. The normal release applies the additive control database migration for the pending SMS filter. Publish the matching API, worker, admin web build and staff app update. Older staff clients can continue to count cash. Staff deposit controls require the updated client.
+
+Before updating Compose on an existing host, run `node tools/keys.mjs` to create any missing secret files, including the empty `.local/keys/sms`. Preserve the existing keys. Keep the keys directory restricted to its owner and use `chmod 444 .local/keys/sms` so the worker can read its mounted secret. Leave `SMS_GATEWAY_URL` empty until a compatible provider is configured. Follow the [SMS operator guide](operations.md#sms-sender-review-and-delivery) and run the host checks before enabling delivery.
+
 ### First hosted acceptance
 
 Use two designated synthetic staging shops. Record the current versions and financial totals. Review a small additive migration on a new staging-only branch of the test environment, merge to protected main and capture the **push** run URL and SHA. Observe canary order and check the actual public.migration_history of both databases, API readiness, roster access, calendar notifications and private-file isolation. Review every other active database read-only. Add Orchid through the operator and confirm it starts current. Repeat with another additive change and confirm all three advance once. Keep test DDL out of the production branch. Only the disposable test harness may post synthetic invoices automatically. No hosted run URL or hosted before/after results exist yet.

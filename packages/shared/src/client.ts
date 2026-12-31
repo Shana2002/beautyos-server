@@ -114,6 +114,7 @@ export function connect(value: Shop, options: { callback?: boolean; signal?: Abo
       }))
   }
   return {
+    sms: <T>(body: object) => call<T>('sms/manage', body),
     rpc<N extends keyof Ops>(op: N, args?: Ops[N]['Args']) {
       let signal: AbortSignal | undefined
       const result = Promise.resolve().then(() =>

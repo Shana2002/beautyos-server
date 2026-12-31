@@ -24,6 +24,7 @@ export function ClosingCount({
   verified,
   busy,
   refresh,
+  deposited,
   message,
 }: {
   client: Client
@@ -32,10 +33,12 @@ export function ClosingCount({
   verified: boolean
   busy: boolean
   refresh: () => Promise<void>
+  deposited: (amount: number) => void
   message: string
 }) {
   const wide = useTablet()
   const [amount, enter] = useState('')
+  const [deposit, setDeposit] = useState(false)
   const [note, explain] = useState('')
   const [error, report] = useState('')
   const [pending, keep] = useState<CashRequest>()
@@ -56,6 +59,7 @@ export function ClosingCount({
     try {
       await postCash(client, request)
       await refresh()
+      if (request.op === 'dispatch_deposit') deposited(request.payload.amount_cents)
     } catch (e) {
       if (e instanceof CashRejected) {
         keep(undefined)
@@ -84,9 +88,76 @@ export function ClosingCount({
     </Text>
   ) : (
     <>
-      <Text style={u.sub}>Closing count</Text>
-      {!d.counting ? (
+      <Text style={u.sub}>{deposit ? 'Deposit cash' : 'Closing count'}</Text>
+      {deposit ? (
         <>
+          <Text style={s.meta}>
+            Record cash when it leaves the drawer. An administrator confirms the bank credit.
+          </Text>
+          <Text style={s.label}>Amount (LKR)</Text>
+          <TextInput
+            accessibilityLabel="Deposit amount in LKR"
+            style={s.input}
+            value={amount}
+            onChangeText={enter}
+            editable={!blocked && !pending}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+          />
+          {!!amount && (!counted || counted > d.expected_cents) && (
+            <Text style={s.warning}>
+              Enter a positive amount up to {formatLkr(d.expected_cents)}.
+            </Text>
+          )}
+          <Text style={s.label}>Deposit slip reference</Text>
+          <TextInput
+            accessibilityLabel="Deposit slip reference"
+            maxLength={100}
+            style={s.input}
+            value={note}
+            onChangeText={explain}
+            editable={!blocked && !pending}
+          />
+          {!!counted && counted <= d.expected_cents && (
+            <Metric label="Cash remaining" value={formatLkr(d.expected_cents - counted)} />
+          )}
+          {!pending && (
+            <>
+              <Next
+                title="Mark cash in transit"
+                disabled={blocked || !counted || counted > d.expected_cents || !note.trim()}
+                onPress={() =>
+                  void send({
+                    op: 'dispatch_deposit',
+                    key: randomUUID(),
+                    payload: { session_id: d.id, amount_cents: counted!, slip: note.trim() },
+                  })
+                }
+              />
+              <Action
+                title="Cancel"
+                subtle
+                disabled={blocked}
+                onPress={() => {
+                  setDeposit(false)
+                  enter('')
+                  explain('')
+                  report('')
+                }}
+              />
+            </>
+          )}
+        </>
+      ) : !d.counting ? (
+        <>
+          {d.staff_deposits && d.business_date === salonDay() && d.expected_cents > 0 && (
+            <Action
+              title="Record deposit"
+              subtle
+              disabled={blocked || !!pending}
+              onPress={() => setDeposit(true)}
+            />
+          )}
           <Text style={s.meta}>
             Starting the count pauses checkout and cash movements on every device.
           </Text>

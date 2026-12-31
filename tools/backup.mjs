@@ -155,6 +155,10 @@ export async function restore(cfg, directory, installation) {
     await c.query(
       'delete from identity.sessions;update identity.links set used=true;update identity.outbox set next_try=null',
     )
+    if ((await one(c, "select to_regclass('identity.sms_queue') as queue")).queue)
+      await c.query(
+        "update identity.sms_settings set enabled=false; update identity.sms_queue set state='cancelled' where state in ('queued','sending')",
+      )
     for (const { digest } of (
       await c.query('select digest from files.objects where digest is not null')
     ).rows) {
@@ -229,6 +233,12 @@ export async function drill(cfg, s, other) {
     await using(privileged(cfg, db), async (c) => {
       assert.equal((await c.query('select 1 from identity.sessions')).rowCount, 0)
       assert.equal((await c.query('select 1 from identity.links where not used')).rowCount, 0)
+      assert.equal(
+        (await c.query("select 1 from identity.sms_queue where state in ('queued','sending')"))
+          .rowCount,
+        0,
+      )
+      assert.equal((await c.query('select 1 from identity.sms_settings where enabled')).rowCount, 0)
       assert.equal(
         (await c.query('select 1 from identity.outbox where next_try is not null')).rowCount,
         0,

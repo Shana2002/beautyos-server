@@ -301,6 +301,8 @@ async function main() {
   await call('api.localhost', 'v1/evidence/download', { key: alice.path }, '', 403, bob.auth)
   await call(b.host, 'v1/evidence/download', { key: alice.path }, cb, 404)
   await (await import('./sale.mjs')).sale(a, ca, alice, call)
+  if (mode !== 'release')
+    await (await import('./shop-settings.mjs')).shopSettings(cfg, call, a, b, ca, cb, alice, cookie)
   await using(privileged(cfg, a.dbname), (c) =>
     c.query("update identity.links set issued=now()-interval '2 minutes'"),
   )

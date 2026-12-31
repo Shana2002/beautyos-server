@@ -9,6 +9,8 @@ export const salonPaths = {
   Expenses: '/expenses',
   'Cash & bank': '/cash-bank',
   Reports: '/reports',
+  SMS: '/sms',
+  Settings: '/settings',
   'Setup & tour': '/setup-tour',
 } as const
 

@@ -20,6 +20,7 @@ x-base: &base
     PGHOST: postgres
     CANARY_SHOP_ID: ${CANARY_SHOP_ID:-}
     RUN_PATH: ${RUN_PATH:-}
+    SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
   networks: [private]
 x-api: &api
   <<: *base
@@ -54,7 +55,7 @@ services:
     <<: *base
     command: ["node","apps/worker/main.mjs"]
     networks: [private,egress]
-    secrets: [postgres,runtime-1,smtp]
+    secrets: [postgres,runtime-1,smtp,sms]
     environment:
       <<: *env
       SMTP_FROM: ${SMTP_FROM:-}
@@ -100,4 +101,5 @@ secrets:
   postgres: {file: ../.local/keys/postgres}
   runtime-1: {file: ../.local/keys/runtime-1}
   smtp: {file: ../.local/keys/smtp}
+  sms: {file: ../.local/keys/sms}
   backup: {file: ../.local/keys/backup}
