@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises'
 import { one, pools, settings, requireThat, hash, id } from '../../packages/db/runtime.mjs'
-import { selector } from '../../packages/shared/src/shop.ts'
+import { logoFile, selector } from '../../packages/shared/src/shop.ts'
 import ops from '../../packages/db/operations.json' with { type: 'json' }
 import { auth, principal, employeeMail } from './auth.mjs'
 import { operator, config } from './operator.mjs'
@@ -174,20 +174,22 @@ export function server(cfg = settings()) {
   })
   app.get('/api/branding/:installation/:file', async (req, reply) => {
     const { installation, file } = req.params
-    requireThat(
-      api(req) && /^[a-f0-9]{24}$/.test(installation) && /^[\w-]+\.(png|jpg|webp)$/.test(file),
-      404,
+    requireThat(api(req) && /^[a-f0-9]{24}$/.test(installation) && logoFile.test(file), 404)
+    const shop = await one(
+      db.control,
+      "select branding from registry where installation=$1 and environment=$2 and status='active'",
+      [installation, cfg.env],
     )
-    requireThat(
-      await one(
-        db.control,
-        "select 1 from registry where installation=$1 and environment=$2 and status='active'",
-        [installation, cfg.env],
-      ),
-      404,
-    )
+    requireThat(shop, 404)
+    // Keep previews of preinstalled files working, but only publish the current uploaded logo.
+    if (/^logo-[a-f0-9]{64}\.png$/i.test(file))
+      requireThat(shop.branding.logoUrl?.endsWith('/' + file), 404)
+    const bytes = await readFile(join(cfg.root, 'branding', installation, file)).catch((e) => {
+      if (e.code === 'ENOENT') requireThat(false, 404)
+      throw e
+    })
     reply.type('image/' + (file.endsWith('jpg') ? 'jpeg' : file.split('.').pop()))
-    return readFile(join(cfg.root, 'branding', installation, file))
+    return bytes
   })
   for (const url of ['/api/operator', '/api/operator-demo'])
     app.route({

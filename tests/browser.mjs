@@ -60,6 +60,12 @@ export async function browser(cfg, app, key) {
       hasTouch: true,
     })
     context.setDefaultTimeout(7000)
+    // Keep the validated API origin in the config, but send logo requests to this test server.
+    await context.route('http://api.localhost:' + cfg.webPort + '/api/branding/**', (route) => {
+      const url = new URL(route.request().url())
+      url.port = String(port)
+      return route.continue({ url: url.href })
+    })
     const errors = []
     context.on('page', (tab) => {
       tab.on('pageerror', (e) => errors.push(e.message))
@@ -131,12 +137,22 @@ export async function browser(cfg, app, key) {
     assert.equal(new Set(rows.map((r) => r.dbname)).size, 2)
     const inbox = join(cfg.root, 'inbox')
     assert.equal(readdirSync(inbox).length, 2)
-    const link = readFileSync(join(inbox, readdirSync(inbox)[0]), 'utf8')
-      .trim()
-      .split('\n')
-      .at(-1)
+    const salon = rows.find((row) => row.host === 'neshe-beauty.localhost')
+    const { logoUrl, receiptFooter } = salon.branding
+    assert(logoUrl && receiptFooter)
+    const checkLogo = async (selector) => {
+      const logo = page.locator(selector)
+      await logo.evaluate((img) => img.decode())
+      assert.equal(await logo.getAttribute('src'), logoUrl)
+    }
+    const checkReceipt = async () => {
+      await checkLogo('.receipt-logo')
+      await page.locator('main').getByText(receiptFooter, { exact: true }).waitFor()
+    }
     // Preserve the validated local API origin. Only the test browser uses the ephemeral port.
-    const invitation = new URL(link)
+    const invitation = readdirSync(inbox)
+      .map((file) => new URL(readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1)))
+      .find((url) => url.hostname === salon.host)
     invitation.port = String(port)
     await checkDocuments(app, invitation.hostname, cfg)
     await page.goto(invitation.href)
@@ -154,6 +170,7 @@ export async function browser(cfg, app, key) {
     await page.locator('[name=code]').fill(totp(seed))
     await button('Verify').click()
     await button('Start setup').waitFor()
+    await checkLogo('aside img.brand')
     assert.equal(new URL(page.url()).pathname, '/setup-tour')
     await page.getByText('No active services yet').waitFor()
     await page.getByText('Only you so far').waitFor()
@@ -243,6 +260,7 @@ export async function browser(cfg, app, key) {
     await destination('Bills & payments').click()
     await button('Review all dates').click()
     await page.getByText('Correction requested').click()
+    await checkReceipt()
     await button('Approve credit').click()
     const issue = button('Issue credit · LKR 1,800')
     assert(await issue.isDisabled())
@@ -283,7 +301,7 @@ export async function browser(cfg, app, key) {
     await checkExpense(page)
     const staffInvite = await inviteStaff(page, cfg, rows)
     await checkReturn(page, cfg, rows, receipt, password, seed)
-    await checkStaff(page, staffInvite, shot, app)
+    await checkStaff(page, staffInvite, shot, app, checkReceipt)
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

@@ -211,8 +211,19 @@ export async function drill(cfg, s, other) {
   const before = await snapshot(s.dbname),
     second = await snapshot(other.dbname)
   const dir = await backup(cfg)
+  const logos = (folder) =>
+    existsSync(folder)
+      ? readdirSync(folder)
+          .filter((name) => !name.startsWith('.'))
+          .sort()
+          .map((name) => [name, hash(readFileSync(join(folder, name)))])
+      : []
   for (const target of [s, other]) {
     const db = await restore(cfg, dir, target.installation)
+    assert.deepEqual(
+      logos(join(cfg.root, 'restore', db, 'branding')),
+      logos(join(cfg.root, 'branding', target.installation)),
+    )
     assert.deepEqual(await snapshot(db), target === s ? before : second)
     if (target === s) assert.deepEqual(await exportsFor(db), originalExports)
     await using(privileged(cfg, db), async (c) => {
@@ -236,7 +247,7 @@ export async function drill(cfg, s, other) {
   }
   assert.deepEqual(await snapshot(other.dbname), second)
   console.log(
-    'Encrypted recovery matched invoices, money, stock, report CSVs, history and private bytes in isolated fresh databases.',
+    'Encrypted recovery matched invoices, money, stock, report CSVs, history, logos and private bytes in isolated fresh databases.',
   )
 }
 if (import.meta.main) {

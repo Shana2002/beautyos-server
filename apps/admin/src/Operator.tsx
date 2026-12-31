@@ -383,8 +383,9 @@ function Guide({ local }: { local: boolean }) {
       </p>
       <h3>Update branding</h3>
       <p>
-        Choose a shop and select Edit branding. Save the name, color, logo filename and receipt
-        footer. Use a file approved on the server. Refresh to check the result.
+        Choose a shop and select Edit branding. Upload a salon logo or choose Use default to
+        restore BeautyOS. Check the preview, name, accent color and receipt footer, then choose
+        Save branding. Refresh the website or reconnect the staff app to see the changes.
       </p>
       <h3>Staff sign-in</h3>
       <p>

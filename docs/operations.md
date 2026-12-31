@@ -6,7 +6,18 @@ Select Shops → Add shop → Create new on this server. Check the generated hos
 
 Use the operator's active-shop QR only to select the salon. Rotate the code when a device is lost. Revoke sessions if credentials may be exposed. Suspension stops new authorized requests and invalidates sessions, including refresh credentials. Reactivation checks the schema before opening the shop. Users should keep drafts and offline queue entries for reconciliation.
 
-For branding place an approved PNG, JPEG (.jpg) or WebP in the branding volume under the installation ID. Use a simple filename with letters, digits, hyphens and underscores. Validate and strip embedded metadata before publishing. Use Edit branding to select the filename, accent, receipt footer and name. Refresh web or reconnect the staff app to see a revision. Public logos must contain no private evidence.
+### Customize a salon
+
+1. In **Shops**, check the salon name and address, then choose **Edit branding**.
+2. Select **Upload logo** or **Replace logo**. Choose a PNG, JPEG or WebP up to 5 MB. Use artwork approved for public display. The browser scales the longest side to at most 512 pixels and keeps the proportions and transparency.
+3. Check the logo against the white preview, review the name, accent color and receipt footer, then choose **Save branding**. **Cancel** discards the draft. Choose **Use default** and save to restore BeautyOS.
+4. Reload the salon website or reconnect the staff app. The logo appears at sign-in, in web navigation, on staff profiles and tablets, and on bill and receipt screens. The installed app icon stays the same.
+
+**Use a server file** accepts an approved PNG, JPEG (`.jpg`) or WebP from the salon’s installation directory in the branding volume. Use letters, digits, hyphens and underscores in the basename. Reserve names of the form `logo-<64 hex digits>.png` for uploads. Strip metadata before placing files there. Manually installed files are public while the shop is active.
+
+For an existing deployment, apply the updated Compose configuration so both API services can write to `/data/branding`. Check that the container user (UID 1000) can write to any existing salon directory. Replacing or resetting a logo stops serving the old upload. The file stays in the branding volume and encrypted backups.
+
+### Maintenance commands
 
 The following commands run inside the maintenance service using `docker compose --env-file .env -f infra/compose.yaml run --rm maintenance` as the prefix. Use the running image digest. No URLs, usernames or passwords go into the web form.
 

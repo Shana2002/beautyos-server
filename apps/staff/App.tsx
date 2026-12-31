@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   AppState,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -29,6 +28,7 @@ import {
 } from '@beautyos/shared'
 import { ReceiptText, CalendarDays, Users, Wallet, Banknote } from 'lucide-react-native'
 import { Avatar } from './Layout'
+import { SalonLogo } from './SalonLogo'
 import { Cash, NewBill } from './Till'
 import { StaffProfile } from './Profile'
 import { Calendar } from './Calendar'
@@ -51,7 +51,6 @@ import { useAppUpdates } from './AppUpdates'
 void SplashScreen.preventAutoHideAsync()
 
 const menu = ['New bill', 'Today', 'Customers', 'Expenses', 'Cash']
-const logo = require('./assets/icon.png')
 const noopSubscribe = () => () => {}
 const zero = () => 0
 
@@ -326,11 +325,7 @@ function Session({
     <View style={wide ? s.rail : s.tabs}>
       {wide && (
         <View style={s.railBrand}>
-          <Image
-            source={shop.branding.logoUrl ? { uri: shop.branding.logoUrl } : logo}
-            style={s.railIcon}
-            accessible={false}
-          />
+          <SalonLogo url={shop.branding.logoUrl} style={s.railIcon} />
           <Text style={s.logo} numberOfLines={1} adjustsFontSizeToFit>
             {appName}
           </Text>
@@ -389,11 +384,7 @@ function Session({
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.center}>
           <View style={s.card}>
             <View style={s.brandRow}>
-              <Image
-                source={shop.branding.logoUrl ? { uri: shop.branding.logoUrl } : logo}
-                style={s.signInIcon}
-                accessible={false}
-              />
+              <SalonLogo url={shop.branding.logoUrl} style={s.signInIcon} />
               <View style={s.full}>
                 <Text style={s.brand}>{appName}</Text>
                 <Text style={s.muted}>{shop.displayName}</Text>
@@ -501,6 +492,7 @@ function Session({
                 signingOut={busy}
                 account={account}
                 shopName={shop.displayName}
+                shopLogo={shop.branding.logoUrl}
                 offline={offline}
                 hasDraft={hasDraft}
                 touch={touch}

@@ -34,11 +34,13 @@ import { u } from './Layout'
 import { TodaySales, useTodaySales } from './Payment'
 import { expoPreview } from './runtime'
 import { colors } from './theme'
+import { SalonLogo } from './SalonLogo'
 import { syncSummary, SyncStatus, useWork } from './Work'
 
 type Props = {
   account: Member
   shopName: string
+  shopLogo: string | null
   initialPage: 'profile' | 'sync'
   visible: boolean
   signingOut: boolean
@@ -53,8 +55,9 @@ type Props = {
 function Identity({
   account,
   shopName,
+  shopLogo,
   columns,
-}: Pick<Props, 'account' | 'shopName'> & { columns: boolean }) {
+}: Pick<Props, 'account' | 'shopName' | 'shopLogo'> & { columns: boolean }) {
   return (
     <View style={[p.card, columns && p.columns]}>
       <Svg width={122} height={116} style={p.flourish} pointerEvents="none" accessible={false}>
@@ -83,7 +86,11 @@ function Identity({
       </View>
       <View style={columns ? p.infoSide : p.info}>
         <View style={u.inline}>
-          <Store size={17} color={colors.gold} />
+          {shopLogo ? (
+            <SalonLogo url={shopLogo} style={{ width: 40, height: 40 }} />
+          ) : (
+            <Store size={17} color={colors.gold} />
+          )}
           <Text style={[s.label, p.light, s.grow]}>{shopName}</Text>
         </View>
         <View style={u.inline}>
@@ -143,6 +150,7 @@ function Row({
 export function StaffProfile({
   account,
   shopName,
+  shopLogo,
   initialPage,
   visible,
   signingOut,
@@ -198,7 +206,7 @@ export function StaffProfile({
   const content =
     page === 'profile' ? (
       <>
-        <Identity account={account} shopName={shopName} columns={columns} />
+        <Identity account={account} shopName={shopName} shopLogo={shopLogo} columns={columns} />
         <View style={[p.sections, columns && p.columns]}>
           <View style={[p.section, columns && s.grow]}>
             <Text accessibilityRole="header" style={u.sub}>

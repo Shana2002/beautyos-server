@@ -1,14 +1,40 @@
 import QRCode from 'qrcode'
+import { PNG } from 'pngjs'
 import { z } from 'zod'
 import { existsSync } from 'node:fs'
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { hash, token, one, requireThat, tx } from '../../packages/db/runtime.mjs'
+import { hash, id, token, one, requireThat, tx } from '../../packages/db/runtime.mjs'
 import { registration } from '../../packages/db/contract.ts'
-import { branding, shopName } from '../../packages/shared/src/shop.ts'
+import { branding, logoFile, logoMaxEdge, shopName } from '../../packages/shared/src/shop.ts'
 import { cookie, readCookie } from './auth.mjs'
 import { reserve, code } from './registration.mjs'
 export const apiOrigin = (cfg) =>
   cfg.env === 'local' ? 'http://api.localhost:' + cfg.webPort : 'https://api.' + cfg.base
+
+// Encode only bounded pixels. Client filenames, metadata and original file bytes stay off the server.
+const edge = z.int().min(1).max(logoMaxEdge)
+const logoUpload = z.object({ width: edge, height: edge, rgba: z.string() }).strict()
+async function saveLogo(cfg, installation, upload) {
+  const { width, height, rgba } = logoUpload.parse(upload)
+  const size = width * height * 4
+  requireThat(rgba.length === Math.ceil(size / 3) * 4)
+  const data = Buffer.from(rgba, 'base64')
+  requireThat(data.length === size && data.toString('base64') === rgba)
+  const bytes = PNG.sync.write({ width, height, data }, { deflateLevel: 6 })
+  const directory = join(cfg.root, 'branding', installation)
+  const file = 'logo-' + hash(bytes) + '.png'
+  const tmp = join(directory, '.' + id())
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  try {
+    await writeFile(tmp, bytes, { flag: 'wx', mode: 0o600 })
+    await rename(tmp, join(directory, file))
+  } finally {
+    await rm(tmp, { force: true })
+  }
+  return apiOrigin(cfg) + '/api/branding/' + installation + '/' + file
+}
+
 export function config(cfg, s) {
   return {
     environment: cfg.env,
@@ -168,11 +194,16 @@ export async function operator(cfg, pool, req, reply) {
           409,
         )
         if (b.brand) {
+          requireThat(/^[a-f0-9]{24}$/.test(s.installation))
+          const displayName = shopName.parse(x.displayName)
           const details = branding.parse(x.branding)
-          if (details.logoUrl) {
+          if (x.logoUpload !== undefined) {
+            requireThat(details.logoUrl === null)
+            details.logoUrl = await saveLogo(cfg, s.installation, x.logoUpload)
+          } else if (details.logoUrl !== null) {
             const file = details.logoUrl.split('/').pop()
             requireThat(
-              /^[\w-]+\.(png|jpg|webp)$/.test(file) &&
+              logoFile.test(file) &&
                 details.logoUrl ===
                   apiOrigin(cfg) + '/api/branding/' + s.installation + '/' + file &&
                 existsSync(join(cfg.root, 'branding', s.installation, file)),
@@ -180,7 +211,7 @@ export async function operator(cfg, pool, req, reply) {
           }
           await c.query('update registry set name=$2,branding=$3,revision=revision+1 where id=$1', [
             s.id,
-            shopName.parse(x.displayName),
+            displayName,
             details,
           ])
         } else {

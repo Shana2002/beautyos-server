@@ -18,6 +18,8 @@ export const shopName = z
   .min(1)
   .max(80)
   .regex(/^[^\x00-\x1f<>]+$/)
+export const logoMaxEdge = 512
+export const logoFile = /^[\w-]+\.(png|webp|jpg)$/
 export const branding = z.object({
   logoUrl: z.string().max(400).nullable(),
   accentColor: z.string().regex(/^#[\da-fA-F]{6}$/),
@@ -40,10 +42,11 @@ export const shopConfig = z
   })
   .refine((s) => {
     try {
+      const prefix = s.apiOrigin + '/api/branding/' + s.installationId + '/'
+      const url = s.branding.logoUrl
       return (
         !!apiOrigin(s.apiOrigin, s.environment) &&
-        (!s.branding.logoUrl ||
-          s.branding.logoUrl.startsWith(s.apiOrigin + '/api/branding/' + s.installationId + '/'))
+        (!url || (url.startsWith(prefix) && logoFile.test(url.slice(prefix.length))))
       )
     } catch {
       return false

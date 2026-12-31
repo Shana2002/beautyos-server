@@ -26,6 +26,7 @@ import {
 } from '@beautyos/shared'
 import { Action, s } from './Controls'
 import { useShop } from './Activation'
+import { SalonLogo } from './SalonLogo'
 import { useWork } from './Work'
 import { CorrectionRequest } from './CorrectionRequest'
 
@@ -304,6 +305,7 @@ function BillDetails({ sale }: { sale: Receipt }) {
       <Text style={sale.status === 'paid' ? s.good : s.warning}>
         {paymentStatus(sale)} · {sale.status === 'paid' ? 'Receipt' : 'Bill'} #FS-{sale.number}
       </Text>
+      <SalonLogo url={shop.branding.logoUrl} receipt style={{ width: 144, height: 60 }} />
       <Text style={s.title}>{shop.displayName}</Text>
       {sale.customer && <Text style={s.name}>{sale.customer}</Text>}
       <Text style={s.meta}>

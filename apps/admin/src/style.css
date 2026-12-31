@@ -160,6 +160,24 @@ aside {
   display: block;
   width: 100%;
 }
+img.brand {
+  width: auto;
+  max-width: 166px;
+  max-height: 76px;
+  object-fit: contain;
+  align-self: flex-start;
+  padding: 6px;
+  background: white;
+  border-radius: 9px;
+}
+.receipt-logo {
+  display: block;
+  align-self: flex-start;
+  max-width: min(100%, 168px);
+  max-height: 64px;
+  object-fit: contain;
+  object-position: left;
+}
 .avatar {
   display: grid;
   place-items: center;
@@ -375,6 +393,14 @@ select:disabled {
   width: min(100%, 480px);
   margin: 0;
 }
+.login img.brand {
+  align-self: center;
+  width: auto;
+  max-width: 80%;
+  max-height: min(300px, 50vh);
+  padding: 16px;
+  border-radius: 14px;
+}
 .login aside p {
   position: absolute;
   bottom: 32px;
@@ -561,6 +587,10 @@ dialog {
   }
   .login .brand {
     width: 182px;
+  }
+  .login img.brand {
+    max-height: 90px;
+    padding: 8px;
   }
   .login aside p {
     display: none;

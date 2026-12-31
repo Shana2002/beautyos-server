@@ -24,7 +24,7 @@ x-base: &base
 x-api: &api
   <<: *base
   secrets: [runtime-1]
-  volumes: [vault:/data/vault:ro, objects:/data/objects, branding:/data/branding:ro]
+  volumes: [vault:/data/vault:ro, objects:/data/objects, branding:/data/branding]
   healthcheck:
     test: ["CMD","node","tools/health.mjs"]
     interval: 8s

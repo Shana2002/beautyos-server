@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as SecureStore from 'expo-secure-store'
 import {
@@ -13,6 +13,7 @@ import {
 import { readBinding, verify, type Activation } from './binding'
 import { expoPreview, origin as configuredOrigin, stage } from './runtime'
 import { colors } from './theme'
+import { SalonLogo } from './SalonLogo'
 const key = 'beautyos.server.active.' + stage
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 const Current = createContext<Shop | null>(null)
@@ -181,8 +182,8 @@ export function ActivationGate({ children }: { children: (props: ActiveProps) =>
           gap: 16,
         }}
       >
-        <Image
-          source={require('./assets/icon.png')}
+        <SalonLogo
+          url={candidate?.shop.branding.logoUrl}
           style={{ width: 62, height: 62, borderRadius: 14 }}
         />
         <Text

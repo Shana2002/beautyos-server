@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { PNG } from 'pngjs'
 import { join } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { localCluster } from '../tools/cluster.mjs'
 import { bootstrap, provision, issueOperator } from '../apps/worker/provision.mjs'
 import { locked, privileged, manifest, release, verify } from '../apps/worker/migrate.mjs'
@@ -42,6 +43,65 @@ async function call(host, path, body, cookie = '', expected = 200, extra = {}) {
 }
 const readShop = (id) =>
   using(privileged(cfg), (c) => one(c, 'select * from registry where id=$1', [id]))
+async function checkBranding(a, b, cookie) {
+  const pixels = Buffer.from([12, 85, 54, 255, 0, 0, 0, 0])
+  const logoUpload = { width: 2, height: 1, rgba: pixels.toString('base64') }
+  const brand = {
+    shopId: a.id,
+    version: a.revision,
+    displayName: a.name,
+    branding: { ...a.branding, receiptFooter: 'Thank you' },
+    logoUpload,
+  }
+  const save = (changes, status = 200) =>
+    call(admin, 'operator', { brand: { ...brand, ...changes } }, cookie, status)
+  await call(admin, 'operator', { brand }, '', 403)
+  await call(a.host, 'operator', { brand }, cookie, 403)
+  for (const bad of [{ width: 513 }, { height: 0 }, { rgba: 'bad' }, { rgba: '!!!!!!!!!!!!' }])
+    await save({ logoUpload: { ...logoUpload, ...bad } }, 400)
+  await save({})
+  await save({}, 409)
+  const { data: web } = await call(a.host, 'shop-config')
+  const { data: mobile } = await call('api.localhost', 'mobile/resolve', { code: a.code })
+  assert.deepEqual(web, mobile)
+  assert.equal(web.configVersion, a.revision + 1)
+  assert.equal(web.branding.receiptFooter, 'Thank you')
+  const { logoUrl } = web.branding
+  const path = new URL(logoUrl).pathname.slice('/api/'.length)
+  assert(path.startsWith('branding/' + a.installation + '/'))
+  const { data: bytes } = await call('api.localhost', path)
+  const decoded = PNG.sync.read(bytes)
+  assert.equal(decoded.width, 2)
+  assert.deepEqual(decoded.data, pixels)
+  assert.equal(
+    logoUrl,
+    web.apiOrigin + '/api/branding/' + a.installation + '/logo-' + hash(bytes) + '.png',
+  )
+  await call('api.localhost', path.replace(a.installation, b.installation), undefined, '', 404)
+  await call(a.host, path, undefined, '', 404)
+  await save(
+    { shopId: b.id, version: b.revision, logoUpload: undefined, branding: web.branding },
+    400,
+  )
+  assert.deepEqual((await call(b.host, 'shop-config')).data.branding, b.branding)
+  await save({ version: web.configVersion, branding: web.branding }, 400)
+  await save({ version: web.configVersion, logoUpload: undefined, branding: web.branding })
+  await save({ version: web.configVersion + 1, logoUpload: undefined, branding: a.branding })
+  assert.equal((await call(a.host, 'shop-config')).data.branding.logoUrl, null)
+  await call('api.localhost', path, undefined, '', 404)
+  await call('api.localhost', path.replace('logo-', 'LOGO-'), undefined, '', 404)
+
+  // Existing server files can still be previewed before selection and restored with uploads.
+  writeFileSync(join(cfg.root, 'branding', a.installation, 'salon.png'), bytes)
+  const manual = 'branding/' + a.installation + '/salon.png'
+  assert.deepEqual((await call('api.localhost', manual)).data, bytes)
+  const branding = { ...a.branding, logoUrl: web.apiOrigin + '/api/' + manual }
+  await save({ version: web.configVersion + 2, logoUpload: undefined, branding })
+  assert.deepEqual((await call(a.host, 'shop-config')).data.branding, branding)
+  console.log(
+    'Operator logos, web and mobile config, installation isolation, reset and server files passed',
+  )
+}
 async function main() {
   await bootstrap(cfg)
   mail = await catcher(cfg)
@@ -119,6 +179,7 @@ async function main() {
   )
   assert.notEqual(a.dbname, b.dbname)
   assert.notEqual(a.code, b.code)
+  if (mode !== 'release') await checkBranding(a, b, cookie)
   for (const database of [b.dbname, 'bos_control'])
     await assert.rejects(
       using({ ...runtime(cfg, a), database }, (c) => c.query('select 1')),
@@ -272,13 +333,32 @@ async function main() {
   if (mode === 'release') {
     await (await import('./release.mjs')).rehearse(cfg, a, b, add)
   } else {
-    await post({ manage: 'Suspend', shopId: b.id, version: b.revision })
+    await post({
+      brand: {
+        shopId: b.id,
+        version: b.revision,
+        displayName: b.name,
+        branding: b.branding,
+        logoUpload: {
+          width: 512,
+          height: 512,
+          rgba: Buffer.alloc(512 * 512 * 4, 255).toString('base64'),
+        },
+      },
+    })
+    const branded = (await call(b.host, 'shop-config')).data
+    const logoPath = new URL(branded.branding.logoUrl).pathname.slice('/api/'.length)
+    const logoBytes = (await call('api.localhost', logoPath)).data
+    assert.equal(PNG.sync.read(logoBytes).width, 512)
+    await post({ manage: 'Suspend', shopId: b.id, version: branded.configVersion })
     await call(b.host, 'shop-config', undefined, '', 403)
+    await call('api.localhost', logoPath, undefined, '', 404)
     await (await import('../tools/rotate.mjs')).rotate(cfg, b.id)
     const rotated = await readShop(b.id)
     await post({ manage: 'Reactivate', shopId: b.id, version: rotated.revision })
     await (await import('../apps/worker/main.mjs')).tick(cfg)
     await call(b.host, 'shop-config')
+    assert.deepEqual((await call('api.localhost', logoPath)).data, logoBytes)
     await call(b.host, 'v1/operations/my_access', {}, cb, 401)
     const fixture = await add('Orchid Salon', 'orchid')
     await using(privileged(cfg, fixture.dbname), (c) =>

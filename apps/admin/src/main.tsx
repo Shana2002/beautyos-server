@@ -26,28 +26,10 @@ import {
   type Member,
 } from '@beautyos/shared'
 import { Workspace } from './Workspace'
+import { Brand } from './Brand'
 import { accentColors } from './branding'
 import { checkPasswordLink, passwordLink } from './passwordLink'
 import './style.css'
-
-export function Brand({ welcome = false }: { welcome?: boolean }) {
-  const shop = useShop()
-  if (shop.branding.logoUrl)
-    return (
-      <img
-        className="brand"
-        alt={shop.displayName}
-        referrerPolicy="no-referrer"
-        src={shop.branding.logoUrl}
-      />
-    )
-  return (
-    <picture className="brand">
-      {welcome && <source media="(min-width: 821px)" srcSet="/beautyos-primary.svg" />}
-      <img src="/beautyos-dark.svg" alt={appName} />
-    </picture>
-  )
-}
 
 type Challenge = { id: string; qr?: string; secret?: string }
 async function challenge(client: Client, issuer: string): Promise<Challenge> {
@@ -221,7 +203,7 @@ function Portal({
   return (
     <main className="login">
       <aside>
-        <Brand welcome />
+        <Brand placement="welcome" />
         <p>{shop.displayName}</p>
       </aside>
       <section>

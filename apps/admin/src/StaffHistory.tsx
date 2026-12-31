@@ -18,6 +18,8 @@ import {
   type Receipt,
 } from '@beautyos/shared'
 import { AddExpense, type useExpenseDraft } from './AddExpense'
+import { Brand } from './Brand'
+import { useShop } from './shop'
 import { Lines, downloadEvidence } from './Transactions'
 import { Badge, Find, Grid, Row } from './Directory'
 import { DetailHeading, useRecordReturn } from './recordPosition'
@@ -168,6 +170,7 @@ function CorrectionForm({
 }
 
 export function StaffBills({ client }: { client: Client }) {
+  const shop = useShop()
   const { data, failed, refresh } = useStaffData(client, loadSales)
   const [query, search] = useState('')
   const [id, open] = useState('')
@@ -241,6 +244,8 @@ export function StaffBills({ client }: { client: Client }) {
         <p role="status">Loading bills…</p>
       ) : sale ? (
         <section className="panel narrow staff-stack">
+          <Brand placement="receipt" />
+          <strong>{shop.displayName}</strong>
           <div className="staff-row">
             <h2>{sale.customer ?? 'Walk-in customer'}</h2>
             <Badge label={paymentStatus(sale)} />
@@ -265,6 +270,7 @@ export function StaffBills({ client }: { client: Client }) {
             </p>
           )}
           {sale.status !== 'paid' && <p>Outstanding · {formatLkr(sale.outstanding_cents)}</p>}
+          {shop.branding.receiptFooter && <p>{shop.branding.receiptFooter}</p>}
           {sale.status === 'rejected' && (
             <button className="primary" onClick={() => change('replace')}>
               Replace payment
