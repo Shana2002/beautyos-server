@@ -102,6 +102,7 @@ for (const [page, path] of Object.entries(salonPaths)) {
     salonPaths,
   )
   assert.match(markup, /aria-current="page"/)
+  assert.match(markup, /<aside>.*?<img [^>]*src="\/BeautyLedger_Ivory\.svg"/)
   assert.ok(
     markup.match(/aria-current="page".*?<\/a>/)?.[0].includes(page.replace('&', '&amp;')),
     page,

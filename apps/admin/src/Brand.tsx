@@ -32,5 +32,7 @@ export function Brand({ placement = 'menu' }: { placement?: 'menu' | 'welcome' |
         onError={() => setFailed(url)}
       />
     )
-  return receipt ? null : <ProductLogo welcome={placement === 'welcome'} />
+  if (receipt) return null
+  if (placement === 'welcome') return <ProductLogo welcome />
+  return <img className="menu-logo" src="/BeautyLedger_Ivory.svg" alt={appName} />
 }
