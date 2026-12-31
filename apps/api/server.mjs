@@ -210,6 +210,9 @@ export function server(cfg = settings()) {
         if (group === 'auth') return auth(c, cfg, s, req, reply, mobile, op)
         const a = await principal(c, cfg, s, req, mobile)
         requireThat(a.member.role !== 'mfa' || (group === 'operations' && op === 'my_access'), 403)
+        // Receipt uploads use the account ID, not the employee ID returned by my_access.
+        if (!mobile && group === 'operations' && op === 'my_access' && a.member.role !== 'mfa')
+          reply.header('X-Account-Id', a.user_id)
         if (group === 'employees') return employeeMail(c, cfg, s, a, req.body)
         if (group === 'sms') return manageSms(c, cfg, s, a, req.body)
         if (group === 'evidence') return evidence(c, cfg, s, a, req, reply)

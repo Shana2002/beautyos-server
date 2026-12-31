@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { CalendarDays, FileText, ReceiptText, ShoppingBag, Users, Wallet } from 'lucide-react'
 import { appointmentDraft, type Client, type Member } from '@beautyos/shared'
-import { Destination, staffPaths, usePage } from './navigation'
+import { Destination, matchesDestination, staffPaths, usePage } from './navigation'
 import { SalonMenu } from './Workspace'
 import { AppointmentsPage } from './Appointments'
 import { CustomersPage } from './Customers'
@@ -44,7 +44,7 @@ export default function StaffWorkspace({
     main.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [location.key])
-  if (!section || location.search || location.hash || location.pathname !== staffPaths[section])
+  if (!section || !matchesDestination(location, staffPaths[section]))
     return <Navigate replace to={staffPaths[section ?? 'Today']} />
   return (
     <div className="shell staff-web">

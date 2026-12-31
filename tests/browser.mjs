@@ -11,6 +11,7 @@ import { totp } from '../apps/api/auth.mjs'
 import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 import { checkSetup } from './admin-setup.mjs'
 import { inviteStaff, checkStaff } from './staff-web.mjs'
+import { checkRestore } from './session-restore.mjs'
 import {
   checkDocuments,
   checkOperator,
@@ -74,6 +75,9 @@ export async function browser(cfg, app, key) {
         const url = message.location().url
         // Saving a password already revoked the temporary cookie before sign-out.
         if (url.endsWith('/auth/logout') && message.text().includes('401')) return
+        // Anonymous/expired cookies and the explicit failure cases in checkRestore.
+        if (url.endsWith('/operations/my_access') && /401|503/.test(message.text())) return
+        if (url.endsWith('/operations/owner_summary') && message.text().includes('403')) return
         errors.push(message.text())
       })
     })
@@ -209,6 +213,7 @@ export async function browser(cfg, app, key) {
     await page.getByText('Overview', { exact: true }).first().waitFor()
     await delay(500)
     await shot('overview')
+    await checkRestore(page)
     for (const topic of [
       'Appointments',
       'Customers',
@@ -332,7 +337,7 @@ export async function browser(cfg, app, key) {
     await checkExpense(page)
     const staffInvite = await inviteStaff(page, cfg, rows)
     await checkReturn(page, cfg, rows, receipt, password, seed)
-    await checkStaff(page, staffInvite, shot, app, checkReceipt)
+    await checkStaff(page, staffInvite, shot, app, checkReceipt, cfg, salon)
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

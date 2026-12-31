@@ -45,17 +45,17 @@ type Props = {
   overview: boolean
   link: ReportLink
   go: (section: Section, link?: ReportLink) => void
-  setPeriod: (day: string, monthly: boolean) => void
+  setView: (view: ReportLink) => void
   onMonthly?: () => void
 }
 
-export function Reports({ client, overview, link, go, setPeriod, onMonthly }: Props) {
+export function Reports({ client, overview, link, go, setView, onMonthly }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const tableId = useId()
   const [pages, setPages] = useState<ReportPages>(link.pages ?? {})
   const day = link.day ?? salonDay()
   const monthly = link.monthly ?? false
-  const [topic, show] = useState<Topic>(link.topic ?? 'Summary')
+  const topic = link.topic ?? 'Summary'
   const [tick, reload] = useState(0)
   const [result, set] = useState<{ key: string; data?: OwnerReport }>()
   const key = [day, monthly, tick].join('/')
@@ -88,21 +88,21 @@ export function Reports({ client, overview, link, go, setPeriod, onMonthly }: Pr
       active = false
     }
   }, [client, key, day, monthly])
-  function open(topic: Topic) {
-    if (overview) go('Reports', { day, topic })
-    else show(topic)
+  function open(next: Topic) {
+    if (overview) go('Reports', { day, topic: next })
+    else if (next !== topic) setView({ day: link.day, monthly, topic: next })
   }
   function changePeriod(next: boolean) {
     if (next !== monthly) {
       setPages({})
-      setPeriod(day, next)
+      setView({ day, monthly: next, topic })
     }
     if (next) onMonthly?.()
   }
-  function choose(d: string, month = monthly) {
+  function choose(d: string, month = monthly, nextTopic = topic) {
     if (!d) return
     setPages({})
-    setPeriod(d > salonDay() ? salonDay() : d, month)
+    setView({ day: d > salonDay() ? salonDay() : d, monthly: month, topic: nextTopic })
   }
   function download() {
     if (!data) return
@@ -194,7 +194,7 @@ export function Reports({ client, overview, link, go, setPeriod, onMonthly }: Pr
               key={name}
               data-guide={name === 'Sales' ? 'sales' : undefined}
               aria-pressed={topic === name}
-              onClick={() => show(name)}
+              onClick={() => open(name)}
             >
               {name}
             </button>
@@ -228,9 +228,8 @@ export function Reports({ client, overview, link, go, setPeriod, onMonthly }: Pr
               monthly={monthly}
               open={open}
               choose={(d) => {
-                choose(d, false)
+                choose(d, false, overview ? topic : 'Sales')
                 if (!overview) {
-                  show('Sales')
                   heading.current?.focus({ preventScroll: true })
                   window.scrollTo(0, 0)
                 }

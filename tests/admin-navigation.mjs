@@ -287,6 +287,7 @@ export async function checkDocuments(app, host, cfg) {
     try {
       for (const status of ['disabled', 'suspended', 'incomplete']) {
         await setStatus(status)
+        assert.equal((await get(host, '/api/shop-config')).statusCode, 403)
         assert.equal((await get(host, '/bills')).statusCode, 404)
         assert.equal((await get(host, '/staff')).statusCode, 404)
         assert.equal((await get(host, '/welcome')).statusCode, status === 'incomplete' ? 200 : 404)
@@ -489,8 +490,21 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
   await nav(page, 'Bills & payments').click({ modifiers: ['ControlOrMeta'] })
   const tab = await opened
   try {
-    await tab.locator('[name=email]').waitFor()
-    assert.equal(path(tab), '/bills')
+    await current(tab, 'Bills & payments', salonPaths)
+    assert.equal(path(page), '/expenses')
+    await tab.goto(receipt + '#details')
+    const receiptHeading = tab.getByRole('heading', { name: 'Receipt', exact: true })
+    await receiptHeading.waitFor()
+    const cdp = await tab.context().newCDPSession(tab)
+    await Promise.all([tab.waitForEvent('load'), cdp.send('Page.reload', { ignoreCache: true })])
+    await cdp.detach()
+    await receiptHeading.waitFor()
+    assert.equal(tab.url(), receipt + '#details')
+    await tab.goBack()
+    await current(tab, 'Bills & payments', salonPaths)
+    await tab.goForward()
+    await receiptHeading.waitFor()
+    assert.equal(tab.url(), receipt + '#details')
     assert.equal(path(page), '/expenses')
     const otherUrl = new URL(receipt)
     otherUrl.hostname = other.host
@@ -523,10 +537,33 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await button(tab, 'Sign out').click()
     await tab.locator('[name=email]').waitFor()
     await tab.goto(receipt)
-    await tab.reload()
-    await tab.locator('[name=email]').waitFor()
+    await receiptHeading.waitFor()
     assert.equal(tab.url(), receipt)
-    assert.equal(await tab.locator('.shell').count(), 0)
+    // Hold an already validated reply while the other tab signs out.
+    await page.addInitScript(() => {
+      if (location.pathname !== '/expenses') return
+      const fetch = window.fetch
+      window.fetch = async (...args) => {
+        const response = await fetch(...args)
+        if (!response.url.endsWith('/operations/my_access')) return response
+        window.fetch = fetch
+        await new Promise((resolve) => {
+          window.releaseAccess = resolve
+        })
+        return response
+      }
+    })
+    const validated = page.waitForResponse((r) => r.url().endsWith('/operations/my_access'))
+    await page.reload()
+    assert.equal((await validated).status(), 200)
+    await page.waitForFunction(() => !!window.releaseAccess)
+    await button(tab, 'Sign out').click()
+    await page.locator('[name=email]').waitFor()
+    await tab.locator('[name=email]').waitFor()
+    await page.evaluate(() => window.releaseAccess())
+    await tab.goto(receipt)
+    await tab.locator('[name=email]').waitFor()
+    assert.equal(await page.locator('.shell').count(), 0)
     async function verify() {
       const last = await using(privileged(cfg, shop.dbname), async (c) =>
         Number(
@@ -546,6 +583,10 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await tab.locator('[name=email]').fill('owner@example.test')
     await tab.locator('[name=password]').fill(password)
     await button(tab, 'Sign in').click()
+    await tab.locator('[name=code]').waitFor()
+    await page.goto(receipt)
+    await page.locator('[name=email]').waitFor()
+    assert.equal(await page.locator('.shell').count(), 0)
     await verify()
     await tab.getByRole('heading', { name: 'Receipt', exact: true }).waitFor()
     assert.equal(tab.url(), receipt)
@@ -563,6 +604,7 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await button(tab, 'Sign out').click()
     await tab.waitForURL((url) => url.pathname === '/')
     await tab.goBack()
+    await tab.reload()
     await tab.locator('[name=email]').waitFor()
     assert.equal(await tab.locator('.shell').count(), 0)
     await tab.goto(new URL('/welcome#type=invalid', receipt).href)

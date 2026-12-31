@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import {
+  matchesDestination,
   operatorPaths,
   readTarget,
   salonPaths,
@@ -23,6 +24,12 @@ for (const query of [
 ])
   assert.equal(salonURL('Reports', readTarget('Reports', query)), '/reports')
 assert.deepEqual(readTarget('Bills & payments', '?record=bad&day=2024-01-01'), {})
+const report = new URL('/reports?topic=Sales&period=monthly#details', location.origin)
+assert(matchesDestination(report, '/reports?period=monthly&topic=Sales'))
+report.searchParams.append('topic', 'Sales')
+assert(!matchesDestination(report, '/reports?period=monthly&topic=Sales'))
+assert(matchesDestination(new URL('/staff/bill#items', location.origin), '/staff/bill'))
+assert(!matchesDestination(new URL('/staff/bill#token=invalid', location.origin), '/staff/bill'))
 const { Workspace } = require('../apps/admin/src/Workspace')
 const { default: StaffWorkspace } = require('../apps/admin/src/StaffWorkspace')
 const { ShopContext } = require('../apps/admin/src/shop')

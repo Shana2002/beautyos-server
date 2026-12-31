@@ -92,9 +92,9 @@ export function AddExpense({
         const key = crypto.randomUUID()
         let evidence = null
         if (file) {
-          const { data } = await client.auth.getSession()
-          if (!data.session) throw Error()
-          evidence = data.session.user.id + '/' + key
+          const userId = client.auth.userId
+          if (!userId) throw Error()
+          evidence = userId + '/' + key
           const upload = await client.storage
             .from('receipts')
             .upload(evidence, file, { contentType: file.type })

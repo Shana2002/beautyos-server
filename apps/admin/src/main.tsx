@@ -1,5 +1,5 @@
 import { ShopContext, useShop } from './shop'
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, useNavigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -18,7 +18,7 @@ import {
   type Shop,
   appName,
   connect,
-  endSession,
+  ConnectionError,
   idleMs,
   readAccess,
   signIn,
@@ -52,10 +52,12 @@ async function challenge(client: Client, issuer: string): Promise<Challenge> {
 }
 
 function Portal({
+  restore,
   reset,
   notice,
   dismiss,
 }: {
+  restore: boolean
   reset: (notice: string) => void
   notice: string
   dismiss: () => void
@@ -76,18 +78,50 @@ function Portal({
     }
   })
   const [member, setMember] = useState<Member>()
+  const [boot, setBoot] = useState<'checking' | 'retry' | 'ready'>(
+    restore && client && !link ? 'checking' : 'ready',
+  )
+  const pending = useRef<ReturnType<typeof readAccess> | null>(null)
+  const [leaving, setLeaving] = useState<string>()
+  const [logoutFailed, setLogoutFailed] = useState(false)
   const [firstSignIn, setFirstSignIn] = useState(false)
   const [factor, setFactor] = useState<Challenge>()
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
-  const changed = useSessionBoundary(!!(member || factor || link), () =>
+  const changed = useSessionBoundary(boot !== 'ready' || !!(member || factor || link), () =>
     reset('Session ended. Sign in again.'),
   )
+  useEffect(() => {
+    if (!client || boot !== 'checking') return
+    let active = true
+    // Share one validation across effect remounts. A reset after logout must stay signed out.
+    pending.current ??= readAccess(client)
+    pending.current.then(
+      (account) => {
+        if (!active) return
+        if (account.role !== 'mfa') setMember(account)
+        setBoot('ready')
+      },
+      (error) => {
+        if (!active) return
+        pending.current = null
+        setBoot(error instanceof ConnectionError ? 'retry' : 'ready')
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [client, boot])
   function logout(notice = '') {
     changed()
-    reset(notice)
-    if (client) void endSession(client).catch(() => {})
+    setLeaving(notice)
+    setLogoutFailed(false)
+    if (!client) return reset(notice)
+    void client.auth.signOut().then(({ error }) => {
+      if (error && error.status !== 401) setLogoutFailed(true)
+      else reset(notice)
+    })
   }
   useEffect(() => {
     if (!link || !client) return
@@ -107,7 +141,7 @@ function Portal({
     }
   }, [client, link, navigate])
   useEffect(() => {
-    if (!client || !(member || factor || link)) return
+    if (!client || leaving !== undefined || !(member || factor || link)) return
     // Pending MFA and password setup keep the shorter sign-in window.
     const timeout = member ? idleMs : 5 * 60 * 1000
     let last = Date.now()
@@ -128,8 +162,10 @@ function Portal({
       try {
         const current = await readAccess(client)
         if (current.role === member.role && current.id === member.id) return
-      } catch {}
-      if (alive) logout('Session ended. Sign in again.')
+      } catch (error) {
+        if (error instanceof ConnectionError) return
+      }
+      if (alive) reset('Session ended. Sign in again.')
     }, 30000)
     return () => {
       alive = false
@@ -138,7 +174,7 @@ function Portal({
       document.removeEventListener('visibilitychange', check)
       events.forEach((e) => window.removeEventListener(e, activity, true))
     }
-  }, [client, member, factor, link])
+  }, [client, member, factor, link, leaving])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!client || busy || !ready) return
@@ -184,6 +220,17 @@ function Portal({
       setBusy(false)
     }
   }
+  if (leaving !== undefined)
+    return (
+      <OpeningShop error={logoutFailed ? publicError(503) : ''} retry={() => logout(leaving)} />
+    )
+  if (boot !== 'ready')
+    return (
+      <OpeningShop
+        error={boot === 'retry' ? publicError(503) : ''}
+        retry={() => setBoot('checking')}
+      />
+    )
   if (member?.role === 'staff' && client)
     return (
       <Suspense fallback={<main role="status">Opening your workspace…</main>}>
@@ -356,6 +403,7 @@ function App() {
   return (
     <Portal
       key={state.key}
+      restore={state.key === 0}
       notice={state.notice}
       dismiss={() => set((current) => ({ ...current, notice: '' }))}
       reset={(notice) => {
@@ -406,6 +454,11 @@ function ShopPortal() {
       <App />
     </ShopContext.Provider>
   ) : (
+    <OpeningShop error={error} retry={() => reload(retry + 1)} />
+  )
+}
+function OpeningShop({ error, retry }: { error: string; retry: () => void }) {
+  return (
     <main className="login">
       <aside>
         <ProductLogo welcome />
@@ -415,7 +468,7 @@ function ShopPortal() {
           <h1>{appName}</h1>
           <p role="status">{error || 'Opening your shop…'}</p>
           {error && (
-            <button className="primary" onClick={() => reload(retry + 1)}>
+            <button className="primary" onClick={retry}>
               Retry
             </button>
           )}

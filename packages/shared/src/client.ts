@@ -16,10 +16,12 @@ export function connect(value: Shop, options: { callback?: boolean; signal?: Abo
   const native = typeof document === 'undefined'
   const origin = native ? shop.apiOrigin : ''
   let session: Session | null = null
+  let webAccountId: string | null = null
   let renewing: Promise<Result<{ session: Session }>> | undefined
   const listeners = new Set<Listener>()
   const notify = (s: Session | null) => {
     session = s
+    webAccountId = null
     listeners.forEach((fn) => fn(s ? 'SESSION' : 'SIGNED_OUT', s))
   }
   const link = options.callback ? new URLSearchParams(location.hash.slice(1)).get('token') : null
@@ -62,11 +64,14 @@ export function connect(value: Shop, options: { callback?: boolean; signal?: Abo
         },
         body: bytes ?? JSON.stringify(body),
         credentials: native ? 'omit' : 'same-origin',
+        keepalive: !native && path === 'auth/logout',
         redirect: 'error',
         signal: ctrl.signal,
       })
       if (!response.ok) {
         const e = await response.json().catch(() => ({}))
+        const retryAccess =
+          !native && path === 'operations/my_access' && [408, 429].includes(response.status)
         return {
           response,
           status: response.status,
@@ -76,10 +81,12 @@ export function connect(value: Shop, options: { callback?: boolean; signal?: Abo
             message: e.message ?? 'Unavailable',
             status: response.status,
             statusCode: String(response.status),
-            code: response.status >= 500 ? '' : e.code || 'DENIED',
+            code: response.status >= 500 || retryAccess ? '' : e.code || 'DENIED',
           },
         }
       }
+      if (!native && path === 'operations/my_access')
+        webAccountId = response.headers.get('X-Account-Id')
       return {
         response,
         status: response.status,
@@ -128,6 +135,9 @@ export function connect(value: Shop, options: { callback?: boolean; signal?: Abo
       })
     },
     auth: {
+      get userId() {
+        return session?.user.id ?? webAccountId
+      },
       async signInWithPassword(input: { email: string; password: string }) {
         const r = await call<{ session: Session }>('auth/login', input)
         if (!r.error) notify(r.data.session)
