@@ -10,7 +10,7 @@ source infra/switch.sh
 [[ -z $(dc ps -aq) ]]
 trap 'dc down -v --remove-orphans' EXIT
 node tools/keys.mjs
-chmod 444 .local/keys/{runtime-1,smtp,postgres,backup}
+chmod 444 .local/keys/{runtime-1,smtp,sms,postgres,backup}
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=*.$BOS_DOMAIN" \
   -addext "subjectAltName=DNS:*.$BOS_DOMAIN" -keyout .local/certs/privkey.pem -out .local/certs/fullchain.pem 2>/dev/null
 docker build -f infra/Dockerfile --build-arg BOS_ENV=staging -t "$BOS_IMAGE" .

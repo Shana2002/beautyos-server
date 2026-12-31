@@ -17,6 +17,18 @@ Use the operator's active-shop QR only to select the salon. Rotate the code when
 
 For an existing deployment, apply the updated Compose configuration so both API services can write to `/data/branding`. Check that the container user (UID 1000) can write to any existing salon directory. Replacing or resetting a logo stops serving the old upload. The file stays in the branding volume and encrypted backups.
 
+### SMS sender review and delivery
+
+1. In **Shops**, refresh the directory and filter by **Pending SMS applications**. The worker updates this flag on its next pass. Select a salon and choose **Review SMS sender**. Review the details and download the supplied BR certificate and any supporting document. Treat attachments as untrusted, private documents. Submit them through the approved provider's registration process. The 2–3 day estimate does not grant approval.
+2. Choose **Request changes** with a reason if details are missing. After receiving provider approval, enter the actual sender ID, confirm the provider approved it and choose **Approve sender ID**. A decision or withdrawal removes the encrypted application from the live database. Encrypted backups and any downloaded copies follow their own retention schedules. Keep runtime keys available for pending applications.
+3. The shop administrator must separately switch on SMS. The operator cannot turn it on for the shop. Turning it off cancels queued jobs. Messages already in flight can finish.
+
+Local mode saves each simulated submission under `.local/dev/sms/<installation>/<message-id>.json` and makes no SMS network requests. Use synthetic data. For staging, connect only a test gateway. Configure the deployment's `SMS_GATEWAY_URL` with an HTTPS endpoint without credentials, query or fragment. Store its bearer token only in the worker secret `.local/keys/sms`. Restart the API and worker with the updated Compose configuration. Do not enter provider credentials in the browser.
+
+The worker sends one JSON POST per recipient with `id` (UUID), `to` (international mobile number), `sender`, `kind` and `text`. It sets `Authorization: Bearer <token>` and `Idempotency-Key: <id>`. The gateway must return HTTP 2xx and `{"accepted":true}` for acceptance. Adapt `apps/worker/sms.mjs` or use a compatible gateway if the provider uses a different contract. Acceptance does not confirm handset delivery. Explicit rejection is recorded as failed. Ambiguous responses, timeouts and abandoned attempts become unknown. Reconcile those with the provider before taking any further action. No automatic retry occurs.
+
+Paid receipts contain the original bill number and payment amount. Each paid invoice can be queued once. Marketing uses the saved message and current opt-in audience, once per identical template per Colombo date. Record opt-outs in **Customers**. At dispatch the worker checks the phone still matches, the number is unique and promotional consent still applies. Birthday jobs run once per day between 9 am and 6 pm Colombo time and skip late greetings. Unsent jobs expire after 24 hours. Quarantine restores disable SMS and cancel pending jobs.
+
 ### Maintenance commands
 
 The following commands run inside the maintenance service using `docker compose --env-file .env -f infra/compose.yaml run --rm maintenance` as the prefix. Use the running image digest. No URLs, usernames or passwords go into the web form.

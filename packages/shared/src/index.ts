@@ -8,6 +8,7 @@ export * from './shop.ts'
 export type { Database }
 export * from './catalog.ts'
 export * from './cash.ts'
+export * from './sms.ts'
 export * from './checkout.ts'
 export * from './visits.ts'
 export * from './display.ts'

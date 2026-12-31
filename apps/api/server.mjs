@@ -8,6 +8,7 @@ import { logoFile, selector } from '../../packages/shared/src/shop.ts'
 import ops from '../../packages/db/operations.json' with { type: 'json' }
 import { auth, principal, employeeMail } from './auth.mjs'
 import { operator, config } from './operator.mjs'
+import { manageSms } from './sms.mjs'
 const max = 5 * 1024 * 1024
 function mime(bytes) {
   if (bytes.length < 10) return ''
@@ -210,6 +211,7 @@ export function server(cfg = settings()) {
         const a = await principal(c, cfg, s, req, mobile)
         requireThat(a.member.role !== 'mfa' || (group === 'operations' && op === 'my_access'), 403)
         if (group === 'employees') return employeeMail(c, cfg, s, a, req.body)
+        if (group === 'sms') return manageSms(c, cfg, s, a, req.body)
         if (group === 'evidence') return evidence(c, cfg, s, a, req, reply)
         if (group === 'calendar') return one(c, 'select revision from public.calendar_revision')
         requireThat(group === 'operations' && Object.hasOwn(ops, op), 404)
@@ -262,6 +264,7 @@ export function server(cfg = settings()) {
     app.post('/api/v1/auth/' + op, dispatch)
   for (const path of [
     'employees/mail',
+    'sms/manage',
     'evidence/upload',
     'evidence/download',
     'calendar/subscribe',

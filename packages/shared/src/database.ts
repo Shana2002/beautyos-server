@@ -37,8 +37,10 @@ export type Database = {
       save_catalog_item: { Args: { request_key: string, item: Json }, Returns: string }
       save_customer: { Args: { request_key: string, profile: Json }, Returns: string }
       save_employee: { Args: { request_key: string, profile: Json }, Returns: string }
+      save_shop_settings: { Args: { request_key: string, payload: Json }, Returns: string }
       set_availability: { Args: { request_key: string, entry: Json }, Returns: string }
       set_bank_opening: { Args: { request_key: string, payload: Json }, Returns: string }
+      shop_settings: { Args: never, Returns: Json }
       stock_history: { Args: { item_id: string }, Returns: Json }
       transaction_history: { Args: { kind: string, search: string }, Returns: Json }
       verify_transfer: { Args: { request_key: string, payload: Json }, Returns: string }

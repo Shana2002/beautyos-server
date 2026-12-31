@@ -30,6 +30,7 @@ const { Operator } = require('../apps/admin/src/Operator')
 const { ShopDirectory } = require('../apps/admin/src/ShopDirectory')
 const { AddShop, SetupQueue, Releases } = require('../apps/admin/src/OperatorWorkflows')
 const { DatabaseMigrations } = require('../apps/admin/src/DatabaseMigrations')
+const api = { demo: false }
 const s = {
   displayName: 'Flash Studio',
   branding: { logoUrl: null, accentColor: '#765432', receiptFooter: '' },
@@ -90,7 +91,7 @@ for (const [Page, heading] of [
   [DatabaseMigrations, 'Shop databases'],
   [Releases, 'Verified'],
 ]) {
-  assert.ok(render(<Page data={data} />).includes(heading), heading)
+  assert.ok(render(<Page data={data} api={api} />).includes(heading), heading)
 }
 for (const [page, path] of Object.entries(salonPaths)) {
   const markup = render(
@@ -121,10 +122,22 @@ for (const path of Object.values(staffPaths)) {
     markup.match(/<a [^>]*aria-current="page"[^>]*>/)?.[0].includes('href="' + path + '"'),
     path,
   )
-  assert.doesNotMatch(markup, /href="\/(reports|employees|cash-bank|setup-tour|catalog)"/)
+  assert.doesNotMatch(
+    markup,
+    /href="\/(reports|employees|cash-bank|setup-tour|catalog|sms|settings)"/,
+  )
 }
-assert.match(render(<ShopDirectory data={data} />), /href="http:\/\/flash\.localhost:5173\/staff"/)
+assert.match(
+  render(<ShopDirectory api={api} data={data} />),
+  /href="http:\/\/flash\.localhost:5173\/staff"/,
+)
+const pending = { ...data, shops: [{ ...s, schema: '20261231000001', smsPending: true }] }
+assert.match(render(<ShopDirectory api={api} data={pending} />), /Review SMS sender/)
 assert.doesNotMatch(
-  render(<ShopDirectory data={{ ...data, shops: [{ ...s, status: 'suspended' }] }} />),
+  render(<ShopDirectory api={{ demo: true }} data={pending} />),
+  /Review SMS sender/,
+)
+assert.doesNotMatch(
+  render(<ShopDirectory api={api} data={{ ...data, shops: [{ ...s, status: 'suspended' }] }} />),
   /Staff web sign-in/,
 )

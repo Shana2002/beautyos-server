@@ -70,6 +70,15 @@ In the staff app, follow these steps.
 
 New installations include corrections. Existing salons need the [reviewed upgrade](docs/deployment.md#bill-corrections) before the reporting option appears.
 
+## Staff deposits and SMS
+
+Both features start off for each salon. Existing shops need the [reviewed settings upgrade](docs/deployment.md#shop-settings-and-sms).
+
+- In **Settings → Cash permissions**, enable **Allow staff to record deposits**. Before starting the closing count, staff open **Cash → Record deposit** on the web or mobile app. Enter the amount and slip reference when cash leaves the drawer. **Mark cash in transit** reduces expected drawer cash immediately. An administrator confirms the matching bank credit under **Cash & bank**. Only count cash still in the drawer.
+- In **SMS**, switch on setup and submit the business registration details, BR certificate and requested sender ID. Check back in 2–3 days. The operator must record the provider's approval. If changes are requested, correct the application and resubmit it.
+- After approval, select and edit templates, save changes and enable SMS. **Bill receipts** supports automatic receipts after payment and manual sending by bill number. **Marketing** requires a recipient review and confirmation for each campaign. **Birthdays** runs daily starting at 9 am Sri Lanka time. Enter birthdays and marketing consent in **Customers**. Marketing and birthday SMS go only to opted-in customers. All SMS skip shared numbers.
+- Refresh **SMS** for recent activity. Local mode only writes previews. See [SMS operations](docs/operations.md#sms-sender-review-and-delivery) for the gateway and registration workflow.
+
 ## iPhone staging preview
 
 1. Connect the iPhone and computer to the same trusted Wi-Fi. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.

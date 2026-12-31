@@ -1,4 +1,6 @@
 import { writeFileSync } from 'node:fs'
+import { z } from 'zod'
+import { smsRequest } from '../apps/api/sms.mjs'
 import ops from '../packages/db/operations.json' with { type: 'json' }
 const paths = {}
 const json = (schema) => ({ 'application/json': { schema } })
@@ -86,6 +88,14 @@ for (const [name, fields] of Object.entries({
     !['login', 'link', 'refresh', 'recover'].includes(name),
   )
 register('post', '/api/v1/employees/mail', 'employeeEmail', { employee: uuid })
+register(
+  'post',
+  '/api/v1/sms/manage',
+  'manageSms',
+  {},
+  true,
+  json(z.toJSONSchema(smsRequest, { io: 'input' })),
+)
 register('post', '/api/v1/calendar/subscribe', 'calendarRevision', { revision: string })
 register('post', '/api/v1/evidence/download', 'download', { key: string })
 register(

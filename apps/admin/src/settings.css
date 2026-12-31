@@ -1,0 +1,193 @@
+.shell aside nav[aria-label='Salon'] a.destination {
+  min-height: 44px;
+  padding-block: 10px;
+  margin-bottom: 3px;
+}
+.shell .panel.shop-options,
+.op-sms,
+.sms-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shell .panel.shop-options {
+  flex: none;
+  width: min(100%, 920px);
+}
+.shop-options h2,
+.op-sms h3 {
+  margin: 0;
+}
+.shop-options small,
+.shop-options p {
+  color: var(--muted);
+  font-weight: 400;
+}
+.shop-options p[role='alert'] {
+  color: #9a3429;
+}
+.shop-options a.destination {
+  align-self: flex-start;
+}
+.shop-switch,
+.sms-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+}
+.shop-switch {
+  justify-content: space-between;
+  font-size: 16px;
+}
+.shop-switch span svg {
+  vertical-align: -3px;
+  margin-right: 5px;
+  color: var(--accent);
+}
+.shop-switch small {
+  max-width: 660px;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.shop-switch input[role='switch'] {
+  appearance: none;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 26px;
+  min-height: 26px;
+  border: none;
+  background: #827b78;
+  padding: 3px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.shop-switch input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+}
+.shop-switch input[role='switch']:checked {
+  background: var(--accent);
+}
+.shop-switch input[role='switch']:checked::before {
+  transform: translateX(20px);
+}
+.shop-switch input[role='switch']:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sms-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.sms-fields label,
+.sms-fields input {
+  min-width: 0;
+}
+.sms-wide {
+  grid-column: 1/-1;
+}
+.sms-check {
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 500;
+}
+.sms-check input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.sms-actions,
+.sms-entry,
+.op-sms a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sms-actions button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--highlight);
+}
+.sms-entry {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.sms-entry span {
+  color: var(--muted);
+}
+.sms-entry b {
+  margin-left: auto;
+  text-transform: capitalize;
+}
+.sms-sample,
+.sms-note {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--ivory);
+  border-radius: 14px;
+}
+.sms-sample p {
+  white-space: pre-wrap;
+  color: var(--plum);
+}
+.shop-options textarea {
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  color: inherit;
+  width: 100%;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+}
+.shop-options textarea:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.op-sms {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.op-sms a {
+  color: inherit;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .sms-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .panel.shop-options {
+    padding: 18px;
+  }
+  .sms-actions button {
+    flex: 1 1 auto;
+  }
+  .shop-options input[type='file'] {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+}

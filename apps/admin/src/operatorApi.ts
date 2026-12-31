@@ -10,6 +10,7 @@ export type ShopEntry = Pick<
   version: number
   pendingBrand?: Pick<Shop, 'displayName' | 'branding'> & { failed?: boolean }
   schema?: string
+  smsPending?: boolean
   lastRelease?: string
 }
 export type Setup = {

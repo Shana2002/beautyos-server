@@ -46,11 +46,20 @@ export async function legacy(cfg, s) {
     JSON.stringify({ ...data, tables: { ...older, audit_events } }),
   )
   assert.equal((await importOne(cfg, dir)).counts.bill_corrections, 0)
+  const { shop_settings, ...beforeSettings } = data.tables
+  assert.equal(shop_settings[0].staff_deposits, false)
+  writeFileSync(join(dir, 'salon.json'), JSON.stringify({ ...data, tables: beforeSettings }))
+  await assert.rejects(importOne(cfg, dir))
+  beforeSettings.audit_events = beforeSettings.audit_events.filter(
+    (e) => e.action !== 'shop.settings',
+  )
+  writeFileSync(join(dir, 'salon.json'), JSON.stringify({ ...data, tables: beforeSettings }))
+  assert.equal((await importOne(cfg, dir)).counts.shop_settings, 1)
   writeFileSync(join(dir, 'salon.json'), JSON.stringify(data))
   const preview = await importOne(cfg, dir)
   const imported = await importOne(cfg, dir, preview.digest)
   assert.deepEqual(imported, await importOne(cfg, dir, preview.digest))
-  assert.equal(imported.totals.invoices, 1)
+  assert.equal(imported.totals.invoices, 5)
   assert.equal(imported.counts.bill_corrections, 1)
   assert.equal(bill_corrections[0].state, 'approved')
   console.log(

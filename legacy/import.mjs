@@ -6,7 +6,7 @@ import { privileged, manifest, migrate } from '../apps/worker/migrate.mjs'
 import { z } from 'zod'
 import assert from 'node:assert/strict'
 const tables =
-  'employees staff_accounts customers catalog_items accounts checkout_policy expense_categories price_requests shifts appointments appointment_slots drawer_sessions drawer_counts bank_opening deposits invoices invoice_lines transfers payments credits credit_lines bill_corrections stock_moves expenses bank_matches money_moves audit_events request_keys'.split(
+  'employees staff_accounts customers catalog_items accounts checkout_policy shop_settings expense_categories price_requests shifts appointments appointment_slots drawer_sessions drawer_counts bank_opening deposits invoices invoice_lines transfers payments credits credit_lines bill_corrections stock_moves expenses bank_matches money_moves audit_events request_keys'.split(
     ' ',
   )
 const input = z.strictObject({
@@ -44,6 +44,20 @@ export async function importOne(cfg, folder, approval) {
     )
   )
     data.tables.bill_corrections = []
+  if (
+    !data.tables.shop_settings &&
+    !data.tables.audit_events?.some((e) => e.action === 'shop.settings')
+  )
+    data.tables.shop_settings = [{ singleton: true, staff_deposits: false, revision: 1 }]
+  z.array(
+    z.strictObject({
+      singleton: z.literal(true),
+      staff_deposits: z.boolean(),
+      revision: z.int().positive(),
+    }),
+  )
+    .length(1)
+    .parse(data.tables.shop_settings)
   assert.deepEqual(Object.keys(data.tables).sort(), [...tables].sort())
   const rows = data.tables
   const sum = (table, k) => rows[table].reduce((s, r) => s + BigInt(r[k]), 0n).toString()
@@ -117,7 +131,7 @@ export async function importOne(cfg, folder, approval) {
         !(await one(c, 'select 1 from salon.employees union all select 1 from salon.invoices')),
       )
       await c.query(
-        'delete from salon.expense_categories;delete from salon.checkout_policy;delete from salon.accounts',
+        'delete from salon.expense_categories;delete from salon.checkout_policy;delete from salon.shop_settings;delete from salon.accounts',
       )
       await c.query('alter table salon.money_moves disable trigger guard_cash_move')
       for (const table of tables) {

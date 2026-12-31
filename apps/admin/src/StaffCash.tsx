@@ -9,6 +9,7 @@ import {
   movementRows,
   parseLkr,
   postCash,
+  salonDay,
   type CashRequest,
   type Client,
   type Drawer,
@@ -16,7 +17,7 @@ import {
 import { useStaffData, useStaffSave } from './staffRequests'
 
 type Request =
-  | Extract<CashRequest, { op: 'count_drawer' }>
+  | Extract<CashRequest, { op: 'count_drawer' | 'dispatch_deposit' }>
   | {
       op: 'open_drawer'
       request_key: string
@@ -61,6 +62,7 @@ function CashActions({
   const d = drawer.session
   const review = d && countReview(d)
   const [recount, edit] = useState(!!review?.needsRecount)
+  const [deposit, setDeposit] = useState(false)
   const [amount, enter] = useState('')
   const [note, explain] = useState('')
   const cents = parseLkr(amount)
@@ -86,6 +88,11 @@ function CashActions({
       return 'Opening float recorded.'
     }
     await postCash(client, request)
+    if (request.op === 'dispatch_deposit')
+      return (
+        formatLkr(request.payload.amount_cents) +
+        ' marked in transit. An administrator will match the bank credit.'
+      )
     return request.payload.action === 'start'
       ? 'Checkout paused for counting.'
       : request.payload.action === 'resume'
@@ -156,10 +163,62 @@ function CashActions({
         </section>
         {(d || !drawer.closed_today) && (
           <section className="panel staff-stack">
-            <h2>{d ? 'Closing count' : 'Open drawer'}</h2>
+            <h2>{deposit ? 'Deposit cash' : d ? 'Closing count' : 'Open drawer'}</h2>
             <fieldset className="staff-stack" disabled={save.frozen}>
-              {d && !d.counting ? (
+              {deposit && d ? (
                 <>
+                  <p>
+                    Record cash when it leaves the drawer. An administrator confirms the bank
+                    credit.
+                  </p>
+                  <label>
+                    Amount (LKR)
+                    <input
+                      inputMode="decimal"
+                      value={amount}
+                      onChange={(e) => enter(e.target.value)}
+                    />
+                  </label>
+                  {amount && (!cents || cents > d.expected_cents) && (
+                    <small>Enter a positive amount up to {formatLkr(d.expected_cents)}.</small>
+                  )}
+                  <label>
+                    Deposit slip reference
+                    <input maxLength={100} value={note} onChange={(e) => explain(e.target.value)} />
+                  </label>
+                  {!!cents && cents <= d.expected_cents && (
+                    <div className="stat">
+                      Cash remaining <b>{formatLkr(d.expected_cents - cents)}</b>
+                    </div>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!cents || cents > d.expected_cents || !note.trim()}
+                    onClick={() =>
+                      save.submit({
+                        op: 'dispatch_deposit',
+                        key: crypto.randomUUID(),
+                        payload: { session_id: d.id, amount_cents: cents!, slip: note.trim() },
+                      })
+                    }
+                  >
+                    Mark cash in transit
+                  </button>
+                  <button
+                    onClick={() => {
+                      setDeposit(false)
+                      enter('')
+                      explain('')
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : d && !d.counting ? (
+                <>
+                  {d.staff_deposits && d.business_date === salonDay() && d.expected_cents > 0 && (
+                    <button onClick={() => setDeposit(true)}>Record deposit</button>
+                  )}
                   <p>Starting the count pauses checkout and cash movements on all devices.</p>
                   <button className="primary" onClick={() => count('start')}>
                     Start count

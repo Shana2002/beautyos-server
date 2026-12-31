@@ -9,6 +9,7 @@ const movements = z.object({
   deposits: z.int(),
 })
 const session = z.object({
+  staff_deposits: z.boolean().optional(),
   id: z.uuid(),
   business_date: z.string(),
   opened_by: z.string(),

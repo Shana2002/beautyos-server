@@ -19,6 +19,7 @@ import {
 import { branding, initials, logoFile, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
 import { prepareLogo } from './operatorLogo'
+import { OperatorSms } from './OperatorSms'
 import { Destination, operatorPaths, staffPaths } from './navigation'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
@@ -75,7 +76,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
   const [editingId, edit] = useState<string>()
   const shops = data.shops.filter(
     (s) =>
-      (status === 'all' || s.status === status) &&
+      (status === 'all' || s.status === status || (status === 'sms' && s.smsPending)) &&
       [s.displayName, s.host, s.installationId, s.shopId].some((value) =>
         value.toLowerCase().includes(query.trim().toLowerCase()),
       ),
@@ -144,6 +145,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                 {v === 'all' ? 'All statuses' : v[0].toUpperCase() + v.slice(1)}
               </option>
             ))}
+            {!api.demo && <option value="sms">Pending SMS applications</option>}
           </select>
         </div>
         <div className="op-choices" aria-label="Shops" role="group">
@@ -159,6 +161,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
               <span className="op-choice-name">
                 <strong>{s.displayName}</strong>
                 <span>{s.host}</span>
+                {s.smsPending && !api.demo && <span className="op-state">SMS review pending</span>}
                 {s.status !== 'active' && (
                   <span className={'op-state ' + s.status}>{s.status}</span>
                 )}
@@ -285,6 +288,9 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                   )}
                 </div>
               </div>
+              {!api.demo && shop.status === 'active' && (shop.schema ?? '') >= '20261231000001' && (
+                <OperatorSms shopId={shop.shopId} api={api} />
+              )}
               {(shop.status === 'active' || shop.status === 'suspended') && (
                 <div className="op-line op-access">
                   <div>

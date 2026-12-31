@@ -9,6 +9,7 @@ import { registration } from '../../packages/db/contract.ts'
 import { branding, logoFile, logoMaxEdge, shopName } from '../../packages/shared/src/shop.ts'
 import { cookie, readCookie } from './auth.mjs'
 import { reserve, code } from './registration.mjs'
+import { reviewSms } from './sms.mjs'
 export const apiOrigin = (cfg) =>
   cfg.env === 'local' ? 'http://api.localhost:' + cfg.webPort : 'https://api.' + cfg.base
 
@@ -71,6 +72,7 @@ async function directory(c, cfg) {
       host: s.host,
       status: s.status,
       schema: s.version,
+      smsPending: s.status === 'active' && !!s.sms_pending,
       version: s.revision,
       lastRelease: s.last_release,
     })),
@@ -132,6 +134,10 @@ export async function operator(cfg, pool, req, reply) {
         )
       if (req.method === 'GET') return directory(c, cfg)
       const b = req.body
+      if (b.smsReview) {
+        requireThat(!demo, 403)
+        return reviewSms(cfg, c, b.smsReview)
+      }
       if (b.logout) {
         await c.query('delete from operators where digest=$1', [digest])
         cookie(cfg, reply, 'operator', '', 0)

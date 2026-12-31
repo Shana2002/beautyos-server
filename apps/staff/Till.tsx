@@ -122,6 +122,11 @@ export function Cash({ client, offline }: { client: Client; offline: boolean }) 
         verified={verified}
         busy={busy}
         message={message}
+        deposited={(amount) =>
+          say(
+            formatLkr(amount) + ' marked in transit. An administrator will match the bank credit.',
+          )
+        }
         refresh={refresh}
         session={drawer.session}
       />

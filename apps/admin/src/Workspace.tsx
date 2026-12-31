@@ -21,6 +21,8 @@ import {
   LayoutGrid,
   LogOut,
   Mail,
+  MessageSquareText,
+  Settings2,
   MapPin,
   Menu,
   Plus,
@@ -53,6 +55,8 @@ import { Brand } from './Brand'
 import { CatalogPage } from './Catalog'
 import { Reports, type ReportLink } from './Reports'
 import { CashPage } from './CashPage'
+import { ShopSettings } from './ShopSettings'
+import { SmsPage } from './SmsPage'
 import { SetupWizard } from './SetupWizard'
 import { readProgress, rememberProgress, setupKey, type Progress } from './setupProgress'
 import { ProductTour, stops } from './ProductTour'
@@ -67,6 +71,8 @@ const links = [
   ['Expenses', FileText],
   ['Cash & bank', Wallet],
   ['Reports', ChartNoAxesColumn],
+  ['SMS', MessageSquareText],
+  ['Settings', Settings2],
   ['Setup & tour', Compass],
 ] as const
 const compactMenu = () => window.matchMedia('(max-width: 980px)')
@@ -347,6 +353,10 @@ function Salon({
           />
         ) : section === 'Catalog' ? (
           <CatalogPage client={client} guide={guide} />
+        ) : section === 'Settings' ? (
+          <ShopSettings client={client} />
+        ) : section === 'SMS' ? (
+          <SmsPage client={client} />
         ) : section === 'Cash & bank' ? (
           <CashPage
             key={target.day}

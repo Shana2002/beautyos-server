@@ -238,7 +238,7 @@ export async function browser(cfg, app, key) {
             name: 'Test customer ' + i,
             mobile: '+947700000' + i,
             birthday: null,
-            marketing: false,
+            marketing: i === 10,
             allow_shared: false,
           },
         })
@@ -297,6 +297,7 @@ export async function browser(cfg, app, key) {
     assert.equal(await page.getByText('Record payout').count(), 1)
     await checkOwnerScroll(page, button)
     await checkSetup(page, button, shot)
+    await (await import('./sms-browser.mjs')).checkSettings(page, cfg, button, destination, shot)
     const receipt = await checkSalon(page, cfg, rows)
     await checkExpense(page)
     const staffInvite = await inviteStaff(page, cfg, rows)

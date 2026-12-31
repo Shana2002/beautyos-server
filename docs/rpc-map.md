@@ -36,8 +36,10 @@ Each POST runs on a checked installation in a single PostgreSQL transaction. Exp
 | save_catalog_item | /api/v1/operations/save_catalog_item | salon.save_catalog_item | request_key, item |
 | save_customer | /api/v1/operations/save_customer | salon.save_customer | request_key, profile |
 | save_employee | /api/v1/operations/save_employee | salon.save_employee | request_key, profile |
+| save_shop_settings | /api/v1/operations/save_shop_settings | salon.save_shop_settings | request_key, payload |
 | set_availability | /api/v1/operations/set_availability | salon.set_availability | request_key, entry |
 | set_bank_opening | /api/v1/operations/set_bank_opening | salon.set_bank_opening | request_key, payload |
+| shop_settings | /api/v1/operations/shop_settings | salon.shop_settings | {} |
 | stock_history | /api/v1/operations/stock_history | salon.stock_history | item_id |
 | transaction_history | /api/v1/operations/transaction_history | salon.transaction_history | kind, search |
 | verify_transfer | /api/v1/operations/verify_transfer | salon.verify_transfer | request_key, payload |

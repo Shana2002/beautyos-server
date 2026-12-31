@@ -75,6 +75,7 @@ export async function inspect(c, files) {
   }
 }
 const correctionsFile = '20261230000001_bill_corrections.sql'
+const settingsFile = '20261231000001_shop_settings_sms.sql'
 export async function migrate(
   c,
   files,
@@ -107,11 +108,13 @@ export async function migrate(
             release,
           ]))))
     for (const m of state.pending) {
-      const corrections =
-        s && m.filename === correctionsFile && (installing || reviewedChecksum === hash(m.sql))
+      const reviewed =
+        s &&
+        [correctionsFile, settingsFile].includes(m.filename) &&
+        (installing || reviewedChecksum === hash(m.sql))
       if (
         (s ? !init || m.version > '20261228000002' : m.version > '20261228000002') &&
-        !corrections &&
+        !reviewed &&
         !expandOnly(m.sql)
       )
         throw Error('Offline review required')
@@ -137,10 +140,16 @@ export async function migrate(
 }
 // Privileged maintenance only. Automatic releases still stop for offline review.
 export async function applyBillCorrections(cfg, installation, checksum) {
-  const files = manifest().filter((m) => m.filename <= correctionsFile)
+  return applyReviewed(cfg, installation, checksum, correctionsFile)
+}
+export async function applyShopSettings(cfg, installation, checksum) {
+  return applyReviewed(cfg, installation, checksum, settingsFile)
+}
+async function applyReviewed(cfg, installation, checksum, filename) {
+  const files = manifest().filter((m) => m.filename <= filename)
   const target = files.at(-1)
   requireThat(
-    target.filename === correctionsFile && checksum === target.checksum,
+    target.filename === filename && checksum === target.checksum,
     409,
     'Check reviewed checksum',
   )

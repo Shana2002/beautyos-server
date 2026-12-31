@@ -2,6 +2,7 @@ import { settings, using, one } from '../../packages/db/runtime.mjs'
 import { manifest, privileged, release, verify, migrate, locked } from './migrate.mjs'
 import { provision } from './provision.mjs'
 import { deliver } from './mail.mjs'
+import { deliverSms } from './sms.mjs'
 export async function tick(cfg) {
   const { job, queue, shops } = await using(privileged(cfg), async (c) => {
     await c.query(
@@ -54,10 +55,15 @@ export async function tick(cfg) {
       await c.query("update jobs set step='complete' where id=$1", [job.id])
     })
   else if (job) await provision(cfg, job.id)
-  for (const s of shops)
+  for (const s of shops) {
     await deliver(cfg, s).catch(() =>
       console.error(JSON.stringify({ event: 'outbox_unavailable', installation: s.installation })),
     )
+    if (s.version >= '20261231000001')
+      await deliverSms(cfg, s).catch(() =>
+        console.error(JSON.stringify({ event: 'sms_unavailable', installation: s.installation })),
+      )
+  }
 }
 export function worker(cfg) {
   let active = false

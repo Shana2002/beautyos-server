@@ -37,8 +37,9 @@ export async function rehearse(cfg, a, b, add) {
   const files = manifest()
   // The old salon needs a reviewed upgrade. Preview and normal release cannot apply it.
   const corrections = files.find((m) => m.version === '20261230000001')
+  const settings = files.find((m) => m.version === '20261231000001')
   const blocked = await release(cfg, { preview: true })
-  assert.deepEqual(blocked.targets[b.id].review, [corrections.checksum])
+  assert.deepEqual(blocked.targets[b.id].review, [corrections.checksum, settings.checksum])
   await assert.rejects(release(cfg, { preview: false }), /Review required/)
   await assert.rejects(manage(cfg, 'apply-bill-corrections', b.installation, 'wrong'), /checksum/)
   await assert.rejects(
@@ -49,6 +50,10 @@ export async function rehearse(cfg, a, b, add) {
   const apply = () => manage(cfg, 'apply-bill-corrections', b.installation, corrections.checksum)
   assert.equal((await apply()).version, corrections.version)
   assert.equal((await apply()).version, corrections.version)
+  await assert.rejects(manage(cfg, 'apply-shop-settings', b.installation, 'wrong'), /checksum/)
+  const update = () => manage(cfg, 'apply-shop-settings', b.installation, settings.checksum)
+  assert.equal((await update()).version, settings.version)
+  assert.equal((await update()).version, settings.version)
   const next = (n) => {
     const sql = 'alter table salon.customers add column fixture_' + n + ' text;'
     const version = '2099010100000' + n,

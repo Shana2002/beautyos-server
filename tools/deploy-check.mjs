@@ -1,6 +1,7 @@
 import { X509Certificate, createPrivateKey } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { smsMode } from '../packages/db/sms.mjs'
 
 // The host scripts source .env as Bash. Inspect a conservative subset without executing it.
 export function checkConfig(text, target, phase) {
@@ -36,6 +37,8 @@ export function checkConfig(text, target, phase) {
   requireValue('SMTP_HOST', /^[a-zA-Z0-9.-]+$/)
   requireValue('SMTP_FROM', /^[^@]+@[^@]+$/)
   requireValue('SMTP_USER', /.+/)
+  if (config.SMS_GATEWAY_URL && smsMode({ env: target }, config.SMS_GATEWAY_URL) !== 'live')
+    errors.push('Use an HTTPS SMS_GATEWAY_URL without credentials, query parameters or fragments')
   requireValue('MIGRATION_BATCH_SIZE', /^1$/)
   if (phase === 'bootstrap') {
     requireValue('BEAUTYOS_AUTO_DEPLOY', /^off$/)
@@ -49,7 +52,7 @@ export function checkConfig(text, target, phase) {
     )
     if (config.CANARY_SHOP_ID) requireValue('CANARY_SHOP_ID', /^shop_[a-f0-9]{24}$/)
   }
-  return { errors, domain }
+  return { errors, domain, sms: !!config.SMS_GATEWAY_URL }
 }
 
 export function inspectHost(root, target, phase) {
@@ -64,7 +67,7 @@ export function inspectHost(root, target, phase) {
   const text = read('.env')
   if (!text)
     return ['Run from the BeautyOS server checkout and prepare .env as described in step 4']
-  const { errors, domain } = checkConfig(text, target, phase)
+  const { errors, domain, sms } = checkConfig(text, target, phase)
   if (errors.length) return errors
   for (const name of ['.env', '.local/keys', '.local/certs']) {
     try {
@@ -82,6 +85,8 @@ export function inspectHost(root, target, phase) {
     keys.add(value)
   }
   if (!read('.local/keys/smtp').trim()) errors.push('Set the SMTP password in .local/keys/smtp')
+  if (sms && !read('.local/keys/sms').trim())
+    errors.push('Set the gateway token in .local/keys/sms')
   try {
     const cert = new X509Certificate(read('.local/certs/fullchain.pem'))
     const key = createPrivateKey(read('.local/certs/privkey.pem'))
