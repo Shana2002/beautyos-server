@@ -117,7 +117,10 @@ export function DatabaseMigrations({
                 : '—',
             ],
           ].map(([name, value]) => (
-            <div key={name}>
+            <div
+              key={name}
+              className={name === 'Failed checks' && failed > 0 ? 'db-failed' : undefined}
+            >
               <span>{name}</span>
               <strong>{value}</strong>
             </div>
@@ -201,13 +204,17 @@ export function DatabaseMigrations({
             <span key={text}>{text}</span>
           ))}
         </div>
-        {!found.length && <p>No matching shops.</p>}
+        {!found.length && (
+          <p className="db-empty" role="status">
+            {query.trim() ? 'No matching shops.' : 'No shops registered'}
+          </p>
+        )}
         {found.map((shop) => {
           const ref = shop.shopId
           const r = current?.targets[ref]
           const open = selected === ref
           return (
-            <article key={shop.shopId}>
+            <article key={shop.shopId} aria-label={shop.displayName}>
               <div className="db-grid">
                 <div>
                   <strong>{shop.displayName}</strong>
@@ -229,7 +236,12 @@ export function DatabaseMigrations({
                 </div>
                 <div>
                   <small>Status</small>
-                  <span className={'op-badge ' + r?.status}>
+                  <span
+                    className={
+                      'op-badge ' +
+                      (shop.status !== 'active' ? shop.status : (r?.status ?? 'unchecked'))
+                    }
+                  >
                     {shop.status !== 'active' ? shop.status : label(r?.status)}
                   </span>
                 </div>
@@ -240,13 +252,14 @@ export function DatabaseMigrations({
                 <button
                   className="op-link"
                   aria-expanded={open}
+                  aria-controls={open ? 'history-' + ref : undefined}
                   onClick={() => select(open ? '' : ref)}
                 >
                   Details <ChevronDown size={15} />
                 </button>
               </div>
               {open && (
-                <div className="db-detail">
+                <div className="db-detail" id={'history-' + ref}>
                   <h3>
                     <History size={18} />
                     Migration history
