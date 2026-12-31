@@ -1,11 +1,11 @@
 import { join, resolve, sep, extname } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { requireThat } from '../packages/db/runtime.mjs'
-import { operatorPaths, salonPaths } from '../packages/shared/src/webRoutes.ts'
+import { operatorPaths, salonPaths, staffPaths } from '../packages/shared/src/webRoutes.ts'
 export function staticWeb(app, cfg) {
   const root = resolve('apps/admin/dist')
   const operator = new Set(Object.values(operatorPaths))
-  const salon = new Set(Object.values(salonPaths))
+  const salon = new Set([...Object.values(salonPaths), ...Object.values(staffPaths)])
   const types = {
     '.js': 'text/javascript',
     '.css': 'text/css',

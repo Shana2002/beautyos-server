@@ -305,7 +305,7 @@ export async function appointmentDraft(client: Client, key: string, row: Visit) 
       throw Error('The service or performer is inactive. Contact an administrator.')
     return { item, quantity: 1, provider: l.employee_id }
   })
-  const bill_id = await changeVisit(client, key, row, 'create_bill')
+  const bill_id = row.bill_id ?? await changeVisit(client, key, row, 'create_bill')
   if (!bill_id) throw Error('Unable to confirm the bill.')
   return {
     lines,

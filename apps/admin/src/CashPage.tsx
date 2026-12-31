@@ -213,7 +213,7 @@ export function CashPage({
                 {d ? (
                   <Review key={d.id + ':' + d.revision} session={d} send={send} />
                 ) : (
-                  <p>Staff can open the shared drawer from Cash on Android.</p>
+                  <p>Staff can open the shared drawer from Cash on the web or in the staff app.</p>
                 )}
                 <h2 className="cash-divider">Deposits</h2>
                 <Amount label="In transit now · All dates" cents={data.in_transit_cents} />
@@ -283,7 +283,7 @@ function Review({ session: d, send }: { session: DrawerSession; send: Send }) {
   const [approve, check] = useState(false)
   const [intent, choose] = useState('')
   if (!d.closed_at && !d.counting)
-    return <p>Waiting for staff to start a count in Cash on Android.</p>
+    return <p>Waiting for staff to start a count in Cash.</p>
   const variance = !!review?.difference
   return (
     <>

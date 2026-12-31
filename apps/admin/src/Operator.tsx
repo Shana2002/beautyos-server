@@ -8,6 +8,7 @@ import {
   useSessionBoundary,
 } from './navigation'
 import {
+  ArrowRight,
   Database,
   CircleHelp,
   ListChecks,
@@ -90,7 +91,7 @@ export function Operator() {
       />
     )
   return (
-    <main className="login">
+    <main className="login op-login">
       <aside>
         <img width="175" alt="BeautyOS" src="/beautyos-primary.svg" />
       </aside>
@@ -102,8 +103,10 @@ export function Operator() {
             void signIn(String(new FormData(e.currentTarget).get('token')).trim())
           }}
         >
-          <h1>Operator sign in</h1>
-          <p>Manage shops and releases with your BeautyOS operator token.</p>
+          <div>
+            <h1>Operator sign in</h1>
+            <p>Manage shops and releases with your BeautyOS operator token.</p>
+          </div>
           <label>
             Operator token
             <input name="token" type="password" autoComplete="off" required />
@@ -111,6 +114,7 @@ export function Operator() {
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy}>
             {busy ? 'Connecting…' : 'Sign in'}
+            {!busy && <ArrowRight size={17} />}
           </button>
           {canDemo && (
             <button type="button" disabled={busy} onClick={() => void signIn()}>
@@ -188,7 +192,7 @@ function Panel({
   }
   return (
     <div className="ops">
-      <div className="op-bar">
+      <header className="op-bar">
         <div className="op-wrap op-toolbar">
           <img className="op-logo" src="/beautyos-dark.svg" alt="BeautyOS" />
           <nav aria-label="Operator">
@@ -233,7 +237,7 @@ function Panel({
             </button>
           </div>
         </div>
-      </div>
+      </header>
       <main className="op-wrap">
         <div className="op-title">
           <div>
@@ -382,7 +386,11 @@ function Guide({ local }: { local: boolean }) {
         Choose a shop and select Edit branding. Save the name, color, logo filename and receipt
         footer. Use a file approved on the server. Refresh to check the result.
       </p>
-      <h3>Connect a tablet</h3>
+      <h3>Staff sign-in</h3>
+      <p>
+        In Shops, select the salon and copy the Staff web sign-in link under Access. Staff use their
+        own email and password at that address.
+      </p>
       <p>
         Download the QR or copy the shop code. In the BeautyOS staff app, scan or enter it. Confirm
         the shop name and sign in with a staff account.

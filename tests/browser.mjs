@@ -10,6 +10,7 @@ import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
 import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 import { checkSetup } from './admin-setup.mjs'
+import { inviteStaff, checkStaff } from './staff-web.mjs'
 import {
   checkDocuments,
   checkOperator,
@@ -280,7 +281,9 @@ export async function browser(cfg, app, key) {
     await checkSetup(page, button, shot)
     const receipt = await checkSalon(page, cfg, rows)
     await checkExpense(page)
+    const staffInvite = await inviteStaff(page, cfg, rows)
     await checkReturn(page, cfg, rows, receipt, password, seed)
+    await checkStaff(page, staffInvite, shot, app)
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

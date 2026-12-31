@@ -22,6 +22,26 @@ import './transactions.css'
 type Config = ReturnType<typeof settings.parse>
 type Action = (action: string, payload: Record<string, string | number | boolean>) => Promise<void>
 
+export async function downloadEvidence(
+  client: Client,
+  path: string,
+  report: (message: string) => void,
+) {
+  try {
+    const { data, error } = await client.storage.from('receipts').download(path)
+    if (error) throw error
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(data)
+    link.download =
+      'expense-receipt' +
+      ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'application/pdf': '.pdf' }[data.type] ?? '')
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  } catch {
+    report('Unable to download this receipt. Check access and try again.')
+  }
+}
+
 export function Transactions({
   client,
   kind,
@@ -111,21 +131,6 @@ export function Transactions({
       report('Change unconfirmed. Refresh and check the record before trying again.')
     } finally {
       lock(false)
-    }
-  }
-  async function evidence(path: string) {
-    try {
-      const { data, error } = await client.storage.from('receipts').download(path)
-      if (error) throw error
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(data)
-      link.download =
-        'expense-receipt' +
-        ({ 'image/jpeg': '.jpg', 'image/png': '.png', 'application/pdf': '.pdf' }[data.type] ?? '')
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-    } catch {
-      report('Unable to download this receipt. Check access and try again.')
     }
   }
   const [view, open] = useState(initialRecord ?? '')
@@ -240,7 +245,11 @@ export function Transactions({
         {alert}
         <fieldset className="panel narrow transactions" disabled={loading || busy}>
           {expense ? (
-            <ExpenseRow row={expense} act={act} evidence={evidence} />
+            <ExpenseRow
+              row={expense}
+              act={act}
+              evidence={(path) => downloadEvidence(client, path, report)}
+            />
           ) : (
             <Categories policy={policy} act={act} />
           )}
@@ -429,7 +438,7 @@ export function Transactions({
   )
 }
 
-function Lines({ bill }: { bill: Receipt }) {
+export function Lines({ bill }: { bill: Receipt }) {
   return (
     <>
       {bill.lines.map((l, i) => (

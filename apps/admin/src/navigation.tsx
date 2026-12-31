@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useMatches, type RouteObject } from 'react-router'
 import { salonDay, topics } from '@beautyos/shared'
-import { operatorPaths, salonPaths } from '../../../packages/shared/src/webRoutes'
+import { operatorPaths, salonPaths, staffPaths } from '../../../packages/shared/src/webRoutes'
 import type { ReportLink } from './Reports'
 
-export { operatorPaths, salonPaths }
+export { operatorPaths, salonPaths, staffPaths }
 export type Section = keyof typeof salonPaths
 
 // The parent owns authentication and the shell. Its existing content switch consumes

@@ -1,5 +1,16 @@
-import { useState, type FormEvent } from 'react'
-import { Check, ListChecks, RotateCw, ArrowRight, ArrowUpRight, Rocket } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import {
+  Check,
+  CircleAlert,
+  Circle,
+  CircleDot,
+  ListChecks,
+  RotateCw,
+  ArrowRight,
+  ArrowUpRight,
+  Rocket,
+  Search,
+} from 'lucide-react'
 import { slug, shopName } from '@beautyos/shared'
 import { Destination, operatorPaths } from './navigation'
 import {
@@ -308,27 +319,44 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
                 if (key === 'reactivate') return job.step === 'reactivate'
                 return !['roles', 'database'].includes(key) || job.action === 'create'
               })
-              .map(([key, label]) => (
-                <li
-                  key={key}
-                  className={
-                    job.failed === key
-                      ? 'failed'
-                      : job.done.includes(key)
-                        ? 'passed'
-                        : job.step === key
-                          ? 'current'
-                          : ''
-                  }
-                >
-                  {job.done.includes(key) ? <Check size={14} /> : null}
-                  {label}
-                </li>
-              ))}
+              .map(([key, label]) => {
+                const state =
+                  job.failed === key
+                    ? 'failed'
+                    : job.done.includes(key) || (key === 'complete' && job.step === key)
+                      ? 'passed'
+                      : job.step === key
+                        ? 'current'
+                        : 'waiting'
+                const Icon = {
+                  failed: CircleAlert,
+                  passed: Check,
+                  current: CircleDot,
+                  waiting: Circle,
+                }[state]
+                return (
+                  <li
+                    key={key}
+                    className={state}
+                    aria-current={state === 'current' ? 'step' : undefined}
+                  >
+                    <Icon size={state === 'waiting' ? 13 : 16} />
+                    {label}
+                  </li>
+                )
+              })}
           </ol>
-          <div className="op-line">
+          {job.failed && (
+            <p className="op-error">
+              {job.reason} Resolve the failed step and verify any project creation or owner invite
+              before retrying.
+            </p>
+          )}
+          <div className="op-line op-job-footer">
             <div>
-              <p>Request {job.id}</p>
+              <p>
+                Request <code>{job.id}</code>
+              </p>
               {job.step === 'complete' && job.action !== 'adopt' && (
                 <p>
                   {job.invitationSent
@@ -361,12 +389,6 @@ export function SetupQueue({ data, showShop, update, busy }: View & Managed) {
               )
             ) : null}
           </div>
-          {job.failed && (
-            <p className="op-note">
-              {job.reason} Resolve the failed step and verify any project creation or owner invite
-              before retrying.
-            </p>
-          )}
         </article>
       ))}
     </div>
@@ -390,9 +412,11 @@ function MobileOutcome({ release, platform }: { release: Release; platform: 'and
 export function Releases({ data, showShop }: View) {
   const [commit, choose] = useState('')
   const [query, filter] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const history = [...data.releases].reverse()
-  const reports = query
-    ? history.filter((r) => [r.commit, r.phase, r.attemptAt].join(' ').includes(query))
+  const term = query.trim().toLowerCase()
+  const reports = term
+    ? history.filter((r) => [r.commit, r.phase, r.attemptAt].join(' ').toLowerCase().includes(term))
     : history.slice(0, 5)
   const report =
     commit === 'current'
@@ -407,43 +431,67 @@ export function Releases({ data, showShop }: View) {
         schema: s.schema,
         current: s.schema,
       }))
+  const controls = (
+    <div className="op-line op-release-tools">
+      <div className="op-search">
+        <Search size={17} />
+        <input
+          ref={searchInput}
+          type="search"
+          aria-label="Search release history"
+          placeholder="Search release history"
+          value={query}
+          onChange={(e) => {
+            filter(e.target.value)
+            choose('')
+          }}
+        />
+      </div>
+      {reports.length > 0 && (
+        <select
+          aria-label="Release commit"
+          value={report?.id ?? report?.commit ?? 'current'}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {reports.map((r) => (
+            <option key={r.id ?? r.commit} value={r.id ?? r.commit}>
+              {r === history[0] ? 'Latest · ' : ''}
+              {r.commit.slice(0, 12)}
+            </option>
+          ))}
+          <option value="current">Current versions</option>
+        </select>
+      )}
+    </div>
+  )
+  if (term && !reports.length)
+    return (
+      <div className="op-box op-release">
+        {controls}
+        <div className="op-empty">
+          <Search size={24} />
+          <h2 aria-live="polite">No matching releases</h2>
+          <button
+            onClick={() => {
+              filter('')
+              searchInput.current?.focus()
+            }}
+          >
+            Clear search
+          </button>
+        </div>
+      </div>
+    )
   return (
     <div className="op-box op-release">
-      <input
-        type="search"
-        aria-label="Search release history"
-        placeholder="Search release history"
-        value={query}
-        onChange={(e) => filter(e.target.value)}
-      />
-      <div className="op-line">
-        {report ? (
+      {controls}
+      {report ? (
+        <>
           <div className="op-row">
             <Rocket size={19} />
             <h2>Release {report.commit.slice(0, 8)}</h2>
             <span className={'op-badge ' + report.phase}>{report.phase}</span>
           </div>
-        ) : (
-          <h2>{reports.length ? 'Current versions' : 'No releases recorded'}</h2>
-        )}
-        {reports.length > 0 && (
-          <select
-            aria-label="Release commit"
-            value={report?.id ?? report?.commit ?? 'current'}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {reports.map((r, i) => (
-              <option key={r.id ?? r.commit} value={r.id ?? r.commit}>
-                {i === 0 ? 'Latest · ' : ''}
-                {r.commit.slice(0, 12)}
-              </option>
-            ))}
-            <option value="current">Current versions</option>
-          </select>
-        )}
-      </div>
-      {report ? (
-        <>
           {report.phase === 'failed' && (
             <p className="op-error">
               Stopped during {report.failedAt === 'publishing' ? 'publication' : 'shop checks'}.
@@ -465,44 +513,59 @@ export function Releases({ data, showShop }: View) {
                 </dd>
               </>
             )}
-            <dt>Web</dt>
-            <dd>
-              {report.web?.verified
-                ? 'Verified'
-                : report.web?.rollback === 'restored'
-                  ? 'Previous version restored'
-                  : report.web?.rollback === 'required'
-                    ? 'Rollback required'
-                    : report.changes.web
-                      ? 'Awaiting verification'
-                      : 'Unchanged'}
-              {report.web?.url && <code>{report.web.url}</code>}
-            </dd>
-            <dt>API</dt>
-            <dd>{report.api?.verified ? 'Verified' : 'Unverified'}</dd>
-            <dt>Worker</dt>
-            <dd>{report.worker?.verified ? 'Verified' : 'Unverified'}</dd>
-            <dt>Android</dt>
-            <dd>
-              <MobileOutcome platform="android" release={report} />
-            </dd>
-            <dt>iOS</dt>
-            <dd>
-              <MobileOutcome platform="ios" release={report} />
-            </dd>
+          </dl>
+          <dl className="op-outcomes">
+            <div>
+              <dt>Web</dt>
+              <dd>
+                {report.web?.verified
+                  ? 'Verified'
+                  : report.web?.rollback === 'restored'
+                    ? 'Previous version restored'
+                    : report.web?.rollback === 'required'
+                      ? 'Rollback required'
+                      : report.changes.web
+                        ? 'Awaiting verification'
+                        : 'Unchanged'}
+                {report.web?.url && <code>{report.web.url}</code>}
+              </dd>
+            </div>
+            <div>
+              <dt>API</dt>
+              <dd>{report.api?.verified ? 'Verified' : 'Unverified'}</dd>
+            </div>
+            <div>
+              <dt>Worker</dt>
+              <dd>{report.worker?.verified ? 'Verified' : 'Unverified'}</dd>
+            </div>
+            <div>
+              <dt>Android</dt>
+              <dd>
+                <MobileOutcome platform="android" release={report} />
+              </dd>
+            </div>
+            <div>
+              <dt>iOS</dt>
+              <dd>
+                <MobileOutcome platform="ios" release={report} />
+              </dd>
+            </div>
           </dl>
         </>
       ) : (
-        !reports.length && (
-          <p>
-            {data.environment === 'local' ? 'Local demos do not publish builds. ' : ''}The last five
-            releases appear here after the protected workflow runs.
-          </p>
-        )
+        <>
+          <h2>{reports.length ? 'Current versions' : 'No releases recorded'}</h2>
+          {!reports.length && (
+            <p>
+              {data.environment === 'local' ? 'Local demos do not publish builds. ' : ''}The last
+              five releases appear here after the protected workflow runs.
+            </p>
+          )}
+        </>
       )}
       <h3>{report ? 'Shop checks' : 'Shop versions'}</h3>
       {targets.length ? (
-        <div className="op-table">
+        <div className={report ? 'op-table op-checks' : 'op-table'}>
           {targets.map((row) => {
             const shop = data.shops.find(
               (s) => s.installationId === row.ref || s.shopId === row.ref,
@@ -522,9 +585,13 @@ export function Releases({ data, showShop }: View) {
                   ) : (
                     row.host
                   )}
-                  <p>{row.ref}</p>
+                  <p>
+                    <code>{row.ref}</code>
+                  </p>
                 </div>
-                <p>Schema {row.current ?? row.schema ?? 'unreported'}</p>
+                <p>
+                  Schema <code>{row.current ?? row.schema ?? 'unreported'}</code>
+                </p>
                 {!report && <p>{shop?.lastRelease?.slice(0, 8) ?? 'No release'}</p>}
                 <span className={'op-badge ' + row.status}>{row.status}</span>
               </div>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { operatorPaths, salonPaths } from '../packages/shared/src/webRoutes.ts'
+import { operatorPaths, salonPaths, staffPaths } from '../packages/shared/src/webRoutes.ts'
 import { totp } from '../apps/api/auth.mjs'
 import { locked, privileged } from '../apps/worker/migrate.mjs'
 import { issueOperator } from '../apps/worker/provision.mjs'
@@ -68,15 +68,46 @@ async function checkHistory(page, paths, selector) {
 
 export async function checkOperator(page, cfg) {
   await checkHistory(page, operatorPaths, '.ops')
+  const history = page.getByLabel('Search release history')
+  await history.fill('no-such-release')
+  await page.getByRole('heading', { name: 'No matching releases' }).waitFor()
+  await button(page, 'Clear search').click()
+  assert(await history.evaluate((el) => el === document.activeElement))
   await link(page, 'Neshe Beauty').click()
   await current(page, 'Shops', operatorPaths)
   await page.getByRole('heading', { name: 'Neshe Beauty' }).waitFor()
+  const staffLink = link(page, 'Staff web sign-in')
+  assert.equal(
+    await staffLink.getAttribute('href'),
+    'http://neshe-beauty.localhost:5173' + staffPaths.Today,
+  )
+  assert.equal(await staffLink.getAttribute('rel'), 'noreferrer')
+  const status = page.getByLabel('Shop status')
+  const search = page.getByLabel('Search shops')
+  await status.selectOption('suspended')
+  await page.getByRole('heading', { name: 'No matching shops' }).waitFor()
+  await button(page, 'Clear filters').click()
+  assert.equal(await status.inputValue(), 'all')
+  assert(await search.evaluate((el) => el === document.activeElement))
+  const edit = button(page, 'Edit branding')
+  await edit.press('Enter')
+  await page.locator('.op-editor h3:focus').waitFor()
+  assert(await status.isDisabled())
+  assert(await search.isDisabled())
+  assert.equal(await page.getByLabel('Shop name').inputValue(), 'Neshe Beauty')
+  await button(page, 'Cancel').click()
+  assert(await edit.evaluate((el) => el === document.activeElement))
+  assert(await status.isEnabled())
   await link(page, 'View releases').click()
   await current(page, 'Releases', operatorPaths)
   await nav(page, 'Setup queue').click()
   await link(page, 'View shop').first().click()
   await current(page, 'Shops', operatorPaths)
   await nav(page, 'Database migrations').click()
+  const database = page.getByRole('article', { name: 'Neshe Beauty' })
+  await button(database, 'Details').click()
+  await database.getByRole('heading', { name: 'Migration history' }).waitFor()
+  assert.equal(await button(database, 'Details').getAttribute('aria-expanded'), 'true')
   await page.reload()
   await button(page, 'Sign in').waitFor()
   assert.equal(path(page), operatorPaths['Database migrations'])
@@ -98,7 +129,7 @@ export async function checkDocuments(app, host, cfg) {
   const get = (host, url, headers = {}) =>
     app.inject({ method: 'GET', url, headers: { host, ...headers } })
   for (const [domain, other, paths] of [
-    [host, admin, salonPaths],
+    [host, admin, { ...salonPaths, ...staffPaths }],
     [admin, host, operatorPaths],
   ]) {
     for (const route of Object.values(paths)) {
@@ -134,6 +165,7 @@ export async function checkDocuments(app, host, cfg) {
       for (const status of ['disabled', 'suspended', 'incomplete']) {
         await setStatus(status)
         assert.equal((await get(host, '/bills')).statusCode, 404)
+        assert.equal((await get(host, '/staff')).statusCode, 404)
         assert.equal((await get(host, '/welcome')).statusCode, status === 'incomplete' ? 200 : 404)
       }
     } finally {

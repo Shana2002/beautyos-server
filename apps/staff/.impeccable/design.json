@@ -1,0 +1,488 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T08:11:01Z",
+  "title": "Design System: BeautyOS Staff",
+  "extensions": {
+    "colorMeta": {
+      "plum": {
+        "role": "primary",
+        "displayName": "Plum",
+        "canonical": "#211923",
+        "tonalRamp": [
+          "#0d0a0d",
+          "#272228",
+          "#473f49",
+          "#695f6b",
+          "#8c828f",
+          "#b1a7b3",
+          "#d2cbd3",
+          "#f0edf1"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Gold",
+        "canonical": "#c4a47c",
+        "tonalRamp": [
+          "#110902",
+          "#30200b",
+          "#553d1d",
+          "#7a5d37",
+          "#9f8059",
+          "#c2a582",
+          "#decab2",
+          "#f6ede2"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "#f8f6f2",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252422",
+          "#44423f",
+          "#656360",
+          "#888682",
+          "#acaaa7",
+          "#cfcdcb",
+          "#efeeed"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Bronze",
+        "canonical": "#765432",
+        "tonalRamp": [
+          "#120902",
+          "#321f0c",
+          "#583c1f",
+          "#7e5b39",
+          "#a27e5b",
+          "#c6a483",
+          "#e1c9b3",
+          "#f7ece3"
+        ]
+      },
+      "highlight": {
+        "role": "secondary",
+        "displayName": "Pale Gold",
+        "canonical": "#f4eadb",
+        "tonalRamp": [
+          "#0d0b08",
+          "#28231c",
+          "#484137",
+          "#6a6255",
+          "#8e8577",
+          "#b2aa9d",
+          "#d3cdc4",
+          "#f1eeea"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Taupe",
+        "canonical": "#685e59",
+        "tonalRamp": [
+          "#0d0a09",
+          "#282320",
+          "#49403c",
+          "#6b615c",
+          "#8e847e",
+          "#b2a8a3",
+          "#d3ccc9",
+          "#f1eeec"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Linen",
+        "canonical": "#e7e1da",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262320",
+          "#46423d",
+          "#67625c",
+          "#8b857f",
+          "#afaaa4",
+          "#d1cdc9",
+          "#f0eeec"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Sand",
+        "canonical": "#d6ccc1",
+        "tonalRamp": [
+          "#0d0b08",
+          "#28231e",
+          "#484139",
+          "#6a6258",
+          "#8e847a",
+          "#b2a9a0",
+          "#d3cdc6",
+          "#f1eeeb"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Brick Red",
+        "canonical": "#a12d39",
+        "tonalRamp": [
+          "#1d0103",
+          "#480510",
+          "#7a1624",
+          "#a8343f",
+          "#d15a60",
+          "#f58588",
+          "#ffb9b8",
+          "#fee9e8"
+        ]
+      },
+      "good": {
+        "role": "tertiary",
+        "displayName": "Evergreen",
+        "canonical": "#14634c",
+        "tonalRamp": [
+          "#000f09",
+          "#032c1f",
+          "#084e3b",
+          "#28725a",
+          "#4f967d",
+          "#7bbaa2",
+          "#afd9c8",
+          "#e1f3ec"
+        ]
+      },
+      "block": {
+        "role": "neutral",
+        "displayName": "Oat",
+        "canonical": "#f1ece5",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262420",
+          "#45423d",
+          "#67635d",
+          "#8a857f",
+          "#aeaaa4",
+          "#d0cdc9",
+          "#efeeec"
+        ]
+      },
+      "booked": {
+        "role": "tertiary",
+        "displayName": "Booking Blue",
+        "canonical": "#365498",
+        "tonalRamp": [
+          "#040a1d",
+          "#112248",
+          "#263f78",
+          "#4160a5",
+          "#6284cc",
+          "#8aaaed",
+          "#b7cefd",
+          "#e7effe"
+        ]
+      },
+      "booked-bg": {
+        "role": "tertiary",
+        "displayName": "Booking Blue Tint",
+        "canonical": "#edf0fa",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#404249",
+          "#60636b",
+          "#83868f",
+          "#a8aab3",
+          "#cccdd3",
+          "#edeef1"
+        ]
+      },
+      "paid": {
+        "role": "tertiary",
+        "displayName": "Payment Green",
+        "canonical": "#116b4e",
+        "tonalRamp": [
+          "#010f08",
+          "#022c1e",
+          "#064f38",
+          "#1f7456",
+          "#489878",
+          "#76bc9e",
+          "#acdac5",
+          "#e0f4eb"
+        ]
+      },
+      "paid-bg": {
+        "role": "tertiary",
+        "displayName": "Payment Green Tint",
+        "canonical": "#e5f3ed",
+        "tonalRamp": [
+          "#090c0b",
+          "#1f2623",
+          "#3b4541",
+          "#5a6661",
+          "#7d8a84",
+          "#a2aea9",
+          "#c8d0cc",
+          "#ecefee"
+        ]
+      },
+      "waiting": {
+        "role": "tertiary",
+        "displayName": "Amber",
+        "canonical": "#995909",
+        "tonalRamp": [
+          "#150800",
+          "#371d01",
+          "#613602",
+          "#8e530b",
+          "#b77531",
+          "#da9c62",
+          "#f0c49e",
+          "#feebda"
+        ]
+      },
+      "waiting-bg": {
+        "role": "tertiary",
+        "displayName": "Amber Tint",
+        "canonical": "#fbefdc",
+        "tonalRamp": [
+          "#0d0b07",
+          "#29231a",
+          "#4a4134",
+          "#6c6251",
+          "#8f8573",
+          "#b3a999",
+          "#d4cdc1",
+          "#f1eee9"
+        ]
+      },
+      "cancelled": {
+        "role": "tertiary",
+        "displayName": "Violet",
+        "canonical": "#674e9d",
+        "tonalRamp": [
+          "#0d061b",
+          "#281945",
+          "#493375",
+          "#6b52a1",
+          "#8d75c8",
+          "#b19ce9",
+          "#d2c4fa",
+          "#f0ebfe"
+        ]
+      },
+      "cancelled-bg": {
+        "role": "tertiary",
+        "displayName": "Violet Tint",
+        "canonical": "#f0eafa",
+        "tonalRamp": [
+          "#0c0a0e",
+          "#25222a",
+          "#44404b",
+          "#66606e",
+          "#898392",
+          "#ada8b6",
+          "#cfccd5",
+          "#efeef2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Sign-in heading."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Today and profile headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Task headings and the final amount in a total."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Section headings such as Appointments."
+      },
+      "month": {
+        "displayName": "Month",
+        "purpose": "Calendar month and year."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Primary button text and the amount in Next."
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Editable text in a standard field."
+      },
+      "name": {
+        "displayName": "Name",
+        "purpose": "Customer names and selected values."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and subtle actions."
+      },
+      "money": {
+        "displayName": "Money",
+        "purpose": "Aligned figures in a breakdown."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Secondary detail, time and helper text."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Status next to the dot."
+      },
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "Navigation captions."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "profile",
+        "value": "slide",
+        "purpose": "Native profile modal, using the platform timing."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "760dp"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action with a single centered verb.",
+      "html": "<button class=\"ds-action\" type=\"button\">Save customer</button>",
+      "css": ".ds-action{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;border:0;border-radius:12px;color:#fff;font:600 16px Inter, sans-serif;padding:12px 15px;background:#211923;min-height:50px;width:100%}.ds-action:hover:enabled{cursor:pointer}.ds-action:focus-visible{outline:3px solid #765432;outline-offset:2px}.ds-action:active:enabled,.ds-action:disabled{opacity:.5}"
+    },
+    {
+      "name": "Subtle action",
+      "kind": "button",
+      "refersTo": "button-subtle",
+      "description": "Return to an editable part of checkout.",
+      "html": "<button type=\"button\" class=\"ds-subtle\">Edit payment</button>",
+      "css": ".ds-subtle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;border:0;border-radius:12px;color:#fff;font:600 16px Inter, sans-serif;padding:12px 15px;background:#211923;min-height:44px;padding-inline:6px;background:transparent;color:#765432;font-size:14px}.ds-subtle:hover:enabled{cursor:pointer}.ds-subtle:focus-visible{outline:3px solid #765432;outline-offset:2px}.ds-subtle:active:enabled,.ds-subtle:disabled{opacity:.5}"
+    },
+    {
+      "name": "Checkout action",
+      "kind": "button",
+      "refersTo": "button-next",
+      "description": "Next keeps the verb, amount and arrow together.",
+      "html": "<button type=\"button\" class=\"ds-next\"><span class=\"ds-verb\">Confirm cash</span><span class=\"ds-amount\">LKR 1,800</span><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14m-7-7 7 7-7 7\"/></svg></button>",
+      "css": ".ds-next{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;border:0;border-radius:12px;color:#fff;font:600 16px Inter, sans-serif;padding:12px 15px;background:#211923;min-height:56px;gap:12px;width:100%;text-align:left}.ds-verb{flex:1;overflow-wrap:anywhere}.ds-amount{overflow-wrap:anywhere}.ds-next svg{flex-shrink:0}.ds-next:hover:enabled{cursor:pointer}.ds-next:focus-visible{outline:3px solid #765432;outline-offset:2px}.ds-next:active:enabled,.ds-next:disabled{opacity:.5}"
+    },
+    {
+      "name": "Amount field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard labelled input with the salon currency.",
+      "html": "<label class=\"ds-field\">Cash received (LKR)<input class=\"ds-input\" inputmode=\"decimal\" value=\"2000\" /></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;color:#211923;font:600 14px Inter, sans-serif}.ds-input{background:#fff;color:#211923;font:400 16px Inter, sans-serif;min-height:50px;padding:0 14px;box-sizing:border-box;border-radius:12px;border:1px solid #d6ccc1;width:100%}.ds-input:hover{cursor:text}.ds-input:focus-visible,.ds-input:active{outline:2px solid #765432;outline-offset:2px}"
+    },
+    {
+      "name": "Paid status",
+      "kind": "chip",
+      "refersTo": "status-paid",
+      "description": "The dot and the label share the same status color.",
+      "html": "<span class=\"ds-status\">● Paid</span>",
+      "css": ".ds-status{display:inline-flex;gap:4px;align-items:center;border-radius:24px;background:#e5f3ed;color:#116b4e;padding:7px 11px;font:600 12px Inter, sans-serif;}"
+    },
+    {
+      "name": "Cash breakdown",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "A checkout sheet groups related metrics. Tabular figures line up at the trailing edge.",
+      "html": "<section class=\"ds-sheet\"><div class=\"ds-metric\">Cash received<strong class=\"ds-money\">LKR 2,000</strong></div><div class=\"ds-metric\">Change to return<strong class=\"ds-money\">LKR 200</strong></div></section>",
+      "css": ".ds-sheet{display:flex;flex-direction:column;gap:12px;background:#fff;padding:20px;border-radius:18px;border:1px solid #e7e1da;max-width:440px}.ds-metric{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:5px 0;color:#685e59;font:400 13px/19px Inter, sans-serif;}.ds-money{font:600 14px Inter, sans-serif;font-variant-numeric:tabular-nums;color:#211923}"
+    },
+    {
+      "name": "Selected phone tab",
+      "kind": "nav",
+      "refersTo": "nav-selected",
+      "description": "The selected destination puts a Gold shape around its icon.",
+      "html": "<nav aria-label=\"Staff\" class=\"ds-tabs\"><button class=\"ds-tab\" type=\"button\" aria-current=\"page\"><span class=\"ds-symbol\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M8 2v4m8-4v4M3 10h18\"/></svg></span>Today</button></nav>",
+      "css": ".ds-tabs{background:white;display:inline-flex;padding:8px 0}.ds-tab{display:flex;align-items:center;justify-content:center;flex-direction:column;color:#211923;border:0;background:#fff;border-radius:10px;min-height:52px;max-height:60px;font:600 11px Inter, sans-serif}.ds-symbol{display:flex;padding:6px 16px;border-radius:24px;background:#c4a47c}.ds-tab:hover:enabled{cursor:pointer}.ds-tab:focus-visible{outline:3px solid #765432;outline-offset:2px}.ds-tab:active:enabled,.ds-tab:disabled{opacity:.5}"
+    },
+    {
+      "name": "Week picker",
+      "kind": "custom",
+      "refersTo": "day-picker",
+      "description": "The ring indicates today. The filled circle indicates the selected date.",
+      "html": "<section class=\"ds-picker\"><div class=\"ds-header\"><button class=\"ds-month\" aria-expanded=\"false\" type=\"button\">December 2026 <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg></button><button type=\"button\" aria-label=\"Previous week\" class=\"ds-control\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 18l-6-6 6-6\"/></svg></button><button type=\"button\" aria-label=\"Next week\" class=\"ds-control\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18l6-6-6-6\"/></svg></button></div><div class=\"ds-week\"><div class=\"ds-col\">Mon<button class=\"ds-day\" aria-label=\"7 December 2026\" aria-pressed=\"false\" type=\"button\"><span class=\"ds-num\">7</span></button></div><div class=\"ds-col\">Tue<button class=\"ds-day\" aria-label=\"8 December 2026\" aria-pressed=\"false\" aria-current=\"date\" type=\"button\"><span class=\"ds-num\">8</span></button></div><div class=\"ds-col\">Wed<button class=\"ds-day\" aria-label=\"9 December 2026\" aria-pressed=\"true\" type=\"button\"><span class=\"ds-num\">9</span></button></div><div class=\"ds-col\">Thu<button class=\"ds-day\" aria-label=\"10 December 2026\" aria-pressed=\"false\" type=\"button\"><span class=\"ds-num\">10</span></button></div><div class=\"ds-col\">Fri<button class=\"ds-day\" aria-label=\"11 December 2026\" aria-pressed=\"false\" type=\"button\"><span class=\"ds-num\">11</span></button></div><div class=\"ds-col\">Sat<button class=\"ds-day\" aria-label=\"12 December 2026\" aria-pressed=\"false\" type=\"button\"><span class=\"ds-num\">12</span></button></div><div class=\"ds-col\">Sun<button class=\"ds-day\" aria-label=\"13 December 2026\" aria-pressed=\"false\" type=\"button\"><span class=\"ds-num\">13</span></button></div></div></section>",
+      "css": ".ds-picker{box-sizing:border-box;max-width:440px;background:#211923;color:#f8f6f2;padding:8px;border-radius:20px}.ds-header,.ds-week{display:flex;align-items:center}.ds-month,.ds-control,.ds-day{display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;min-height:44px;color:inherit}.ds-month{flex:1;gap:6px;padding-left:10px;justify-content:flex-start;font:700 17px Manrope,sans-serif}.ds-month svg{color:#c4a47c;flex-shrink:0}.ds-control{width:44px}.ds-col{flex:1;min-width:0;text-align:center;font:400 12px/19px Inter, sans-serif;padding-top:6px;color:#d6ccc1}.ds-day{width:100%;min-height:46px;margin-top:2px;color:#f8f6f2;font:600 16px Inter, sans-serif}.ds-num{display:grid;place-items:center;width:36px;max-width:96%;aspect-ratio:1;box-sizing:border-box;border:1px solid transparent;border-radius:18px}.ds-day[aria-current=date] .ds-num{border-color:#c4a47c}.ds-day[aria-pressed=true] .ds-num{background:#c4a47c;color:#211923;border-color:#c4a47c}.ds-month:hover:enabled{cursor:pointer}.ds-month:focus-visible{outline:3px solid #c4a47c;outline-offset:2px}.ds-month:active:enabled,.ds-month:disabled{opacity:.5}.ds-control:hover:enabled{cursor:pointer}.ds-control:focus-visible{outline:3px solid #c4a47c;outline-offset:2px}.ds-control:active:enabled,.ds-control:disabled{opacity:.5}.ds-day:hover:enabled{cursor:pointer}.ds-day:focus-visible{outline:3px solid #c4a47c;outline-offset:2px}.ds-day:active:enabled,.ds-day:disabled{opacity:.5}"
+    },
+    {
+      "name": "Appointment",
+      "kind": "card",
+      "refersTo": "visit",
+      "description": "The time stays outside the appointment. Customer, service and status stay together.",
+      "html": "<div class=\"ds-entry\"><div class=\"ds-time\">9:00<span class=\"ds-period\">AM</span></div><button class=\"ds-visit\" type=\"button\"><span class=\"ds-line\">Anika Fernando <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></span><span class=\"ds-copy\">Haircut &amp; finish · Amaya Silva</span><span class=\"ds-line\"><span class=\"ds-status\">● Paid</span><span class=\"ds-duration\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2\"/></svg> 45 min</span></span></button></div>",
+      "css": ".ds-entry{display:flex;align-items:stretch;gap:12px;background:#f8f6f2;padding:12px 0;color:#211923;max-width:480px}.ds-time{display:flex;flex:none;width:56px;flex-direction:column;align-items:center;gap:2px;padding-top:10px;font:600 16px Inter, sans-serif;font-variant-numeric:tabular-nums}.ds-period{font:400 12px/19px Inter, sans-serif;color:#685e59}.ds-time::after{content:\"\";flex:1;width:1px;background:#d6ccc1;margin-top:5px}.ds-visit{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;background:#fff;border:1px solid #e7e1da;border-radius:17px;padding:14px;font:600 15px Inter, sans-serif;text-align:left;color:#211923;overflow-wrap:anywhere}.ds-line,.ds-duration{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.ds-line:last-child{margin-top:3px}.ds-copy,.ds-duration{color:#685e59;font:400 13px/19px Inter, sans-serif}.ds-duration{gap:5px}.ds-status{display:inline-flex;gap:4px;align-items:center;border-radius:24px;background:#e5f3ed;color:#116b4e;padding:7px 11px;font:600 12px Inter, sans-serif;}.ds-visit:hover:enabled{cursor:pointer}.ds-visit:focus-visible{outline:3px solid #765432;outline-offset:2px}.ds-visit:active:enabled,.ds-visit:disabled{opacity:.5}.ds-line svg{color:#685e59}.ds-line:first-child{gap:12px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Appointment Book",
+    "overview": "A staff member should be able to scan the times down the left edge, find the customer's name and read the service beside it. The screen feels warm, calm and precise. A Plum calendar holds the week together and one Gold circle marks the selected date.\n\nCheckout keeps the same discipline. Service names start each line, amounts finish it and the total sits beside the action that commits the payment. Fine borders separate the groups. A blocked time has a dashed edge, so it remains distinct even when the user glances past its label. Avoid decorative clutter and heavy shadows.",
+    "keyCharacteristics": [
+      "A steady time column anchors the appointment list.",
+      "Plum groups the calendar and primary actions. Gold marks the current choice.",
+      "Names, times and amounts carry more weight than their supporting details.",
+      "Flat white sheets and fine rules separate groups on Ivory."
+    ],
+    "rules": [
+      {
+        "name": "The Date Rule",
+        "body": "A Gold outline means today. A filled Gold circle means selected. When both refer to the same date, the fill takes precedence and the accessible label still identifies today.",
+        "section": "colors"
+      },
+      {
+        "name": "The Total Rule",
+        "body": "In a breakdown, align the values at the trailing edge. In the final total, keep LKR visible alongside the larger number. In the confirmation action, keep the amount with its verb.",
+        "section": "typography"
+      },
+      {
+        "name": "The Surface Rule",
+        "body": "Use the existing border and fill changes to distinguish active, blocked and ordinary rows. Check that all three remain recognizable without a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the 56-unit time column aligned across visits and blocked intervals.",
+      "Do check the 760-unit switch and the profile layout above 1.25 font scale.",
+      "Do keep the LKR amount readable in the 56-unit minimum checkout action."
+    ],
+    "donts": [
+      "Don't fill two dates with Gold when today and the selected date differ.",
+      "Don't replace the dashed blocked interval with a standard white appointment.",
+      "Don't use the green Paid badge as proof that pending device changes have synced."
+    ]
+  }
+}

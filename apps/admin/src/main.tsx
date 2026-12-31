@@ -3,7 +3,14 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, useNavigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { operatorPaths, salonPaths, useSessionBoundary, webRoutes } from './navigation'
+import {
+  operatorPaths,
+  salonPaths,
+  staffPaths,
+  usePage,
+  useSessionBoundary,
+  webRoutes,
+} from './navigation'
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import {
   publicError,
@@ -73,6 +80,7 @@ function Portal({
 }) {
   const shop = useShop()
   const [link] = useState(() => passwordLink(location))
+  const staffPage = usePage(staffPaths)
   const navigate = useNavigate()
   const [linkStatus, setLinkStatus] = useState<'checking' | 'ready' | 'invalid'>(
     link ? 'checking' : 'ready',
@@ -137,7 +145,7 @@ function Portal({
       if (!member) return
       try {
         const current = await readAccess(client)
-        if (current.role === 'admin' && current.id === member.id) return
+        if (current.role === member.role && current.id === member.id) return
       } catch {}
       if (alive) logout('Session ended. Sign in again.')
     }, 30000)
@@ -174,9 +182,7 @@ function Portal({
           return setError(
             'Unable to save this password. Try a different password or check your connection.',
           )
-        return logout(
-          'Password saved. Staff can now sign in on the staff app. Administrators can sign in here.',
-        )
+        return logout('Password saved. Sign in here with your new password.')
       }
       const account = factor
         ? await readAccess(client)
@@ -184,11 +190,11 @@ function Portal({
       if (!factor) changed()
       dismiss()
       if (account.role === 'mfa') setFactor(await challenge(client, shop.displayName))
-      else if (account.role === 'admin') {
+      else {
         setFirstSignIn(!!factor?.qr)
         setFactor(undefined)
         setMember(account)
-      } else logout('Use the staff app to sign in with this account.')
+      }
     } catch {
       if (!factor && !link) logout('Unable to sign in. Check your account and connection.')
       else setError('Unable to verify your account. Try again.')
@@ -196,7 +202,13 @@ function Portal({
       setBusy(false)
     }
   }
-  if (member && client)
+  if (member?.role === 'staff' && client)
+    return (
+      <Suspense fallback={<main role="status">Opening your workspace…</main>}>
+        <StaffWorkspace client={client} me={member} logout={logout} />
+      </Suspense>
+    )
+  if (member?.role === 'admin' && client)
     return <Workspace client={client} me={member} logout={logout} firstSignIn={firstSignIn} />
   function title() {
     if (linkStatus === 'invalid') return 'Link unavailable'
@@ -220,7 +232,11 @@ function Portal({
               ? 'Employee invitation'
               : link
                 ? 'Account recovery'
-                : 'Studio administration'}
+                : factor
+                  ? 'Studio administration'
+                  : staffPage
+                    ? 'Staff workspace'
+                    : 'Staff and administrators'}
           </div>
           <strong>{shop.displayName}</strong>
           <h1>{title()}</h1>
@@ -426,6 +442,7 @@ function ShopPortal() {
     </main>
   )
 }
+const StaffWorkspace = lazy(() => import('./StaffWorkspace'))
 const Operator = lazy(async () => ({ default: (await import('./Operator')).Operator }))
 if (typeof document !== 'undefined') {
   const operator = location.hostname.startsWith('admin.')
@@ -436,7 +453,7 @@ if (typeof document !== 'undefined') {
           <Operator />
         </Suspense>,
       )
-    : webRoutes(salonPaths, <ShopPortal />)
+    : webRoutes({ ...salonPaths, ...staffPaths }, <ShopPortal />)
   createRoot(document.getElementById('root')!).render(
     <RouterProvider router={createBrowserRouter(routes)} />,
   )

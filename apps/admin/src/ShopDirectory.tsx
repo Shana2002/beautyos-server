@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   ChevronRight,
@@ -9,11 +9,15 @@ import {
   Search,
   Store,
   Smartphone,
+  Shield,
+  Ban,
+  LogOut,
+  RefreshCw,
   ArrowRight,
 } from 'lucide-react'
 import { branding, initials, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
-import { Destination, operatorPaths } from './navigation'
+import { Destination, operatorPaths, staffPaths } from './navigation'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
 type Props = {
@@ -26,14 +30,24 @@ type Props = {
   busy: boolean
   update: Update
 }
+const accessActions = {
+  active: [
+    ['Rotate code', RefreshCw],
+    ['Revoke sessions', LogOut],
+    ['Suspend', Ban],
+  ],
+  suspended: [['Reactivate', Check]],
+} as const
+
 function Monogram({ shop }: { shop: ShopEntry }) {
   const hex = shop.branding.accentColor
   return (
     <span
       className="op-monogram"
+      aria-hidden="true"
       style={{
         backgroundColor: hex,
-        color: luminance(hex) > 0.18 ? 'black' : 'white',
+        color: luminance(hex) > 0.179 ? 'black' : 'white',
       }}
     >
       {initials(shop.displayName)}
@@ -43,7 +57,7 @@ function Monogram({ shop }: { shop: ShopEntry }) {
 export function ShopDirectory({ data, api, selected, select, releases, add, busy, update }: Props) {
   const [query, search] = useState('')
   const [status, setStatus] = useState('all')
-  const [editing, edit] = useState(false)
+  const [editingId, edit] = useState<string>()
   const shops = data.shops.filter(
     (s) =>
       (status === 'all' || s.status === status) &&
@@ -52,6 +66,27 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
       ),
   )
   const shop = shops.find((s) => s.shopId === selected) ?? shops[0]
+  const editing = !!shop && editingId === shop.shopId
+  const searchInput = useRef<HTMLInputElement>(null)
+  const selectedChoice = useRef<HTMLButtonElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) {
+      edit(undefined)
+      editButton.current?.focus()
+    }
+    wasEditing.current = editing
+  }, [editing])
+  useLayoutEffect(() => {
+    if (shop?.shopId === selected)
+      selectedChoice.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selected, shop?.shopId])
+  function clearFilters() {
+    search('')
+    setStatus('all')
+    searchInput.current?.focus()
+  }
   if (!data.shops.length)
     return (
       <div className="op-box op-empty">
@@ -61,68 +96,82 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
       </div>
     )
   const local = data.environment === 'local'
+  const shopURL =
+    shop?.status === 'active'
+      ? local
+        ? 'http://' + shop.host + ':5173'
+        : 'https://' + shop.host
+      : undefined
   return (
     <div className="op-directory">
       <div className="op-list">
-        <select value={status} aria-label="Shop status" onChange={(e) => setStatus(e.target.value)}>
-          {['all', 'active', 'suspended', 'disabled', 'incomplete'].map((v) => (
-            <option key={v} value={v}>
-              {v === 'all' ? 'All statuses' : v}
-            </option>
-          ))}
-        </select>
-        <div className="op-search">
-          <Search size={17} />
-          <input
-            type="search"
-            aria-label="Search shops"
-            placeholder="Search shops"
-            value={query}
+        <div className="op-filters">
+          <div className="op-search">
+            <Search size={17} />
+            <input
+              ref={searchInput}
+              type="search"
+              aria-label="Search shops"
+              placeholder="Search shops"
+              value={query}
+              disabled={editing}
+              onChange={(e) => search(e.target.value)}
+            />
+          </div>
+          <select
+            value={status}
             disabled={editing}
-            onChange={(e) => search(e.target.value)}
-          />
+            aria-label="Shop status"
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {['all', 'active', 'suspended', 'disabled', 'incomplete'].map((v) => (
+              <option key={v} value={v}>
+                {v === 'all' ? 'All statuses' : v[0].toUpperCase() + v.slice(1)}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="op-choices" aria-label="Shops" role="group">
           {shops.map((s) => (
             <button
               key={s.shopId}
+              ref={s === shop ? selectedChoice : undefined}
               aria-pressed={s === shop}
               disabled={editing}
               onClick={() => select(s.shopId)}
             >
               <Monogram shop={s} />
-              <span>
+              <span className="op-choice-name">
                 <strong>{s.displayName}</strong>
                 <span>{s.host}</span>
+                {s.status !== 'active' && (
+                  <span className={'op-state ' + s.status}>{s.status}</span>
+                )}
               </span>
-              {s.status !== 'active' ? (
-                <span className="op-muted">{s.status}</span>
-              ) : s === shop ? (
-                <ChevronRight size={16} />
-              ) : null}
+              {s === shop && <ChevronRight size={16} />}
             </button>
           ))}
         </div>
       </div>
       {!shop ? (
         <div className="op-box op-empty">
-          <h2>No matching shops</h2>
-          <button onClick={() => search('')}>Clear search</button>
+          <Search size={24} />
+          <h2 aria-live="polite">No matching shops</h2>
+          <button onClick={clearFilters}>
+            {status === 'all' ? 'Clear search' : 'Clear filters'}
+          </button>
         </div>
       ) : (
         <section className="op-box op-details" key={shop.shopId}>
-          <div className="op-line op-identity">
-            <div>
+          <div className="op-identity">
+            <Monogram shop={shop} />
+            <div className="op-name">
               <div className="op-row">
                 <h2>{shop.displayName}</h2>
                 <span className={'op-badge ' + shop.status}>{shop.status}</span>
               </div>
-              {shop.status === 'active' ? (
-                <a
-                  href={local ? 'http://' + shop.host + ':5173' : 'https://' + shop.host}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+              {shopURL ? (
+                <a href={shopURL} target="_blank" rel="noreferrer">
                   {shop.host} <ArrowUpRight size={15} />
                 </a>
               ) : (
@@ -131,11 +180,12 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
             </div>
             {!editing && (
               <button
+                ref={editButton}
                 disabled={busy}
                 onClick={() => {
                   select(shop.shopId)
                   search('')
-                  edit(true)
+                  edit(shop.shopId)
                 }}
               >
                 <Palette size={17} />
@@ -148,7 +198,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
               shop={shop}
               local={local}
               busy={busy}
-              close={() => edit(false)}
+              close={() => edit(undefined)}
               update={update}
             />
           ) : (
@@ -162,50 +212,31 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
               )}
               <div className="op-overview">
                 <div className="op-info">
-                  <h3>
-                    <Store size={18} />
-                    Shop details
-                  </h3>
+                  <div className="op-line">
+                    <h3>
+                      <Store size={18} />
+                      Shop details
+                    </h3>
+                    <Destination className="op-link" to={operatorPaths.Releases} onVisit={releases}>
+                      View releases <ArrowRight size={15} />
+                    </Destination>
+                  </div>
                   <dl className="op-facts">
-                    <dt>Access</dt>
-                    <dd>
-                      {['active', 'suspended'].includes(shop.status) && (
-                        <div className="op-actions">
-                          {(shop.status === 'active'
-                            ? ['Suspend', 'Revoke sessions', 'Rotate code']
-                            : ['Reactivate']
-                          ).map((action) => (
-                            <button
-                              key={action}
-                              disabled={busy}
-                              onClick={() => {
-                                if (confirm(action + ' for ' + shop.displayName + '?'))
-                                  void update(
-                                    { manage: action, shopId: shop.shopId, version: shop.version },
-                                    'Shop updated.',
-                                  ).catch(() => alert('Refresh the shop and try again.'))
-                              }}
-                            >
-                              {action}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </dd>
                     <dt>Revision</dt>
                     <dd>{shop.version}</dd>
                     <dt>Shop ID</dt>
-                    <dd>{shop.shopId}</dd>
+                    <dd>
+                      <code>{shop.shopId}</code>
+                    </dd>
                     <dt>Installation</dt>
-                    <dd>{shop.installationId}</dd>
+                    <dd>
+                      <code>{shop.installationId}</code>
+                    </dd>
                     <dt>Schema version</dt>
                     <dd>{shop.schema || (local ? 'Local demo' : 'Unreported')}</dd>
                     <dt>Last release</dt>
                     <dd>{shop.lastRelease?.slice(0, 8) || 'No releases yet'}</dd>
                   </dl>
-                  <Destination className="op-link" to={operatorPaths.Releases} onVisit={releases}>
-                    View releases <ArrowRight size={15} />
-                  </Destination>
                   <div className="op-brand-summary">
                     <h3>
                       <Palette size={18} />
@@ -233,12 +264,47 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                     Mobile activation
                   </h3>
                   {shop.status === 'active' ? (
-                    <Activation shop={shop} api={api} />
+                    <Activation key={shop.version} shop={shop} api={api} />
                   ) : (
-                    <p>Activation is unavailable for disabled shops.</p>
+                    <p>Activation is unavailable while this shop is {shop.status}.</p>
                   )}
                 </div>
               </div>
+              {(shop.status === 'active' || shop.status === 'suspended') && (
+                <div className="op-line op-access">
+                  <div>
+                    <h3>
+                      <Shield size={18} />
+                      Access
+                    </h3>
+                    <p>{shop.host}</p>
+                    {shopURL && (
+                      <a href={shopURL + staffPaths.Today} target="_blank" rel="noreferrer">
+                        Staff web sign-in <ArrowUpRight size={15} />
+                      </a>
+                    )}
+                  </div>
+                  <div className="op-actions">
+                    {accessActions[shop.status].map(([action, Icon]) => (
+                      <button
+                        key={action}
+                        disabled={busy}
+                        className={action === 'Suspend' ? 'op-danger' : undefined}
+                        onClick={() => {
+                          if (confirm(action + ' for ' + shop.displayName + '?'))
+                            void update(
+                              { manage: action, shopId: shop.shopId, version: shop.version },
+                              'Shop updated.',
+                            ).catch(() => alert('Refresh the shop and try again.'))
+                        }}
+                      >
+                        <Icon size={16} />
+                        {action}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </section>
@@ -348,6 +414,10 @@ function BrandEditor({
   update: Update
   busy: boolean
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    heading.current?.focus()
+  }, [])
   const pending = shop.pendingBrand
   const source = pending ?? shop
   const [version] = useState(shop.version)
@@ -393,7 +463,9 @@ function BrandEditor({
   return (
     <form className="op-editor" onSubmit={submit}>
       <div className="op-line">
-        <h3>{pending ? 'Requested branding' : 'Edit branding'}</h3>
+        <h3 ref={heading} tabIndex={-1}>
+          {pending ? 'Requested branding' : 'Edit branding'}
+        </h3>
         <p>Revision {version}</p>
       </div>
       {pending && (
@@ -446,7 +518,7 @@ function BrandEditor({
         </fieldset>
         <div className="op-preview">
           <h3>Brand preview</h3>
-          <div style={{ borderTopColor: validColor ? color : 'var(--plum)' }}>
+          <div style={{ borderColor: validColor ? color : 'var(--plum)' }}>
             {!logoUrl || logoFile.test(file.trim()) ? (
               <LogoPreview key={logoUrl} local={local} url={logoUrl} />
             ) : (

@@ -5,6 +5,8 @@ import {
   useRef,
   useSyncExternalStore,
   type FormEvent,
+  type RefObject,
+  type ReactNode,
 } from 'react'
 import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Destination, readTarget, salonPaths, salonURL, usePage, type Section } from './navigation'
@@ -74,6 +76,74 @@ function watchMenu(change: () => void) {
   return () => query.removeEventListener('change', change)
 }
 
+export function SalonMenu({
+  menu,
+  section,
+  memberName,
+  role,
+  logout,
+  children,
+}: {
+  menu: RefObject<HTMLDialogElement | null>
+  section: string
+  memberName: string
+  role: Member['role']
+  logout: () => void
+  children: ReactNode
+}) {
+  const shop = useShop()
+  const mobile = useSyncExternalStore(
+    watchMenu,
+    () => compactMenu().matches,
+    () => false,
+  )
+  const navigation = (
+    <>
+      {children}
+      <div className="foot">
+        <p>
+          <MapPin size={15} /> {shop.displayName}
+        </p>
+        <div className="me">
+          <span className="avatar">{initials(memberName)}</span>
+          <div>
+            {memberName}
+            <small>{role === 'staff' ? 'Staff' : 'Administrator'}</small>
+          </div>
+          <button title="Sign out" aria-label="Sign out" onClick={() => logout()}>
+            <LogOut size={18} />
+          </button>
+        </div>
+      </div>
+    </>
+  )
+  return mobile ? (
+    <aside className="mobile-bar">
+      <div className="mobile-title">
+        <strong>{shop.displayName}</strong>
+        <small>{section}</small>
+      </div>
+      <button aria-label="Menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+        <Menu size={19} /> <span>Menu</span>
+      </button>
+      <dialog className="salon-menu" ref={menu} aria-label="Salon menu">
+        <div className="menu-heading">
+          <Brand />
+          <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        {navigation}
+      </dialog>
+    </aside>
+  ) : (
+    <aside>
+      <Brand />
+      {navigation}
+    </aside>
+  )
+}
+
 type Props = {
   me: Member
   client: Client
@@ -107,11 +177,6 @@ function Salon({
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   const expenseDraft = useExpenseDraft()
-  const mobile = useSyncExternalStore(
-    watchMenu,
-    () => compactMenu().matches,
-    () => false,
-  )
   const menu = useRef<HTMLDialogElement>(null)
   const main = useRef<HTMLElement>(null)
   const key = setupKey(shop, me.id)
@@ -211,75 +276,35 @@ function Salon({
     name: source.section === 'Overview' ? 'Overview' : source.topic,
     back: () => void navigate(-1),
   }
-  const navigation = (
-    <>
-      <nav aria-label="Salon">
-        {links.map(([name, Icon]) => (
-          <Destination
-            key={name}
-            current={section === name}
-            to={salonPaths[name]}
-            onVisit={
-              source?.section === name
-                ? reportReturn?.back
-                : section === name && !target.record
-                  ? repeat
-                  : undefined
-            }
-          >
-            <Icon size={18} />
-            {name}
-          </Destination>
-        ))}
-      </nav>
-      <div className="foot">
-        <p>
-          <MapPin size={15} /> {shop.displayName}
-        </p>
-        <div className="me">
-          <span className="avatar">{initials(memberName)}</span>
-          <div>
-            {memberName}
-            <small>Administrator</small>
-          </div>
-          <button title="Sign out" aria-label="Sign out" onClick={() => logout()}>
-            <LogOut size={18} />
-          </button>
-        </div>
-      </div>
-    </>
-  )
   return (
     <div className="shell">
-      {mobile ? (
-        <aside className="mobile-bar">
-          <div className="mobile-title">
-            <strong>{shop.displayName}</strong>
-            <small>{section}</small>
-          </div>
-          <button
-            aria-label="Menu"
-            aria-haspopup="dialog"
-            onClick={() => menu.current?.showModal()}
-          >
-            <Menu size={19} /> <span>Menu</span>
-          </button>
-          <dialog className="salon-menu" ref={menu} aria-label="Salon menu">
-            <div className="menu-heading">
-              <Brand />
-              <button aria-label="Close menu" onClick={() => menu.current?.close()}>
-                <X size={20} />
-              </button>
-            </div>
-            {navigation}
-          </dialog>
-        </aside>
-      ) : (
-        <aside>
-          <Brand />
-          {navigation}
-        </aside>
-      )}
+      <SalonMenu
+        menu={menu}
+        section={section}
+        memberName={memberName}
+        role={me.role}
+        logout={logout}
+      >
+        <nav aria-label="Salon">
+          {links.map(([name, Icon]) => (
+            <Destination
+              key={name}
+              current={section === name}
+              to={salonPaths[name]}
+              onVisit={
+                source?.section === name
+                  ? reportReturn?.back
+                  : section === name && !target.record
+                    ? repeat
+                    : undefined
+              }
+            >
+              <Icon size={18} />
+              {name}
+            </Destination>
+          ))}
+        </nav>
+      </SalonMenu>
       <main ref={main} tabIndex={-1}>
         {section === 'Setup & tour' ? (
           <SetupWizard
@@ -673,7 +698,7 @@ function Editor({
                 ? 'No invitation will be sent.'
                 : draft.role === 'admin'
                   ? 'Administrators must verify sign-in with an authenticator app.'
-                  : 'Only administrators can verify transfers, close the drawer and manage employees.'}
+                  : 'Staff can sign in on the salon website or in the staff app. Only administrators can verify transfers, close the drawer and manage employees.'}
           </p>
           {canReset && (
             <div className="staff-reset">
