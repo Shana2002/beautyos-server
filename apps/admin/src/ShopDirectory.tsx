@@ -6,6 +6,7 @@ import {
   Check,
   Download,
   Palette,
+  Upload,
   Search,
   Store,
   Smartphone,
@@ -15,8 +16,9 @@ import {
   RefreshCw,
   ArrowRight,
 } from 'lucide-react'
-import { branding, initials, shopName } from '@beautyos/shared'
+import { branding, initials, logoFile, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
+import { prepareLogo } from './operatorLogo'
 import { Destination, operatorPaths, staffPaths } from './navigation'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
@@ -40,6 +42,19 @@ const accessActions = {
 } as const
 
 function Monogram({ shop }: { shop: ShopEntry }) {
+  const [failed, setFailed] = useState<string>()
+  const url = shop.branding.logoUrl
+  if (url && url !== failed && shop.status === 'active')
+    return (
+      <img
+        className="op-monogram"
+        alt=""
+        src={url}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(url)}
+      />
+    )
   const hex = shop.branding.accentColor
   return (
     <span
@@ -178,7 +193,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                 <p>{shop.host}</p>
               )}
             </div>
-            {!editing && (
+            {!editing && (shop.status === 'active' || shop.status === 'suspended') && (
               <button
                 ref={editButton}
                 disabled={busy}
@@ -252,7 +267,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                         {shop.branding.accentColor.toUpperCase()}
                       </dd>
                       <dt>Logo</dt>
-                      <dd>{shop.branding.logoUrl?.split('/').pop() || 'BeautyOS default'}</dd>
+                      <dd>{shop.branding.logoUrl ? 'Custom salon logo' : 'BeautyOS default'}</dd>
                       <dt>Receipt footer</dt>
                       <dd>{shop.branding.receiptFooter || 'None'}</dd>
                     </dl>
@@ -384,13 +399,12 @@ function Activation({ shop, api }: { shop: ShopEntry; api: Session }) {
   )
 }
 
-const logoFile = /^[a-zA-Z0-9_-]+\.(png|webp|jpg)$/
-
-function LogoPreview({ url, local }: { url: string | null; local: boolean }) {
+function LogoPreview({ url }: { url: string | null }) {
   const [unavailable, markUnavailable] = useState(false)
   if (!url) return <img src="/apple-touch-icon.png" alt="BeautyOS default" />
 
-  if (unavailable) return <span role="alert">Logo unavailable. Check the public filename.</span>
+  if (unavailable)
+    return <span role="alert">Logo unavailable. Choose another image or use the default.</span>
   return (
     <img
       alt="Shop logo"
@@ -425,20 +439,37 @@ function BrandEditor({
   const [color, setColor] = useState(source.branding.accentColor)
   const [footer, setFooter] = useState(source.branding.receiptFooter)
   const [file, setFile] = useState(source.branding.logoUrl?.split('/').pop() ?? '')
+  const picker = useRef<HTMLInputElement>(null)
+  const [logo, setLogo] = useState<Awaited<ReturnType<typeof prepareLogo>>>()
+  const [reading, setReading] = useState(false)
   const [error, fail] = useState('')
   const logoUrl = file.trim()
-    ? (local
-        ? 'http://api.localhost:5173'
-        : 'https://api.' + shop.host.split('.').slice(1).join('.')) +
-      '/api/branding/' +
-      shop.installationId +
-      '/' +
-      file.trim()
+    ? shop.apiOrigin + '/api/branding/' + shop.installationId + '/' + file.trim()
     : null
+  const preview = logo?.preview ?? logoUrl
+  function selectServerFile(value: string) {
+    fail('')
+    setLogo(undefined)
+    setFile(value)
+  }
+  async function chooseLogo(image: File) {
+    fail('')
+    setReading(true)
+    try {
+      const prepared = await prepareLogo(image)
+      setLogo(prepared)
+      setFile('')
+    } catch (e) {
+      fail(message(e))
+    } finally {
+      setReading(false)
+    }
+  }
   const validColor = /^#[a-f\d]{6}$/i.test(color)
   const accent = validColor ? accentColors(color) : undefined
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (reading || busy) return
     const details = { logoUrl, accentColor: color, receiptFooter: footer }
     if (!shopName.safeParse(name).success)
       return fail('Enter a shop name without angle brackets or control characters.')
@@ -452,7 +483,15 @@ function BrandEditor({
       if (pending?.failed) await update({ retryBrand: shop.shopId }, 'Branding queued again.')
       else
         await update(
-          { brand: { shopId: shop.shopId, version, displayName: name.trim(), branding: details } },
+          {
+            brand: {
+              shopId: shop.shopId,
+              version,
+              displayName: name.trim(),
+              branding: details,
+              logoUpload: logo?.upload,
+            },
+          },
           local ? 'Branding saved.' : 'Branding published.',
         )
       close()
@@ -499,18 +538,59 @@ function BrandEditor({
               />
             </div>
           </div>
-          <label>
-            Logo filename
-            <input
-              value={file}
-              maxLength={300}
-              placeholder="e.g. salon-v2.png"
-              onChange={(e) => setFile(e.target.value)}
-            />
-            <span>
-              Use a file from this shop’s public branding bucket. Leave blank for BeautyOS.
-            </span>
-          </label>
+          <div className="op-logo-field">
+            <strong>Salon logo</strong>
+            <div className="op-row">
+              <input
+                hidden
+                ref={picker}
+                type="file"
+                aria-label="Salon logo"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const image = e.target.files?.[0]
+                  e.target.value = ''
+                  if (image) void chooseLogo(image)
+                }}
+              />
+              <button
+                type="button"
+                aria-describedby="logo-help"
+                disabled={reading}
+                onClick={() => picker.current?.click()}
+              >
+                <Upload size={16} />
+                {reading ? 'Preparing…' : preview ? 'Replace logo' : 'Upload logo'}
+              </button>
+              {preview && (
+                <button
+                  type="button"
+                  className="op-link"
+                  disabled={reading}
+                  onClick={() => selectServerFile('')}
+                >
+                  Use default
+                </button>
+              )}
+            </div>
+            <p id="logo-help">
+              PNG, JPEG or WebP up to 5 MB. Use a logo approved for public display.
+            </p>
+            {logo && <p role="status">{logo.name} · Ready to save</p>}
+            <details>
+              <summary>Use a server file</summary>
+              <label>
+                Logo filename
+                <input
+                  value={file}
+                  maxLength={255}
+                  disabled={reading}
+                  placeholder="e.g. salon-v2.png"
+                  onChange={(e) => selectServerFile(e.target.value)}
+                />
+              </label>
+            </details>
+          </div>
           <label>
             Receipt footer
             <input maxLength={200} value={footer} onChange={(e) => setFooter(e.target.value)} />
@@ -519,8 +599,10 @@ function BrandEditor({
         <div className="op-preview">
           <h3>Brand preview</h3>
           <div style={{ borderColor: validColor ? color : 'var(--plum)' }}>
-            {!logoUrl || logoFile.test(file.trim()) ? (
-              <LogoPreview key={logoUrl} local={local} url={logoUrl} />
+            {logoUrl && shop.status === 'suspended' ? (
+              <span>Logo preview unavailable while suspended.</span>
+            ) : !logoUrl || logoFile.test(file.trim()) ? (
+              <LogoPreview key={logo?.name ?? logoUrl} url={preview} />
             ) : (
               <span>Enter a PNG, WEBP or JPG filename.</span>
             )}
@@ -542,9 +624,8 @@ function BrandEditor({
             </p>
           )}
           <p>
-            {local
-              ? 'Local changes reset when the server restarts.'
-              : 'The worker publishes this revision without an app rebuild.'}
+            Save to update this salon. Refresh the website or reconnect the staff app to see
+            changes.
           </p>
         </div>
       </div>
@@ -558,8 +639,8 @@ function BrandEditor({
           {pending ? 'Back' : 'Cancel'}
         </button>
         {(!pending || pending.failed) && (
-          <button className="primary" disabled={busy}>
-            {pending ? 'Retry branding' : local ? 'Save branding' : 'Queue branding'}
+          <button className="primary" disabled={busy || reading}>
+            {pending ? 'Retry branding' : busy ? 'Saving…' : 'Save branding'}
           </button>
         )}
       </div>

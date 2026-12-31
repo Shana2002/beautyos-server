@@ -2,7 +2,7 @@ import type { Shop } from '@beautyos/shared'
 
 export type ShopEntry = Pick<
   Shop,
-  'shopId' | 'displayName' | 'installationId' | 'slug' | 'branding'
+  'shopId' | 'displayName' | 'installationId' | 'slug' | 'branding' | 'apiOrigin'
 > & {
   status: 'active' | 'disabled' | 'suspended' | 'deleted' | 'incomplete'
   region?: string

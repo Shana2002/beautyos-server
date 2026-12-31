@@ -34,7 +34,7 @@ export async function inviteStaff(page, cfg, rows) {
   return link
 }
 
-export async function checkStaff(page, link, shot, app) {
+export async function checkStaff(page, link, shot, app, checkReceipt) {
   const password = 'Local-staff-' + crypto.randomUUID()
   const click = (name) => button(page, name).click()
   const go = async (name) => {
@@ -139,6 +139,9 @@ export async function checkStaff(page, link, shot, app) {
   await button(page, 'Check and retry').waitFor()
   await click('Check and retry')
   await page.getByRole('heading', { name: /Receipt #FS-/ }).waitFor()
+  await checkReceipt()
+  await fits()
+  await shot('branding-staff-receipt')
   const writes = calls.filter((c) => c.op === 'issue_invoice')
   const checks = calls.filter((c) => c.op === 'posting_result')
   assert.equal(writes.length, 1)
@@ -146,6 +149,8 @@ export async function checkStaff(page, link, shot, app) {
   assert.deepEqual(checks[0].body, { ...writes[0].body, operation: 'issue_invoice' })
   await go('My bills & payments')
   await page.locator('.record').click()
+  await checkReceipt()
+  await fits()
   await click('Report billing mistake')
   await select('What went wrong?').selectOption('quantity')
   await page.getByLabel('What should change?').fill('Check the hair oil quantity')

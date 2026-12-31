@@ -24,6 +24,7 @@ import { useCustomers } from './Customers'
 import { Find, Person } from './Directory'
 import { DetailHeading } from './recordPosition'
 import { useShop } from './shop'
+import { Brand } from './Brand'
 import { useStaffData } from './staffRequests'
 import { StaffPayment } from './StaffPayment'
 import { Lines } from './Transactions'
@@ -260,6 +261,7 @@ export function StaffCheckout({
           </button>
         </header>
         <section className="panel narrow staff-stack">
+          <Brand placement="receipt" />
           <h2>{shop.displayName}</h2>
           <p role="status">
             {paymentStatus(sale)} · {sale.cashier}

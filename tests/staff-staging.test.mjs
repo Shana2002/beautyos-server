@@ -39,6 +39,27 @@ test('only local development and the staging preview can run without SQLCipher',
   assert.equal(database({ ...shop, environment: 'local' }).encrypted, false)
 })
 
+test('a logo revision keeps staff data bound to the same salon and rejects unrelated files', () => {
+  const saved = (logoUrl) =>
+    readBinding(
+      JSON.stringify({
+        code: 'TEST-01',
+        shop: { ...shop, configVersion: 2, branding: { ...shop.branding, logoUrl } },
+      }),
+      'staging',
+    )
+  const prefix = shop.apiOrigin + '/api/branding/' + shop.installationId + '/'
+  const logoUrl = prefix + 'logo-' + 'a'.repeat(64) + '.png'
+  const next = verify({ code: 'TEST-01', shop }, saved(logoUrl).shop)
+  assert.equal(next.shop.branding.logoUrl, logoUrl)
+  assert.deepEqual(database(next.shop), database(shop))
+  assert.equal(saved(prefix + 'Salon_1.webp').shop.branding.logoUrl, prefix + 'Salon_1.webp')
+  assert.throws(() => saved(logoUrl.replace(shop.installationId, 'b'.repeat(24))))
+  assert.throws(() => saved(prefix + '../another/logo.png'))
+  assert.throws(() => saved(prefix + 'logo.svg'))
+  assert.throws(() => saved(prefix + 'logo.png?other=1'))
+})
+
 test('staging activation and staff requests stay bound to the selected installation', async (t) => {
   const raw = JSON.stringify({ code: 'TEST-01', shop })
   const selected = readBinding(raw, 'staging')

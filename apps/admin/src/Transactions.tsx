@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useShop } from './shop'
+import { Brand } from './Brand'
 import { Back, DateField, Grid, Row, Badge, Find, type ReportReturn } from './Directory'
 import { DetailHeading, useRecordReturn } from './recordPosition'
 import { salonDay, dateLabel, expenseTotals } from '@beautyos/shared'
@@ -212,6 +213,7 @@ export function Transactions({
             <p>
               {dateLabel(salonDay(new Date(bill.posted_at)), 'long')} · {bill.cashier}
             </p>
+            <Brand placement="receipt" />
             <strong>{shop.displayName}</strong>
             <Lines bill={bill} />
             <p>{shop.branding.receiptFooter}</p>

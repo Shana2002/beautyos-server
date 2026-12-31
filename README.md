@@ -33,6 +33,10 @@ pnpm dev
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
 
+## Salon branding
+
+In the operator portal, open **Shops → Edit branding** to [upload a salon logo](docs/operations.md#customize-a-salon), preview the accent color and set the receipt footer. Save the changes, then reload the salon website or reconnect the staff app.
+
 ## First sign-in and setup
 
 After an administrator enrolls an authenticator and verifies the first sign-in, **Setup & tour** opens for that salon. Returning administrators can open it from the sidebar or the mobile **Menu**.

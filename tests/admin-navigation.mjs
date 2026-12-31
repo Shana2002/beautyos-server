@@ -66,6 +66,117 @@ async function checkHistory(page, paths, selector) {
   }
 }
 
+async function checkBrandEditor(page) {
+  const port = new URL(page.url()).port
+  const context = page.context()
+  const editor = page.locator('.op-editor')
+  const picker = editor.locator('input[type=file]')
+  const edit = button(page, 'Edit branding')
+  const save = button(editor, 'Save branding')
+  const identity = page.locator('.op-identity img')
+  const tab = await context.newPage()
+  try {
+    await edit.click()
+    await picker.setInputFiles({
+      name: 'bad.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('not an image'),
+    })
+    await editor
+      .getByRole('alert')
+      .filter({ hasText: /Choose a PNG/ })
+      .waitFor()
+    await picker.setInputFiles({
+      name: 'too-large.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+    })
+    await editor.getByRole('alert').filter({ hasText: /5 MB/ }).waitFor()
+    const jpg = await page.evaluate(() => document.createElement('canvas').toDataURL('image/jpeg'))
+    await picker.setInputFiles({
+      name: 'unsaved.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from(jpg.split(',')[1], 'base64'),
+    })
+    await editor.getByText(/unsaved.jpg/).waitFor()
+    await button(editor, 'Cancel').click()
+    await edit.click()
+    await editor.getByAltText('BeautyOS default').waitFor()
+    await picker.setInputFiles('apps/admin/public/apple-touch-icon.png')
+    await editor.getByText(/Ready to save/).waitFor()
+    await editor.getByAltText('Shop logo').evaluate((img) => img.decode())
+    await page.setViewportSize({ width: 390, height: 844 })
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await editor.screenshot({ path: '.local/visual/branding-compact.png' })
+    await page.setViewportSize({ width: 1400, height: 960 })
+    await editor.screenshot({ path: '.local/visual/branding.png' })
+    await save.click()
+    await identity.evaluate((img) => img.decode())
+    const first = await identity.getAttribute('src')
+    assert.match(first, /\/api\/branding\/[a-f0-9]{24}\/logo-[a-f0-9]{64}\.png$/)
+    await tab.goto('http://neshe-beauty.localhost:' + port + '/staff')
+    const brand = tab.locator('img.brand')
+    await brand.evaluate((img) => img.decode())
+    assert.equal(await brand.getAttribute('src'), first)
+    await tab.route(first, (route) => route.fulfill({ contentType: 'image/png', body: 'broken' }), {
+      times: 1,
+    })
+    await tab.reload()
+    await tab.locator('picture.brand img').evaluate((img) => img.decode())
+    await edit.click()
+    const wide = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1024
+      canvas.height = 320
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#765432'
+      ctx.font = 'bold 122px Manrope'
+      ctx.fillText('Neshe Beauty', 65, 195)
+      return canvas.toDataURL('image/webp').split(',')[1]
+    })
+    const wideLogo = {
+      name: 'Wide logo.webp',
+      mimeType: 'image/webp',
+      buffer: Buffer.from(wide, 'base64'),
+    }
+    await picker.setInputFiles(wideLogo)
+    await editor.getByText(/Ready to save/).waitFor()
+    await save.click()
+    await edit.waitFor()
+    await identity.evaluate((img) => img.decode())
+    const second = await identity.getAttribute('src')
+    assert.notEqual(second, first)
+    await tab.reload()
+    await brand.evaluate((img) => img.decode())
+    assert.deepEqual(
+      await brand.evaluate((img) => [img.naturalWidth, img.naturalHeight]),
+      [512, 160],
+    )
+    await tab.screenshot({ path: '.local/visual/branding-sign-in.png' })
+    await edit.click()
+    await button(editor, 'Use default').click()
+    await editor.getByAltText('BeautyOS default').waitFor()
+    await save.click()
+    await edit.waitFor()
+    await tab.reload()
+    await tab.locator('picture.brand').waitFor()
+    assert.equal(await identity.count(), 0)
+    // Reusing the same artwork should restore the same URL for the salon and receipt checks.
+    await edit.click()
+    await picker.setInputFiles(wideLogo)
+    await editor.getByText(/Ready to save/).waitFor()
+    await editor.getByLabel('Receipt footer').fill('Thank you for visiting Neshe Beauty')
+    await save.click()
+    await identity.evaluate((img) => img.decode())
+    assert.equal(await identity.getAttribute('src'), second)
+    console.log(
+      'Operator upload, preview, replace, responsive branding, sign-in, fallback and reset passed',
+    )
+  } finally {
+    await tab.close()
+  }
+}
+
 export async function checkOperator(page, cfg) {
   await checkHistory(page, operatorPaths, '.ops')
   const history = page.getByLabel('Search release history')
@@ -98,6 +209,7 @@ export async function checkOperator(page, cfg) {
   await button(page, 'Cancel').click()
   assert(await edit.evaluate((el) => el === document.activeElement))
   assert(await status.isEnabled())
+  await checkBrandEditor(page)
   await link(page, 'View releases').click()
   await current(page, 'Releases', operatorPaths)
   await nav(page, 'Setup queue').click()
@@ -373,6 +485,7 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     otherUrl.hostname = other.host
     await tab.goto(otherUrl.href)
     await tab.locator('[name=email]').waitFor()
+    await tab.locator('picture.brand').waitFor()
     assert.equal(await tab.locator('.shell').count(), 0)
     assert.equal(await tab.title(), other.name + ' · BeautyOS')
     const inbox = join(cfg.root, 'inbox')
