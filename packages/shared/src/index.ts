@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { connect, type Client } from './client.ts'
 export { connect, type Client }
+export { minPasswordLength } from './password.ts'
 import type { Database } from './database.ts'
 
 import { binding, validateShop, type Shop } from './shop.ts'

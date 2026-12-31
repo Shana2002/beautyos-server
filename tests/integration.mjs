@@ -322,7 +322,9 @@ async function main() {
     429,
   )
   const reset = await call(a.host, 'v1/auth/link', { token: await tokenFor(a) })
-  await call(a.host, 'v1/auth/password', { password: 'Anu-Recovered!2026' }, reset.cookie)
+  const replacement = 'Test!7' + uuid().slice(-2)
+  await call(a.host, 'v1/auth/password', { password: replacement.slice(0, 7) }, reset.cookie, 400)
+  await call(a.host, 'v1/auth/password', { password: replacement }, reset.cookie)
   await call('api.localhost', 'v1/operations/my_access', {}, '', 401, alice.auth)
   await call(
     b.host,

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { minPasswordLength } from '../shared/src/password.ts'
 import { slug, shopName, environment } from '../shared/src/shop.ts'
 import type { Database } from '../shared/src/database.ts'
 export type Operations = Database['public']['Functions']
@@ -19,6 +20,6 @@ export const registration = z
 export type Registration = z.infer<typeof registration>
 export const password = z
   .string()
-  .min(12)
+  .min(minPasswordLength)
   .max(256)
   .refine((x) => /\S/.test(x) && new Set(x).size >= 6)

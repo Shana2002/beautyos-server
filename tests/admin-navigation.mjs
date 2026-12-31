@@ -628,9 +628,18 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await verify()
     await tab.locator('[name=repeat]').waitFor()
     assert.equal(new URL(tab.url()).hash, '')
-    const replacement = 'Updated-local-' + crypto.randomUUID()
-    await tab.locator('[name=password]').fill(replacement)
-    await tab.locator('[name=repeat]').fill(replacement)
+    assert.equal(
+      await tab.locator('[name=password]').getAttribute('placeholder'),
+      'At least 8 characters',
+    )
+    const replacement = 'Test!7' + crypto.randomUUID().slice(-2)
+    for (const field of ['password', 'repeat']) {
+      const input = tab.locator(`[name=${field}]`)
+      await input.fill(replacement.slice(0, 7))
+      assert(await input.evaluate((el) => el.validity.tooShort))
+      await input.fill(replacement)
+      assert(await input.evaluate((el) => el.validity.valid))
+    }
     await button(tab, 'Save password').click()
     await tab.locator('form .notice [role=status]').waitFor()
   } finally {

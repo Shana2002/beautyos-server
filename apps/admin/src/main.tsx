@@ -20,6 +20,7 @@ import {
   connect,
   ConnectionError,
   idleMs,
+  minPasswordLength,
   readAccess,
   signIn,
   type Client,
@@ -328,8 +329,10 @@ function Portal({
                     name="password"
                     type={show ? 'text' : 'password'}
                     autoComplete={link ? 'new-password' : 'current-password'}
-                    minLength={link ? 12 : 1}
-                    placeholder={link ? 'At least 12 characters' : 'Enter your password'}
+                    minLength={link ? minPasswordLength : 1}
+                    placeholder={
+                      link ? `At least ${minPasswordLength} characters` : 'Enter your password'
+                    }
                     required
                   />
                   <button
@@ -349,7 +352,7 @@ function Portal({
                     type="password"
                     autoComplete="new-password"
                     required
-                    minLength={12}
+                    minLength={minPasswordLength}
                   />
                 </label>
               )}
