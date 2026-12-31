@@ -58,7 +58,7 @@ export function useCustomers(
   }, [client, term, mode, tick])
   return { data, failed, ready: loadedTick === tick }
 }
-export function CustomersPage({ client }: { client: Client }) {
+export function CustomersPage({ client, staff = false }: { client: Client; staff?: boolean }) {
   const [mode, show] = useState<DirectoryMode>('search')
   const [term, search] = useState('')
   const [row, open] = useState<Customer | null>()
@@ -102,20 +102,22 @@ export function CustomersPage({ client }: { client: Client }) {
           ) : (
             <h2>{mode === 'birthdays' ? 'Upcoming birthdays' : 'Matching mobile numbers'}</h2>
           )}
-          <div className="segments">
-            {(['search', 'duplicates', 'birthdays'] as const).map((m, i) => (
-              <button
-                key={m}
-                aria-pressed={mode === m}
-                onClick={() => {
-                  show(m)
-                  say('')
-                }}
-              >
-                {['All', 'Shared mobiles', 'Birthdays'][i]}
-              </button>
-            ))}
-          </div>
+          {!staff && (
+            <div className="segments">
+              {(['search', 'duplicates', 'birthdays'] as const).map((m, i) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    show(m)
+                    say('')
+                  }}
+                >
+                  {['All', 'Shared mobiles', 'Birthdays'][i]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {notice && (
           <p role="status" className="suggestion hue2">

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { operatorPaths, salonPaths } from '../packages/shared/src/webRoutes.ts'
+import { operatorPaths, salonPaths, staffPaths } from '../packages/shared/src/webRoutes.ts'
 import { totp } from '../apps/api/auth.mjs'
 import { locked, privileged } from '../apps/worker/migrate.mjs'
 import { issueOperator } from '../apps/worker/provision.mjs'
@@ -76,6 +76,12 @@ export async function checkOperator(page, cfg) {
   await link(page, 'Neshe Beauty').click()
   await current(page, 'Shops', operatorPaths)
   await page.getByRole('heading', { name: 'Neshe Beauty' }).waitFor()
+  const staffLink = link(page, 'Staff web sign-in')
+  assert.equal(
+    await staffLink.getAttribute('href'),
+    'http://neshe-beauty.localhost:5173' + staffPaths.Today,
+  )
+  assert.equal(await staffLink.getAttribute('rel'), 'noreferrer')
   const status = page.getByLabel('Shop status')
   const search = page.getByLabel('Search shops')
   await status.selectOption('suspended')
@@ -123,7 +129,7 @@ export async function checkDocuments(app, host, cfg) {
   const get = (host, url, headers = {}) =>
     app.inject({ method: 'GET', url, headers: { host, ...headers } })
   for (const [domain, other, paths] of [
-    [host, admin, salonPaths],
+    [host, admin, { ...salonPaths, ...staffPaths }],
     [admin, host, operatorPaths],
   ]) {
     for (const route of Object.values(paths)) {
@@ -159,6 +165,7 @@ export async function checkDocuments(app, host, cfg) {
       for (const status of ['disabled', 'suspended', 'incomplete']) {
         await setStatus(status)
         assert.equal((await get(host, '/bills')).statusCode, 404)
+        assert.equal((await get(host, '/staff')).statusCode, 404)
         assert.equal((await get(host, '/welcome')).statusCode, status === 'incomplete' ? 200 : 404)
       }
     } finally {

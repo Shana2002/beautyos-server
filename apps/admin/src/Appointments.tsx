@@ -11,7 +11,8 @@ import {
 } from './Directory'
 import { DetailHeading } from './recordPosition'
 import { bookingOptions, statusOf, timeLabel, maskMobile } from '@beautyos/shared'
-import { Check, Circle, Plus, RefreshCw } from 'lucide-react'
+import { Check, Circle, Plus, RefreshCw, ShoppingBag } from 'lucide-react'
+import { Destination, staffPaths } from './navigation'
 import {
   actionLabel,
   bookVisit,
@@ -39,11 +40,13 @@ export function AppointmentsPage({
   initialDay,
   source,
   guide,
+  staff,
 }: {
   client: Client
   initialDay?: string
   source?: ReportReturn
   guide?: ReactNode
+  staff?: { id: string; hasDraft: boolean; openBill: (visit: Visit) => Promise<void> }
 }) {
   const [day, go] = useState(() => initialDay ?? salonDay())
   const [tick, reload] = useState(0)
@@ -106,6 +109,12 @@ export function AppointmentsPage({
   }
   const [selected, select] = useState('')
   const [manage, toggle] = useState(false)
+  const [mine, setMine] = useState(false)
+  const visits =
+    data?.visits.filter(
+      (v) => !staff || !mine || v.lines.some((line) => line.employee_id === staff.id),
+    ) ?? []
+  const shift = staff && data?.roster.find((person) => person.id === staff.id)
   const visit = data?.visits.find((v) => v.id === selected)
   const close = () => {
     select('')
@@ -122,12 +131,25 @@ export function AppointmentsPage({
         ? 'Staff availability'
         : visit
           ? 'Appointment'
-          : 'Appointments'
+          : staff && day === salonDay()
+            ? 'Today'
+            : 'Appointments'
   return (
     <>
       {booking === undefined && !visit && !manage && guide}
       <header>
-        {source ? <DetailHeading>{title}</DetailHeading> : <h1>{title}</h1>}
+        {source ? (
+          <DetailHeading>{title}</DetailHeading>
+        ) : shift && !visit && booking === undefined ? (
+          <div>
+            <h1>{title}</h1>
+            <small>
+              {shift.name} · Shift {timeLabel(shift.start)} – {timeLabel(shift.end)}
+            </small>
+          </div>
+        ) : (
+          <h1>{title}</h1>
+        )}
         <div className="catalog-actions">
           {booking !== undefined ? (
             <button disabled={busy} onClick={close}>
@@ -143,6 +165,12 @@ export function AppointmentsPage({
                 change={(d) => !busy && navigate(d || salonDay())}
                 guide="calendar"
               />
+              {staff && (
+                <Destination to={staffPaths['New bill']}>
+                  <ShoppingBag size={17} />
+                  {staff.hasDraft ? 'Resume bill' : 'New bill'}
+                </Destination>
+              )}
               <button className="primary" disabled={!data || busy} onClick={() => edit(null)}>
                 <Plus size={17} />
                 New appointment
@@ -210,6 +238,17 @@ export function AppointmentsPage({
                 {visit.status === 'booked' && (
                   <button onClick={() => edit(visit)}>Reschedule</button>
                 )}
+                {staff &&
+                  visit.status === 'completed' &&
+                  !visit.receipt &&
+                  !visit.outstanding &&
+                  (staff.hasDraft ? (
+                    <p>Finish or clear the current bill in New bill first.</p>
+                  ) : (
+                    <button className="primary" onClick={() => run(() => staff.openBill(visit))}>
+                      {visit.bill_id ? 'Open bill' : 'Create bill'}
+                    </button>
+                  ))}
               </div>
             </section>
           ) : (
@@ -217,7 +256,18 @@ export function AppointmentsPage({
               <div className="record-tools">
                 <h2>{day === salonDay() ? 'Today’s schedule' : 'Daily schedule'}</h2>
                 <div className="catalog-actions">
-                  <button onClick={() => toggle(true)}>Staff availability</button>
+                  {staff ? (
+                    <div className="segments">
+                      <button aria-pressed={!mine} onClick={() => setMine(false)}>
+                        All staff
+                      </button>
+                      <button aria-pressed={mine} onClick={() => setMine(true)}>
+                        My appointments
+                      </button>
+                    </div>
+                  ) : (
+                    <button onClick={() => toggle(true)}>Staff availability</button>
+                  )}
                   <button aria-label="Refresh" onClick={refresh}>
                     <RefreshCw size={17} />
                   </button>
@@ -226,9 +276,15 @@ export function AppointmentsPage({
               <Grid
                 columns={['Time', 'Customer', 'Service', 'Stylist', 'Status']}
                 widths=".85fr 1.4fr 1.5fr 1fr 1.25fr"
-                empty={!data.visits.length ? 'No appointments for this date.' : ''}
+                empty={
+                  !visits.length
+                    ? mine
+                      ? 'No appointments assigned to you for this date.'
+                      : 'No appointments for this date.'
+                    : ''
+                }
               >
-                {data.visits.map((v, i) => (
+                {visits.map((v, i) => (
                   <Row key={v.id} open={() => select(v.id)}>
                     <b>{timeLabel(localTime(v.starts_at))}</b>
                     <Person name={v.customer} index={i} />

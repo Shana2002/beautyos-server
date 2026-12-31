@@ -1,0 +1,153 @@
+.staff-web main {
+  overflow-wrap: anywhere;
+}
+.staff-web .find svg {
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.staff-web aside nav a {
+  text-align: left;
+  gap: 12px;
+  padding-inline: 14px;
+}
+.staff-web header .destination {
+  font-size: 14px;
+  min-height: 46px;
+}
+.staff-web nav a:nth-child(6) {
+  margin-top: 0;
+}
+.staff-web nav a:nth-child(6):before {
+  content: none;
+}
+.staff-web main :is(input, select, fieldset, form, label) {
+  min-width: 0;
+}
+.staff-web main :is(button, .destination) {
+  min-height: 44px;
+}
+.staff-web main small {
+  color: var(--muted);
+}
+.staff-draft {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+.staff-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(345px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.staff-row,
+.staff-stack,
+.staff-line {
+  display: flex;
+  min-width: 0;
+  gap: 16px;
+}
+.staff-row {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.staff-row button,
+.staff-line button {
+  padding: 9px 13px;
+  font-size: 14px;
+}
+.staff-row select {
+  flex: 1;
+}
+.staff-stack,
+.staff-line {
+  flex-direction: column;
+}
+.staff-web fieldset.staff-stack {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.staff-stack h2,
+.staff-pair h2 {
+  margin: 0;
+}
+.staff-stack .find {
+  width: 100%;
+  max-width: none;
+}
+.staff-line {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  gap: 10px;
+}
+.staff-line form {
+  padding: 18px;
+  background: var(--ivory);
+  border-radius: 10px;
+}
+.staff-results {
+  overflow: auto;
+  max-height: 55dvh;
+  scrollbar-color: var(--outline) transparent;
+}
+.staff-results button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  padding: 15px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.staff-results button:focus-visible {
+  outline-offset: -3px;
+}
+.staff-results button > span:first-child {
+  flex: 1;
+}
+.staff-results button > span + span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.staff-results small,
+.staff-stack small {
+  font-weight: 400;
+}
+.staff-stack .stat,
+.staff-pair .stat {
+  margin: 0;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.staff-web .staff-pair .total {
+  font:
+    700 21px/1.35 Manrope,
+    sans-serif;
+}
+.staff-web .segments {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .staff-pair {
+    gap: 16px;
+  }
+  .staff-pair .panel {
+    padding: 18px;
+  }
+}
+@media (max-width: 780px) {
+  .staff-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .staff-results {
+    max-height: 32dvh;
+  }
+  .staff-web .staff-pair .total {
+    font-size: 19px;
+  }
+}

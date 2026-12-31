@@ -386,7 +386,11 @@ function Guide({ local }: { local: boolean }) {
         Choose a shop and select Edit branding. Save the name, color, logo filename and receipt
         footer. Use a file approved on the server. Refresh to check the result.
       </p>
-      <h3>Connect a tablet</h3>
+      <h3>Staff sign-in</h3>
+      <p>
+        In Shops, select the salon and copy the Staff web sign-in link under Access. Staff use their
+        own email and password at that address.
+      </p>
       <p>
         Download the QR or copy the shop code. In the BeautyOS staff app, scan or enter it. Confirm
         the shop name and sign in with a staff account.

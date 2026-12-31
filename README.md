@@ -45,7 +45,19 @@ After an administrator enrolls an authenticator and verifies the first sign-in, 
 
 **Take a tour** highlights the live catalog, booking calendar and reports. **Show me** moves focus to the relevant control. Try **View report**, **Monthly** and **Sales** to trace a total to the bills behind it. Use **Back**, **Next** or Escape at any time. The tour creates no sample records.
 
+## Staff access on the web
+
+1. In **Employees**, an administrator invites an active employee with **Staff** access. The employee sets a password from the invitation. Existing staff can use their current credentials.
+2. Open the salon’s web address or bookmark `/staff` there, for example [Flash Studio staff](http://flash.localhost:5173/staff) in local development. Operators can copy the **Staff web sign-in** link under **Shops → Access**. Check the salon name and sign in with your own email and password. The shop QR code is only for connecting the mobile app.
+3. Use **Today** to book a visit, check in the customer and complete the service. **Create bill** brings the customer, services and performers into checkout. For a walk-in, use **New bill**. Open the drawer in **Cash** before taking payment.
+4. Review items and employees, select **Take payment**, enter cash or transfer details and choose **Review payment**. Confirm once. If confirmation is interrupted, keep the tab open and use **Check and retry**. After a reload or sign-out, check **My bills & payments** or **My expenses** before repeating a transaction.
+5. Staff can see their own transactions posted today in Colombo time. On a paid bill, select **Report billing mistake** to request owner review. Use **Cash** to submit a closing count. An administrator verifies transfers, decides corrections and closes the drawer.
+
+Web checkout requires a connection. Bill and expense drafts stay in memory while you move between staff pages. Reloading, signing out or ending the session clears them. Use the mobile app when you need offline sync. On a shared computer, sign out before handing it to another employee.
+
 ## Checking and correcting bills
+
+In the staff app, follow these steps.
 
 1. In **New bill**, adding the same item again asks for confirmation. **Undo** restores the previous draft, including the customer and any price changes. It covers the most recent edit in the current session and expires when the payment is saved, including offline.
 2. Choose **Take payment**, enter cash or bank details and select **Review bill**. Check the customer, employees, repeated items, prices and change before confirming. Bank transfers still need verification.

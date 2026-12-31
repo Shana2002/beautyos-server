@@ -4,6 +4,7 @@ import {
   operatorPaths,
   readTarget,
   salonPaths,
+  staffPaths,
   salonURL,
   webRoutes,
 } from '../apps/admin/src/navigation'
@@ -23,6 +24,7 @@ for (const query of [
   assert.equal(salonURL('Reports', readTarget('Reports', query)), '/reports')
 assert.deepEqual(readTarget('Bills & payments', '?record=bad&day=2024-01-01'), {})
 const { Workspace } = require('../apps/admin/src/Workspace')
+const { default: StaffWorkspace } = require('../apps/admin/src/StaffWorkspace')
 const { ShopContext } = require('../apps/admin/src/shop')
 const { Operator } = require('../apps/admin/src/Operator')
 const { ShopDirectory } = require('../apps/admin/src/ShopDirectory')
@@ -105,3 +107,24 @@ for (const [page, path] of Object.entries(salonPaths)) {
   )
   assert.ok(markup.includes('Flash Studio') && /<main tabindex="-1">/i.test(markup), page)
 }
+for (const path of Object.values(staffPaths)) {
+  const markup = render(
+    <ShopContext.Provider value={s}>
+      <StaffWorkspace me={{ name: 'Studio stylist', role: 'staff' }} client={{}} />
+    </ShopContext.Provider>,
+    path,
+    { ...salonPaths, ...staffPaths },
+  )
+  assert.match(markup, /aria-label="Staff"/)
+  assert.equal(markup.match(/aria-current="page"/g)?.length, 1)
+  assert.ok(
+    markup.match(/<a [^>]*aria-current="page"[^>]*>/)?.[0].includes('href="' + path + '"'),
+    path,
+  )
+  assert.doesNotMatch(markup, /href="\/(reports|employees|cash-bank|setup-tour|catalog)"/)
+}
+assert.match(render(<ShopDirectory data={data} />), /href="http:\/\/flash\.localhost:5173\/staff"/)
+assert.doesNotMatch(
+  render(<ShopDirectory data={{ ...data, shops: [{ ...s, status: 'suspended' }] }} />),
+  /Staff web sign-in/,
+)

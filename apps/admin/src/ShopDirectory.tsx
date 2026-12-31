@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { branding, initials, shopName } from '@beautyos/shared'
 import { accentColors, luminance } from './branding'
-import { Destination, operatorPaths } from './navigation'
+import { Destination, operatorPaths, staffPaths } from './navigation'
 import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
 
 type Props = {
@@ -96,6 +96,12 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
       </div>
     )
   const local = data.environment === 'local'
+  const shopURL =
+    shop?.status === 'active'
+      ? local
+        ? 'http://' + shop.host + ':5173'
+        : 'https://' + shop.host
+      : undefined
   return (
     <div className="op-directory">
       <div className="op-list">
@@ -164,12 +170,8 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                 <h2>{shop.displayName}</h2>
                 <span className={'op-badge ' + shop.status}>{shop.status}</span>
               </div>
-              {shop.status === 'active' ? (
-                <a
-                  href={local ? 'http://' + shop.host + ':5173' : 'https://' + shop.host}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+              {shopURL ? (
+                <a href={shopURL} target="_blank" rel="noreferrer">
                   {shop.host} <ArrowUpRight size={15} />
                 </a>
               ) : (
@@ -276,6 +278,11 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                       Access
                     </h3>
                     <p>{shop.host}</p>
+                    {shopURL && (
+                      <a href={shopURL + staffPaths.Today} target="_blank" rel="noreferrer">
+                        Staff web sign-in <ArrowUpRight size={15} />
+                      </a>
+                    )}
                   </div>
                   <div className="op-actions">
                     {accessActions[shop.status].map(([action, Icon]) => (

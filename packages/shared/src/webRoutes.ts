@@ -12,6 +12,15 @@ export const salonPaths = {
   'Setup & tour': '/setup-tour',
 } as const
 
+export const staffPaths = {
+  Today: '/staff',
+  'New bill': '/staff/bill',
+  'Customer directory': '/staff/customers',
+  'My bills & payments': '/staff/bills',
+  'My expenses': '/staff/expenses',
+  Cash: '/staff/cash',
+} as const
+
 export const operatorPaths = {
   Shops: '/shops',
   'Setup queue': '/setup-queue',
