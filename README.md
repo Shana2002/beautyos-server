@@ -27,11 +27,25 @@ pnpm dev
 ```
 
 1. Open [Operator sign in](http://admin.localhost:5173). Choose Open local demo or use the single-use token printed by the local process. The local demo is restricted to the loopback development service. It controls real local fixtures.
-2. Open the .eml files in `.local/dev/inbox` in a text editor. Use the full welcome URL including its fragment. Each invitation lasts one hour and can be opened once. Set a unique password of at least 8 characters with at least 6 distinct characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
+2. Open the owner invitation from `.local/dev/inbox` in an email reader. Check the salon name and choose **Set up my account**. You can also copy the full welcome URL, including the fragment after `#`, from the plain-text part. Each invitation works once and expires one hour after issue. Set a unique password of at least 8 characters with at least 6 distinct characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
 3. In Shops choose Add shop. Enter Orchid Salon and an owner email. Check the slug and select Create new on this server. Review, Confirm and queue, then refresh Setup queue. View shop shows the code and QR. Each new database starts with an owner reservation and reference settings only. Check physical names with `pnpm shops:status` and compare the installation suffixes.
 4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+### Account emails
+
+Local development captures each message as an `.eml` file in `.local/dev/inbox`. No external email is sent. The HTML and plain-text versions lead to the same salon.
+
+| Trigger | Email action |
+| --- | --- |
+| Operator creates a salon | The owner chooses **Set up my account**. |
+| Administrator invites an employee | The team member chooses **Accept invitation**. |
+| User chooses **Forgot password?** | The account holder chooses **Reset password**. |
+| Administrator requests a staff reset in **Employees** | The message identifies the administrator request and offers **Reset password**. |
+| Password saved during setup or recovery | An account-ready or password-change confirmation links to **Sign in**. It contains no access token. |
+
+The worker skips expired or used links. If a team invitation expires, reopen the unlinked employee in **Employees** and send a fresh invitation. For an existing account, use **Forgot password?** on the correct salon’s sign-in page.
 
 ## Product identity
 

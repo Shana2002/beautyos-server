@@ -6,7 +6,7 @@ import QRCode from 'qrcode'
 import { z } from 'zod'
 import { hash, open, seal, one, requireThat, token } from '../../packages/db/runtime.mjs'
 import { password } from '../../packages/db/contract.ts'
-import { queueInvite } from './mail.mjs'
+import { queueInvite, queuePasswordNotice } from './mail.mjs'
 const derive = promisify(scrypt)
 let hashing = 0
 export async function encode(value, salt = token()) {
@@ -207,6 +207,7 @@ export async function auth(c, cfg, s, req, reply, mobile, action) {
     await c.query('delete from identity.sessions where user_id=$1', [a.user_id])
     await c.query('update identity.links set used=true where email=$1', [a.email])
     await audit(c, 'password.changed', a.user_id)
+    await queuePasswordNotice(c, cfg, s, a)
     return { ok: true }
   }
   const label = s.installation + '/' + a.user_id

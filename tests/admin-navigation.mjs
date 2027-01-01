@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { operatorPaths, salonPaths, staffPaths } from '../packages/shared/src/webRoutes.ts'
 import { totp } from '../apps/api/auth.mjs'
 import { locked, privileged } from '../apps/worker/migrate.mjs'
 import { issueOperator } from '../apps/worker/provision.mjs'
-import { deliver } from '../apps/worker/mail.mjs'
+import { inboxMail, nextMail } from './account-mail.mjs'
 import { using } from '../packages/db/runtime.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -166,7 +166,9 @@ async function checkBrandEditor(page) {
     await tab.screenshot({ path: '.local/visual/beautyledger-desktop.png' })
     await tab.setViewportSize({ width: 390, height: 844 })
     await tab.waitForFunction(() =>
-      document.querySelector('picture.brand img')?.currentSrc.endsWith('/BeautyLedger_Wordmark.svg'),
+      document
+        .querySelector('picture.brand img')
+        ?.currentSrc.endsWith('/BeautyLedger_Wordmark.svg'),
     )
     await restored.evaluate((img) => img.decode())
     assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -514,10 +516,9 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     assert.equal(await tab.locator('.shell').count(), 0)
     assert.equal(await tab.title(), other.name + ' · BeautyLedger')
     const inbox = join(cfg.root, 'inbox')
-    const invitation = readdirSync(inbox)
-      .map((file) => readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1))
-      .find((url) => new URL(url).hostname === other.host)
-    const welcome = new URL(invitation)
+    const welcome = readdirSync(inbox)
+      .map((file) => inboxMail(cfg, file).url)
+      .find((url) => url.hostname === other.host && url.hash.startsWith('#type=invite&'))
     welcome.port = otherUrl.port
     await tab.goto(welcome.href)
     const alternate = 'Second-local-' + crypto.randomUUID()
@@ -614,14 +615,8 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     tab.once('dialog', (d) => d.accept('owner@example.test'))
     await button(tab, 'Forgot password?').click()
     await tab.getByText(/If this account is eligible/).waitFor()
-    const mail = await deliver(cfg, shop)
-    assert(mail)
-    const reset = new URL(
-      readFileSync(join(cfg.root, 'inbox', mail + '.eml'), 'utf8')
-        .trim()
-        .split('\n')
-        .at(-1),
-    )
+    const { url: reset, headers } = await nextMail(cfg, shop, 'Reset password')
+    assert.match(headers, /Subject: Reset your BeautyLedger password/)
     reset.port = new URL(receipt).port
     reset.pathname = '/'
     await tab.goto(reset.href)

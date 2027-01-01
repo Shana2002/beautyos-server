@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { deliver } from '../apps/worker/mail.mjs'
+import { nextMail } from './account-mail.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { using } from '../packages/db/runtime.mjs'
 import { staffPaths } from '../packages/shared/src/webRoutes.ts'
@@ -22,14 +20,7 @@ export async function inviteStaff(page, cfg, rows) {
   assert.equal(await page.getByRole('combobox', { name: 'Access' }).inputValue(), 'staff')
   await button(page, 'Send invitation').click()
   await page.getByRole('status').filter({ hasText: 'Invitation sent.' }).waitFor()
-  const mail = await deliver(cfg, shop)
-  assert(mail)
-  const link = new URL(
-    readFileSync(join(cfg.root, 'inbox', mail + '.eml'), 'utf8')
-      .trim()
-      .split('\n')
-      .at(-1),
-  )
+  const { url: link } = await nextMail(cfg, shop, 'Accept invitation')
   link.port = origin.port
   await nav(page, '/expenses').click()
   await page.getByRole('heading', { level: 1, name: 'Expenses', exact: true }).waitFor()

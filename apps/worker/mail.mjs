@@ -5,7 +5,9 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { one, tx, open, requireThat, binding, using } from '../../packages/db/runtime.mjs'
+import { one, tx, open, requireThat, binding, using, hash } from '../../packages/db/runtime.mjs'
+import { salonOrigin } from '../api/mail.mjs'
+import { accountEmail } from './account-email.mjs'
 import { privileged } from './migrate.mjs'
 export async function catcher(cfg) {
   requireThat(cfg.env === 'local', 403)
@@ -17,12 +19,13 @@ export async function catcher(cfg) {
     let message
     createInterface({ input: socket }).on('line', (line) => {
       if (message && line !== '.') {
-        message.push(line)
+        message.push(line.startsWith('..') ? line.slice(1) : line)
         return
       }
       if (message) {
         const id = message.join('\n').match(/Message-ID: <([0-9a-f-]+)@/)?.[1]
-        if (id) writeFileSync(join(inbox, id + '.eml'), message.join('\n'), { mode: 0o600 })
+        if (id)
+          writeFileSync(join(inbox, id + '.eml'), message.join('\r\n') + '\r\n', { mode: 0o600 })
         message = null
       }
       if (line === 'DATA') {
@@ -37,11 +40,50 @@ export async function catcher(cfg) {
   cfg.mailPort = service.address().port
   return service
 }
-async function send(cfg, row, url) {
+function part(type, value) {
+  const body = value.replace(/\r?\n/g, '\r\n')
+  const plain = type === 'plain' && /^[\x20-\x7e\r\n]+$/.test(body)
+  return [
+    'Content-Type: text/' + type + '; charset=UTF-8',
+    'Content-Transfer-Encoding: ' + (plain ? '7bit' : 'base64'),
+    '',
+    plain
+      ? body
+      : Buffer.from(body)
+          .toString('base64')
+          .match(/.{1,76}/g)
+          .join('\r\n'),
+  ].join('\r\n')
+}
+
+export function messageData(cfg, row, from, { subject, text, html }) {
+  requireThat([from, row.recipient].every((address) => /^[^\s<>@,]+@[^\s<>@,]+$/.test(address)))
+  requireThat(!/[\r\n]/.test(subject + row.id + cfg.base))
+  const boundary = 'bl_' + row.id
+  return [
+    'Message-ID: <' + row.id + '@' + cfg.base + '>',
+    'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),
+    `From: ${appName} <${from}>`,
+    'To: ' + row.recipient,
+    'Subject: ' + subject,
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+    '',
+    '--' + boundary,
+    part('plain', text),
+    '--' + boundary,
+    part('html', html),
+    '--' + boundary + '--',
+  ]
+    .join('\r\n')
+    .replace(/^\./gm, '..')
+}
+
+async function send(cfg, row, message) {
   const local = cfg.env === 'local'
   const from = local ? 'beautyledger@example.test' : process.env.SMTP_FROM
   requireThat(!cfg.disposable || local)
-  requireThat(/^[^\s<>@]+@[^\s<>@]+$/.test(from) && !/[\r\n<>]/.test(row.recipient))
+  const data = messageData(cfg, row, from, message)
   const socket = local
     ? net.connect(cfg.mailPort, '127.0.0.1')
     : tls.connect({
@@ -74,22 +116,34 @@ async function send(cfg, row, url) {
     await expect('MAIL FROM:<' + from + '>')
     await expect('RCPT TO:<' + row.recipient + '>')
     await expect('DATA', 354)
-    await expect(
-      [
-        'Message-ID: <' + row.id + '@' + cfg.base + '>',
-        `From: ${appName} <${from}>`,
-        'To: ' + row.recipient,
-        `Subject: ${appName} account access`,
-        '',
-        'Open this one-time link within one hour.',
-        url,
-        '.',
-      ].join('\r\n'),
-    )
+    await expect(data + '\r\n.')
   } finally {
     socket.end('QUIT\r\n')
   }
 }
+
+// The original outbox already distinguishes the sender and purpose in its dedup keys.
+async function prepare(c, cfg, s, row) {
+  const [kind] = row.dedup.split('-')
+  const url = open(cfg, s.installation, row.envelope)
+  const origin = salonOrigin(cfg, s)
+  if (kind === 'ready' || kind === 'changed') {
+    requireThat(url === origin + '/')
+    return accountEmail(cfg, s, kind, url)
+  }
+  const purpose = kind === 'owner' || kind === 'invite' ? 'invite' : 'recovery'
+  const token = new URL(url).hash.split('&token=')[1]
+  requireThat(
+    /^[\w-]{43}$/.test(token) && url === origin + '/welcome#type=' + purpose + '&token=' + token,
+  )
+  const link = await one(
+    c,
+    'select expires from identity.links where digest=$1 and email=$2 and purpose=$3 and not used and expires>now()',
+    [hash(token), row.recipient, purpose],
+  )
+  if (link) return accountEmail(cfg, s, kind, url, link.expires)
+}
+
 export async function deliver(cfg, s) {
   const result = await using(privileged(cfg, s.dbname), (c) =>
     tx(c, async () => {
@@ -100,7 +154,15 @@ export async function deliver(cfg, s) {
       )
       if (!row) return
       try {
-        await send(cfg, row, open(cfg, s.installation, row.envelope))
+        const message = await prepare(c, cfg, s, row)
+        if (!message) {
+          // A retry may outlive the link or a later password change may have invalidated it.
+          await c.query("update identity.outbox set next_try=null,envelope='' where id=$1", [
+            row.id,
+          ])
+          return
+        }
+        await send(cfg, row, message)
         await c.query("update identity.outbox set delivered_at=now(),envelope='' where id=$1", [
           row.id,
         ])

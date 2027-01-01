@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { tick } from '../apps/worker/main.mjs'
+import { inboxMail, nextMail } from './account-mail.mjs'
 import { using } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
@@ -185,17 +186,23 @@ export async function browser(cfg, app, key) {
     }
     // Preserve the validated local API origin. Only the test browser uses the ephemeral port.
     const invitation = readdirSync(inbox)
-      .map((file) => new URL(readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1)))
-      .find((url) => url.hostname === salon.host)
-    invitation.port = String(port)
-    await checkDocuments(app, invitation.hostname, cfg)
-    await page.goto(invitation.href)
+      .map((file) => inboxMail(cfg, file))
+      .find((mail) => mail.url.hostname === salon.host)
+    await checkDocuments(app, invitation.url.hostname, cfg)
+    await page.goto('about:blank')
+    await page.setContent(invitation.html)
+    const accept = page.getByRole('link', { name: 'Set up my account', exact: true })
+    await accept.evaluate((a, port) => {
+      a.port = String(port)
+    }, port)
+    await accept.click()
     const password = 'Local-browser-' + crypto.randomUUID()
     await page.locator('[name=password]').fill(password)
     await page.locator('[name=repeat]').fill(password)
     assert.equal(new URL(page.url()).hash, '')
     await button('Save password').click()
     await page.locator('form .notice [role=status]').waitFor()
+    await nextMail(cfg, salon, 'Sign in')
     await page.locator('[name=email]').fill('owner@example.test')
     await page.locator('[name=password]').fill(password)
     await button('Sign in').click()
