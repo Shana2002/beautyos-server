@@ -17,7 +17,7 @@ export async function rehearse(cfg, a, b, add) {
     try {
       execFileSync(
         'git',
-        ['-c', 'user.name=BeautyOS fixture', '-c', 'user.email=test@example.test', ...args],
+        ['-c', 'user.name=BeautyLedger fixture', '-c', 'user.email=test@example.test', ...args],
         { cwd: repo, stdio: ['ignore', fd, 'inherit'] },
       )
     } finally {

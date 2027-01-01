@@ -4,10 +4,11 @@ import { z } from 'zod'
 import { existsSync } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { hash, id, token, one, requireThat, tx } from '../../packages/db/runtime.mjs'
+import { hash, id, one, requireThat, tx } from '../../packages/db/runtime.mjs'
 import { registration } from '../../packages/db/contract.ts'
 import { branding, logoFile, logoMaxEdge, shopName } from '../../packages/shared/src/shop.ts'
-import { cookie, readCookie } from './auth.mjs'
+import { cookie } from './auth.mjs'
+import { operatorAccess } from './operatorAuth.mjs'
 import { reserve, code } from './registration.mjs'
 import { reviewSms } from './sms.mjs'
 export const apiOrigin = (cfg) =>
@@ -103,36 +104,17 @@ export async function operator(cfg, pool, req, reply) {
   const c = await pool.connect()
   try {
     return await tx(c, async () => {
-      const demo = req.url === '/api/operator-demo'
-      if (demo)
-        requireThat(cfg.env === 'local' && req.headers['x-beautyos-preview'] === 'fixtures', 403)
-      const digest = hash(readCookie(cfg, req, 'operator'))
-      if (!demo && req.headers.authorization) {
-        const exchange = hash(req.headers.authorization.replace(/^Bearer /, ''))
-        requireThat(
-          await one(
-            c,
-            "delete from operators where digest=$1 and kind='exchange' and expires>now() returning kind",
-            [exchange],
-          ),
-          403,
-        )
-        const key = token()
-        await c.query("insert into operators values($1,'session',now()+interval '20 minutes')", [
-          hash(key),
-        ])
-        cookie(cfg, reply, 'operator', key, 1200)
-        await c.query("insert into audit(action) values('operator.login')")
-      } else if (!demo)
-        requireThat(
-          await one(
-            c,
-            "select kind from operators where digest=$1 and kind='session' and expires>now()",
-            [digest],
-          ),
-          403,
-        )
-      if (req.method === 'GET') return directory(c, cfg)
+      const { demo, digest, editing, signingIn, tokenAccess } = await operatorAccess(
+        c,
+        cfg,
+        req,
+        reply,
+      )
+      if (editing) return { ok: true }
+      if (req.method === 'GET' || signingIn) {
+        const account = await one(c, "select login_email from operators where kind='account'")
+        return { ...(await directory(c, cfg)), operatorEmail: account?.login_email, tokenAccess }
+      }
       const b = req.body
       if (b.smsReview) {
         requireThat(!demo, 403)

@@ -82,6 +82,22 @@ export function salonURL(section: Section, link: ReportLink = {}) {
   return salonPaths[section] + (params.size ? '?' + params : '')
 }
 
+// Keep safe anchors and equivalent query encodings in place without accepting extra parameters.
+export function matchesDestination(
+  location: Pick<Location, 'pathname' | 'search' | 'hash'>,
+  target: string,
+) {
+  const [path, search] = target.split('?')
+  if (location.pathname !== path || (location.hash && !/^#[\w.-]+$/.test(location.hash)))
+    return false
+  const actual = new URLSearchParams(location.search)
+  const expected = new URLSearchParams(search)
+  return (
+    actual.size === expected.size &&
+    [...expected].every(([key, value]) => actual.get(key) === value)
+  )
+}
+
 export function readTarget(section: Section, search: string): ReportLink {
   const params = new URLSearchParams(search)
   const target: ReportLink = {}

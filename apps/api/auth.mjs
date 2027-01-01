@@ -1,3 +1,4 @@
+import { appName } from '../../packages/shared/src/brand.ts'
 import { randomBytes, scrypt, timingSafeEqual, createHmac } from 'node:crypto'
 import { promisify } from 'node:util'
 import { SignJWT, jwtVerify } from 'jose'
@@ -5,7 +6,7 @@ import QRCode from 'qrcode'
 import { z } from 'zod'
 import { hash, open, seal, one, requireThat, token } from '../../packages/db/runtime.mjs'
 import { password } from '../../packages/db/contract.ts'
-import { queueInvite } from './mail.mjs'
+import { queueInvite, queuePasswordNotice } from './mail.mjs'
 const derive = promisify(scrypt)
 let hashing = 0
 export async function encode(value, salt = token()) {
@@ -20,7 +21,7 @@ export async function encode(value, salt = token()) {
   }
   return salt + ':' + key.toString('hex')
 }
-async function matches(value, encoded) {
+export async function matches(value, encoded) {
   const result = await encode(value, encoded?.split(':')[0])
   return (
     !!encoded &&
@@ -206,6 +207,7 @@ export async function auth(c, cfg, s, req, reply, mobile, action) {
     await c.query('delete from identity.sessions where user_id=$1', [a.user_id])
     await c.query('update identity.links set used=true where email=$1', [a.email])
     await audit(c, 'password.changed', a.user_id)
+    await queuePasswordNotice(c, cfg, s, a)
     return { ok: true }
   }
   const label = s.installation + '/' + a.user_id
@@ -217,11 +219,11 @@ export async function auth(c, cfg, s, req, reply, mobile, action) {
       a.id,
     ])
     const uri =
-      'otpauth://totp/BeautyOS:' +
+      `otpauth://totp/${appName}:` +
       encodeURIComponent(s.name + ' ' + a.email) +
       '?secret=' +
       seed +
-      '&issuer=BeautyOS'
+      `&issuer=${appName}`
     return { id: 'totp', totp: { secret: seed, qr_code: await QRCode.toDataURL(uri) } }
   }
   if (action === 'verify') {

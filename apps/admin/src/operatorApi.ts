@@ -1,4 +1,4 @@
-import type { Shop } from '@beautyos/shared'
+import { appName, type Shop } from '@beautyos/shared'
 
 export type ShopEntry = Pick<
   Shop,
@@ -68,6 +68,8 @@ export type Release = {
   targets: Record<string, MigrationTarget>
 }
 export type Directory = {
+  operatorEmail?: string
+  tokenAccess?: boolean
   environment: Shop['environment']
   base: string
   shops: ShopEntry[]
@@ -81,15 +83,20 @@ export type Session = {
   demo: boolean
   read: () => Promise<Directory>
   post: <T>(body: object) => Promise<T>
+  saveLogin: (input: Credentials & { replace: boolean; currentPassword?: string }) => Promise<void>
 }
+export type Credentials = { email: string; password: string }
 export type Update = (body: object, success: string) => Promise<void>
 
-export function operatorSession(token?: string, denied?: () => void): Session {
-  const demo = localDemo && token === undefined
-  async function request<T>(body?: object): Promise<T> {
-    const exchange = token
-    token = undefined
-    const response = await fetch(demo ? '/api/operator-demo' : '/api/operator', {
+export function operatorSession(access?: string | Credentials, denied?: () => void): Session {
+  const demo = localDemo && access === undefined
+  async function request<T>(body?: object, editing = false): Promise<T> {
+    const exchange = typeof access === 'string' ? access : undefined
+    const login = typeof access === 'object' ? access : undefined
+    if (login) body = login
+    access = undefined
+    const path = login ? '/login' : editing ? '/account' : demo ? '-demo' : ''
+    const response = await fetch('/api/operator' + path, {
       method: body ? 'POST' : 'GET',
       headers: {
         ...(demo
@@ -105,13 +112,22 @@ export function operatorSession(token?: string, denied?: () => void): Session {
       signal: AbortSignal.timeout(15000),
       body: body ? JSON.stringify(body) : undefined,
     }).catch(() => {
-      throw Error('Could not reach BeautyOS. Check your connection and refresh.')
+      throw Error(`Could not reach ${appName}. Check your connection and refresh.`)
     })
     if (!response.ok) {
-      if (response.status === 403 && !exchange && !demo) denied?.()
+      if (response.status === 403 && !exchange && !demo && !login) denied?.()
       const errors: Record<number, string> = {
-        400: 'Check the details and try again.',
-        403: 'Operator access denied. Check your token and admin address.',
+        400: editing
+          ? 'Check the email and password requirements.'
+          : 'Check the details and try again.',
+        401: editing
+          ? 'The current password is incorrect.'
+          : 'The operator email or password is incorrect.',
+        403: demo
+          ? 'Local demo access is disabled. Sign in with your operator email.'
+          : exchange
+            ? 'Invalid or expired operator token. Request a new token.'
+            : 'Operator access denied. Sign in again.',
         404: 'This shop is unavailable. Refresh the directory.',
         409:
           body && 'request' in body
@@ -126,7 +142,12 @@ export function operatorSession(token?: string, denied?: () => void): Session {
     }
     return response.json()
   }
-  return { demo, read: () => request<Directory>(), post: request }
+  return {
+    demo,
+    read: () => request<Directory>(),
+    post: request,
+    saveLogin: (input) => request<void>(input, true),
+  }
 }
 
 export function message(error: unknown) {

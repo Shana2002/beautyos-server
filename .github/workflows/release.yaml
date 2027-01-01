@@ -1,4 +1,4 @@
-name: BeautyOS checks and rollout
+name: BeautyLedger checks and rollout
 on:
   pull_request:
   push:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { deliver } from '../apps/worker/mail.mjs'
+import { nextMail } from './account-mail.mjs'
+import { privileged } from '../apps/worker/migrate.mjs'
+import { using } from '../packages/db/runtime.mjs'
 import { staffPaths } from '../packages/shared/src/webRoutes.ts'
 
 const email = 'web-stylist@example.test'
@@ -20,21 +20,15 @@ export async function inviteStaff(page, cfg, rows) {
   assert.equal(await page.getByRole('combobox', { name: 'Access' }).inputValue(), 'staff')
   await button(page, 'Send invitation').click()
   await page.getByRole('status').filter({ hasText: 'Invitation sent.' }).waitFor()
-  const mail = await deliver(cfg, shop)
-  assert(mail)
-  const link = new URL(
-    readFileSync(join(cfg.root, 'inbox', mail + '.eml'), 'utf8')
-      .trim()
-      .split('\n')
-      .at(-1),
-  )
+  const { url: link } = await nextMail(cfg, shop, 'Accept invitation')
   link.port = origin.port
   await nav(page, '/expenses').click()
   await page.getByRole('heading', { level: 1, name: 'Expenses', exact: true }).waitFor()
   return link
 }
 
-export async function checkStaff(page, link, shot, app, checkReceipt) {
+export async function checkStaff(page, link, shot, app, checkReceipt, cfg, shop) {
+  assert(cfg.disposable && shop.host === link.hostname)
   const password = 'Local-staff-' + crypto.randomUUID()
   const click = (name) => button(page, name).click()
   const go = async (name) => {
@@ -206,9 +200,40 @@ export async function checkStaff(page, link, shot, app, checkReceipt) {
   await signIn()
   await button(page, 'Take payment').waitFor()
   assert(await button(page, 'Take payment').isDisabled())
+  await page.getByRole('button', { name: /Hair oil/ }).click()
+  assert(await button(page, 'Take payment').isEnabled())
+  const start = calls.length
+  const url = page.url()
   await page.reload()
-  await page.locator('[name=email]').waitFor()
-  assert.equal(await page.locator('.shell').count(), 0)
+  await page.getByRole('heading', { name: 'New bill' }).waitFor()
+  await button(page, 'Take payment').waitFor()
+  assert.equal(page.url(), url)
+  assert(await button(page, 'Take payment').isDisabled())
+  const reads = calls.slice(start).map((c) => c.op)
+  assert.deepEqual(reads.slice(0, 2), ['my_access', 'catalog_snapshot'])
+  assert(reads.slice(2).every((op) => op === 'find_customers'))
+  await page.goto(link.origin + '/reports')
+  await page.getByRole('heading', { name: 'Today', exact: true }).waitFor()
+  assert.equal(new URL(page.url()).pathname, staffPaths.Today)
+  await go('New bill')
+  await button(page, 'Take payment').waitFor()
+  for (const sql of [
+    "update identity.sessions set not_after = now() - interval '1 minute'",
+    'delete from identity.sessions',
+  ]) {
+    const result = await using(privileged(cfg, shop.dbname), (c) =>
+      c.query(sql + ' where user_id=(select id from identity.users where email=$1)', [email]),
+    )
+    assert(result.rowCount > 0)
+    await page.reload()
+    await page.locator('[name=email]').waitFor()
+    assert.equal(await page.locator('.shell').count(), 0)
+    assert.equal(page.url(), url)
+    if (sql.startsWith('update')) {
+      await signIn()
+      await button(page, 'Take payment').waitFor()
+    }
+  }
   assert(
     !calls.some((c) =>
       [

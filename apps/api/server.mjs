@@ -115,7 +115,10 @@ export function server(cfg = settings()) {
       requireThat(req.headers['x-beautyos'] === '1', 403)
     const sensitive =
       /auth\/(login|link|recover|verify)|mobile\/resolve/.test(req.url) ||
-      (req.url.startsWith('/api/operator') && req.headers.authorization)
+      (req.url.startsWith('/api/operator') &&
+        (req.headers.authorization ||
+          req.routeOptions.url === '/api/operator/login' ||
+          req.routeOptions.url === '/api/operator/account'))
     if (sensitive) {
       const now = Date.now()
       if (limits.size > 2000) for (const [k, v] of limits) if (v.expires <= now) limits.delete(k)
@@ -192,9 +195,19 @@ export function server(cfg = settings()) {
     reply.type('image/' + (file.endsWith('jpg') ? 'jpeg' : file.split('.').pop()))
     return bytes
   })
-  for (const url of ['/api/operator', '/api/operator-demo'])
+  if (cfg.env === 'local')
+    app.get('/api/operator-demo/available', async (req) => {
+      requireThat(req.hostname === 'admin.' + cfg.base, 403)
+      return { available: !(await one(db.control, "select 1 from operators where kind='account'")) }
+    })
+  for (const url of [
+    '/api/operator',
+    '/api/operator-demo',
+    '/api/operator/login',
+    '/api/operator/account',
+  ])
     app.route({
-      method: ['GET', 'POST'],
+      method: url.startsWith('/api/operator/') ? 'POST' : ['GET', 'POST'],
       url,
       handler: async (req, reply) => {
         requireThat(req.hostname === 'admin.' + cfg.base, 403)
@@ -210,6 +223,9 @@ export function server(cfg = settings()) {
         if (group === 'auth') return auth(c, cfg, s, req, reply, mobile, op)
         const a = await principal(c, cfg, s, req, mobile)
         requireThat(a.member.role !== 'mfa' || (group === 'operations' && op === 'my_access'), 403)
+        // Receipt uploads use the account ID, not the employee ID returned by my_access.
+        if (!mobile && group === 'operations' && op === 'my_access' && a.member.role !== 'mfa')
+          reply.header('X-Account-Id', a.user_id)
         if (group === 'employees') return employeeMail(c, cfg, s, a, req.body)
         if (group === 'sms') return manageSms(c, cfg, s, a, req.body)
         if (group === 'evidence') return evidence(c, cfg, s, a, req, reply)

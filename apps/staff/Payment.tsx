@@ -327,7 +327,7 @@ function BillDetails({ sale }: { sale: Receipt }) {
       ))}
       <View style={s.heading}>
         <Text style={s.name}>{sale.credits.length ? 'Original total' : 'Total'}</Text>
-        <Text style={s.title}>{formatLkr(sale.total_cents)}</Text>
+        <Text style={[s.money, { fontSize: 20 }]}>{formatLkr(sale.total_cents)}</Text>
       </View>
       {sale.transfer && (
         <Text style={s.meta}>
@@ -664,7 +664,7 @@ export function Payment({
             <Check size={34} color="#116b4e" />
           </View>
           <Text style={s.title}>Payment received</Text>
-          <Text style={[s.title, { color: colors.accent, fontSize: 31 }]}>
+          <Text style={[s.money, { color: colors.accent, fontSize: 31 }]}>
             {formatLkr(sale.total_cents)}
           </Text>
           <Text style={s.meta}>Cash · Receipt #FS-{sale.number}</Text>
@@ -755,7 +755,7 @@ export function Payment({
             <Heading title="Take payment" back={canEdit ? back : undefined} />
             <View style={s.sheet}>
               <Text style={s.meta}>Amount due</Text>
-              <Text style={[s.title, { fontSize: 30 }]}>{formatLkr(total)}</Text>
+              <Text style={[s.money, { fontSize: 30 }]}>{formatLkr(total)}</Text>
               <Text style={s.meta}>{name}</Text>
             </View>
           </>

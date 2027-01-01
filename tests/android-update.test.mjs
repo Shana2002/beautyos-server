@@ -21,18 +21,27 @@ const apk = Buffer.from('test APK')
 const update = releaseManifest(expo, badging, signer, apk, 'b6c6'+'0'.repeat(60))
 const old = { version: '1.1.2', versionCode: 6 }
 
-test('BeautyOS ships its launcher layers and splash artwork with the independent app identity', () => {
-  assert.equal(appName, 'BeautyOS')
+test('BeautyLedger ships its launcher layers and splash artwork with the independent app identity', () => {
+  assert.equal(appName, 'BeautyLedger')
   assert.equal(expo.name, appName)
   assert.equal(expo.android.package, 'com.byteloop.beautyos.server.staff')
   const { foregroundImage, backgroundImage, monochromeImage } = expo.android.adaptiveIcon
   const [, splash] = expo.plugins.find(([plugin]) => plugin === 'expo-splash-screen')
-  assert.equal(splash.backgroundColor, '#211923')
-  for (const path of [expo.icon, foregroundImage, backgroundImage, monochromeImage, splash.image]) {
+  assert.equal(expo.primaryColor, '#211B19')
+  assert.equal(expo.backgroundColor, '#FAF7F2')
+  assert.equal(splash.backgroundColor, expo.primaryColor)
+  assert.equal(expo.android.adaptiveIcon.backgroundColor, expo.primaryColor)
+  for (const [path, size] of [
+    [expo.icon, 1024],
+    [splash.image, 1024],
+    [foregroundImage, 432],
+    [backgroundImage, 432],
+    [monochromeImage, 432],
+  ]) {
     const png = readFileSync(`apps/staff/${path}`)
     assert.equal(png.toString('ascii', 1, 4), 'PNG')
-    assert.equal(png.readUInt32BE(16), 1024)
-    assert.equal(png.readUInt32BE(20), 1024)
+    assert.equal(png.readUInt32BE(16), size)
+    assert.equal(png.readUInt32BE(20), size)
   }
 })
 

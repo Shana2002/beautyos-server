@@ -5,12 +5,14 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { tick } from '../apps/worker/main.mjs'
+import { inboxMail, nextMail } from './account-mail.mjs'
 import { using } from '../packages/db/runtime.mjs'
 import { privileged } from '../apps/worker/migrate.mjs'
 import { totp } from '../apps/api/auth.mjs'
 import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 import { checkSetup } from './admin-setup.mjs'
 import { inviteStaff, checkStaff } from './staff-web.mjs'
+import { checkRestore } from './session-restore.mjs'
 import {
   checkDocuments,
   checkOperator,
@@ -74,6 +76,9 @@ export async function browser(cfg, app, key) {
         const url = message.location().url
         // Saving a password already revoked the temporary cookie before sign-out.
         if (url.endsWith('/auth/logout') && message.text().includes('401')) return
+        // Anonymous/expired cookies and the explicit failure cases in checkRestore.
+        if (url.endsWith('/operations/my_access') && /401|503/.test(message.text())) return
+        if (url.endsWith('/operations/owner_summary') && message.text().includes('403')) return
         errors.push(message.text())
       })
     })
@@ -86,6 +91,15 @@ export async function browser(cfg, app, key) {
       page.getByRole('navigation').getByRole('link', { name, exact: true })
     const shot = async (name) => {
       await page.evaluate(() => document.fonts.ready)
+      const mismatchedHeadings = await page.locator('h1,h2,h3,h4,h5,h6').evaluateAll((headings) =>
+        headings
+          .filter((heading) => {
+            const style = getComputedStyle(heading)
+            return style.fontFamily.split(',')[0] !== 'Inter' || style.fontWeight !== '600'
+          })
+          .map((heading) => heading.textContent),
+      )
+      assert.deepEqual(mismatchedHeadings, [], name + ' headings should use Inter Semibold')
       const file = proof + '/' + name + '.png'
       const snap = await page.screenshot({
         path: file,
@@ -102,9 +116,56 @@ export async function browser(cfg, app, key) {
     }
     await page.goto('http://admin.localhost:' + port)
     await page.getByText('Operator sign in').waitFor()
+    assert.equal(await page.title(), 'BeautyLedger · Admin')
+    const logo = page.locator('picture.brand img[alt="BeautyLedger"]')
+    for (const [width, variant] of [
+      [320, 'Wordmark'],
+      [430, 'Primary'],
+      [1400, 'Ivory'],
+    ]) {
+      await page.setViewportSize({ width, height: 960 })
+      await page.waitForFunction(
+        (src) => document.querySelector('picture.brand img')?.currentSrc.endsWith(src),
+        `/BeautyLedger_${variant}.svg`,
+      )
+      await logo.evaluate((img) => img.decode())
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+    const manifest = await page.evaluate(async () => {
+      const response = await fetch(document.querySelector('link[rel=manifest]').href)
+      return { type: response.headers.get('content-type'), ...(await response.json()) }
+    })
+    assert.match(manifest.type, /^application\/manifest\+json/)
+    assert.equal(manifest.name, 'BeautyLedger')
     await shot('sign-in')
+    await button('Use operator token').click()
     await page.locator('[name=token]').fill(key)
     await button('Sign in').click()
+    await button('Set up operator login').click()
+    const account = page.getByRole('dialog')
+    await account.locator('[name=email]').waitFor()
+    await shot('operator-login-setup')
+    await page.setViewportSize({ width: 360, height: 800 })
+    assert(await account.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth))
+    await shot('operator-login-phone')
+    await page.setViewportSize({ width: 1400, height: 960 })
+    const operatorPassword = 'Local-' + crypto.randomUUID()
+    const operatorEmail = 'operator@example.test'
+    await account.locator('[name=email]').fill(operatorEmail)
+    await account.locator('[name=password]').fill(operatorPassword)
+    await account.locator('[name=repeat]').fill(operatorPassword + 'x')
+    await button('Create login').click()
+    await account.getByText('The passwords do not match.').waitFor()
+    await account.locator('[name=repeat]').fill(operatorPassword)
+    await button('Create login').click()
+    await page.getByText(/Operator login saved/).waitFor()
+    await page.locator('[name=email]').fill(operatorEmail)
+    await page.locator('[name=password]').fill(operatorPassword)
+    await button('Sign in').click()
+    await button('Operator login').click()
+    assert.equal(await account.locator('[name=email]').inputValue(), operatorEmail)
+    await account.locator('[name=currentPassword]').waitFor()
+    await button('Cancel').click()
     await button('Add shop').waitFor()
     await shot('empty')
     for (const name of ['Flash Studio', 'Neshe Beauty']) {
@@ -151,17 +212,23 @@ export async function browser(cfg, app, key) {
     }
     // Preserve the validated local API origin. Only the test browser uses the ephemeral port.
     const invitation = readdirSync(inbox)
-      .map((file) => new URL(readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1)))
-      .find((url) => url.hostname === salon.host)
-    invitation.port = String(port)
-    await checkDocuments(app, invitation.hostname, cfg)
-    await page.goto(invitation.href)
+      .map((file) => inboxMail(cfg, file))
+      .find((mail) => mail.url.hostname === salon.host)
+    await checkDocuments(app, invitation.url.hostname, cfg)
+    await page.goto('about:blank')
+    await page.setContent(invitation.html)
+    const accept = page.getByRole('link', { name: 'Set up my account', exact: true })
+    await accept.evaluate((a, port) => {
+      a.port = String(port)
+    }, port)
+    await accept.click()
     const password = 'Local-browser-' + crypto.randomUUID()
     await page.locator('[name=password]').fill(password)
     await page.locator('[name=repeat]').fill(password)
     assert.equal(new URL(page.url()).hash, '')
     await button('Save password').click()
     await page.locator('form .notice [role=status]').waitFor()
+    await nextMail(cfg, salon, 'Sign in')
     await page.locator('[name=email]').fill('owner@example.test')
     await page.locator('[name=password]').fill(password)
     await button('Sign in').click()
@@ -179,6 +246,7 @@ export async function browser(cfg, app, key) {
     await page.getByText('Overview', { exact: true }).first().waitFor()
     await delay(500)
     await shot('overview')
+    await checkRestore(page)
     for (const topic of [
       'Appointments',
       'Customers',
@@ -302,7 +370,7 @@ export async function browser(cfg, app, key) {
     await checkExpense(page)
     const staffInvite = await inviteStaff(page, cfg, rows)
     await checkReturn(page, cfg, rows, receipt, password, seed)
-    await checkStaff(page, staffInvite, shot, app, checkReceipt)
+    await checkStaff(page, staffInvite, shot, app, checkReceipt, cfg, salon)
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

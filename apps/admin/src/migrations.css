@@ -35,9 +35,9 @@
 }
 .db-metrics strong {
   font:
-    700 30px/1.2 Manrope,
+    600 30px/1.2 Inter,
     sans-serif;
-  color: var(--plum);
+  color: var(--noir);
 }
 .db-metrics span,
 .db-heading,
@@ -47,7 +47,7 @@
   font-size: 13px;
 }
 .db-summary b {
-  color: var(--plum);
+  color: var(--noir);
   margin-left: 4px;
 }
 .db-summary progress {

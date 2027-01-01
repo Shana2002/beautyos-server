@@ -37,7 +37,7 @@
   min-height: 38px;
 }
 .shell .period button[aria-pressed='true'] {
-  background: var(--plum);
+  background: var(--noir);
   color: white;
 }
 .report-tabs {
@@ -52,8 +52,8 @@
   min-height: 44px;
 }
 .report-tabs button[aria-pressed='true'] {
-  color: var(--plum);
-  border-color: var(--plum);
+  color: var(--noir);
+  border-color: var(--noir);
   background: var(--highlight);
   font-weight: 600;
 }
@@ -72,7 +72,7 @@
 }
 .report-caption strong {
   margin-right: 12px;
-  color: var(--plum);
+  color: var(--noir);
 }
 .report-highlights {
   grid-template-columns: minmax(0, 1.65fr) minmax(315px, 1fr);
@@ -104,7 +104,7 @@ a.report-link {
 }
 .report-link,
 .report-amount svg {
-  color: var(--plum);
+  color: var(--noir);
 }
 .report-link {
   font-size: 14px;
@@ -161,13 +161,13 @@ h2 .report-link {
   width: 90%;
   max-width: 52px;
   border-radius: 7px 7px 0 0;
-  background: var(--rose);
+  background: var(--taupe);
 }
 .bar-chart button[aria-current] span,
 .bar-chart button:hover span,
 .split-bar div,
 .report-stat i {
-  background: var(--plum);
+  background: var(--noir);
 }
 .bar-chart button span.negative {
   background: repeating-linear-gradient(45deg, #a53b26 0 4px, #f1a694 4px 8px);

@@ -1,10 +1,10 @@
-# BeautyOS
+# BeautyLedger
 
-Self-hosted BeautyOS for a salon operator, salon owners and staff. The web portal is a single React build. The Expo client serves Android and iOS. Fastify handles access to an isolated PostgreSQL database for each installation. Local development needs no paid service or account.
+Self-hosted BeautyLedger for a salon operator, salon owners and staff. The web portal is a single React build. The Expo client serves Android and iOS. Fastify handles access to an isolated PostgreSQL database for each installation. Local development needs no paid service or account.
 
 **Read [implementation status](docs/implementation-status.md) before release.** Hosted deployment, clean registry installation, browser parity and device acceptance are open. The external release switch defaults to off.
 
-**[Deploy BeautyOS step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
+**[Deploy BeautyLedger step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
 
 ## Deployment SSH settings
 
@@ -26,12 +26,40 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-1. Open [Operator sign in](http://admin.localhost:5173). Choose Open local demo or use the single-use token printed by the local process. The local demo is restricted to the loopback development service. It controls real local fixtures.
-2. Open the .eml files in `.local/dev/inbox` in a text editor. Use the full welcome URL including its fragment. Each invitation lasts one hour and can be opened once. Set a unique password of at least 12 characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
+1. Open [Operator sign in](http://admin.localhost:5173). Follow [Operator login](#operator-login) to create the server’s email and password login. Before setup, **Open local demo** manages the local fixtures without access to login settings.
+2. Open the owner invitation from `.local/dev/inbox` in an email reader. Check the salon name and choose **Set up my account**. You can also copy the full welcome URL, including the fragment after `#`, from the plain-text part. Each invitation works once and expires one hour after issue. Set a unique password of at least 8 characters with at least 6 distinct characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
 3. In Shops choose Add shop. Enter Orchid Salon and an owner email. Check the slug and select Create new on this server. Review, Confirm and queue, then refresh Setup queue. View shop shows the code and QR. Each new database starts with an owner reservation and reference settings only. Check physical names with `pnpm shops:status` and compare the installation suffixes.
 4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+### Operator login
+
+1. With development running, use the token printed at startup or run `node tools/manage.mjs operator` in the project folder. Keep this single-use token private. It expires after ten minutes.
+2. On [Operator sign in](http://admin.localhost:5173), choose **Use operator token**, paste the token and select **Sign in**. Under **Shops**, choose **Set up operator login**.
+3. Enter the operator email and a password of 8–256 characters with at least six different characters. Confirm the password and choose **Create login**. Sign in again with the new credentials.
+
+Each server has one operator login, separate from salon accounts. Choose the key icon (**Operator login**) to change the email or password. Enter your current password to confirm. If you forgot it, use a fresh server token and choose **Reset operator login** under **Shops**. Saving ends all operator sessions, invalidates unused tokens and disables local demo access. Operator sessions last 20 minutes.
+
+### Account emails
+
+Local development captures each message as an `.eml` file in `.local/dev/inbox`. No external email is sent. The HTML and plain-text versions lead to the same salon.
+
+| Trigger | Email action |
+| --- | --- |
+| Operator creates a salon | The owner chooses **Set up my account**. |
+| Administrator invites an employee | The team member chooses **Accept invitation**. |
+| User chooses **Forgot password?** | The account holder chooses **Reset password**. |
+| Administrator requests a staff reset in **Employees** | The message identifies the administrator request and offers **Reset password**. |
+| Password saved during setup or recovery | An account-ready or password-change confirmation links to **Sign in**. It contains no access token. |
+
+The worker skips expired or used links. If a team invitation expires, reopen the unlinked employee in **Employees** and send a fresh invitation. For an existing account, use **Forgot password?** on the correct salon’s sign-in page.
+
+## Product identity
+
+BeautyLedger uses the supplied “The Beauty Ledger” artwork. See the [web](apps/admin/DESIGN.md) and [mobile](apps/staff/DESIGN.md) design guides. The product name comes from [the shared brand settings](packages/shared/src/brand.ts). The web metadata and Expo config also declare it for launchers.
+
+Keep the existing `@beautyos` workspace scope, app IDs, saved data keys, API headers and deployment names stable across upgrades. Existing authenticator entries keep their original label and work as before.
 
 ## Salon branding
 
@@ -83,7 +111,7 @@ Both features start off for each salon. Existing shops need the [reviewed settin
 
 1. Connect the iPhone and computer to the same trusted Wi-Fi. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
 2. Run `pnpm staff:staging` from the repository root. Only Metro runs on the LAN. The app uses `https://api.stage.beautyos.bytelooptechnologies.com` and does not need the local API or database.
-3. Scan the terminal QR with the iPhone Camera, open Expo Go and allow local network access. In BeautyOS, enter the test shop code or scan the shop's separate QR. Confirm the shop name and sign in with a staging staff account.
+3. Scan the terminal QR with the iPhone Camera, open Expo Go and allow local network access. In BeautyLedger, enter the test shop code or scan the shop's separate QR. Confirm the shop name and sign in with a staging staff account.
 4. Check Today, open the account panel and verify sync status before signing out. Press Ctrl+C in the terminal to stop Metro.
 
 Use synthetic data only. Synced changes reach the staging server. The Expo Go preview keeps the shop, session and SQLite work in memory. Closing or reloading the app clears them. Signing out also discards drafts and unsynced changes. For encrypted offline storage and restart tests, use a signed staging build with a separate iOS identifier.

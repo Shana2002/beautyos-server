@@ -33,14 +33,14 @@ Owners and staff sign in at the salon address. Their account role determines whi
 ## Capabilities and Constraints
 
 - Use the salon's business date in `Asia/Colombo` and amounts in LKR. Preserve the selected period and the meaning of each total across reports, print and CSV.
-- Keep unpaid sales, unverified transfers, credits and payouts distinct. BeautyOS records bank activity and never initiates a transfer.
+- Keep unpaid sales, unverified transfers, credits and payouts distinct. BeautyLedger records bank activity and never initiates a transfer.
 - An unavailable report has no trustworthy total. Preserve the distinction between a failed refresh and a confirmed zero.
 - The salon hostname determines the installation. Owner access requires multifactor authentication. An operator session grants no automatic access to a salon's business records.
 - Web checkout requires a connection. Keep bill and expense drafts in memory during navigation and clear them on reload or sign-out. The [staff app](../staff/PRODUCT.md) supports offline sync.
 
 ## Brand Commitments
 
-Preserve the BeautyOS identity and each salon's configured name and branding. Keep the active salon identifiable when reviewing or approving a financial change.
+Preserve the BeautyLedger identity and each salon's configured name and branding. Keep the active salon identifiable when reviewing or approving a financial change.
 
 ## Evidence on Hand
 

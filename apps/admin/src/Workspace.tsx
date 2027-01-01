@@ -9,7 +9,15 @@ import {
   type ReactNode,
 } from 'react'
 import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router'
-import { Destination, readTarget, salonPaths, salonURL, usePage, type Section } from './navigation'
+import {
+  Destination,
+  matchesDestination,
+  readTarget,
+  salonPaths,
+  salonURL,
+  usePage,
+  type Section,
+} from './navigation'
 import { useExpenseDraft } from './AddExpense'
 import {
   ArrowLeft,
@@ -166,8 +174,7 @@ export function Workspace(props: Props) {
   }
   const target = readTarget(section, location.search)
   const canonical = salonURL(section, target)
-  if (canonical !== location.pathname + location.search || location.hash)
-    return <Navigate replace to={canonical} />
+  if (!matchesDestination(location, canonical)) return <Navigate replace to={canonical} />
   return <Salon {...props} section={section} target={target} />
 }
 
@@ -206,10 +213,6 @@ function Salon({
         client.rpc('list_employees'),
       ])
       if (!active) return
-      if ([overview, roster].some((r) => r.status === 401 || r.status === 403)) {
-        logout()
-        return
-      }
       if (overview.error || roster.error) throw Error()
       setCounts(summary.parse(overview.data))
       setTeam(team.parse(roster.data))
@@ -372,10 +375,8 @@ function Salon({
               client={client}
               overview={section === 'Overview'}
               link={link}
-              setPeriod={(day, monthly) => {
-                void navigate(salonURL(section, { day, monthly, topic: target.topic }), {
-                  replace: true,
-                })
+              setView={(view) => {
+                void navigate(salonURL(section, view) + location.hash, { replace: true })
               }}
               go={(page, target) => {
                 const followTour =

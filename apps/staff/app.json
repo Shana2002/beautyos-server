@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "BeautyOS",
+    "name": "BeautyLedger",
     "slug": "beautyos-server",
     "version": "1.2.0",
-    "primaryColor": "#211923",
-    "backgroundColor": "#F8F6F2",
+    "primaryColor": "#211B19",
+    "backgroundColor": "#FAF7F2",
     "icon": "./assets/icon.png",
     "plugins": [
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan a BeautyOS shop code.",
+          "cameraPermission": "Scan a BeautyLedger shop code.",
           "recordAudioAndroid": false,
           "microphonePermission": false
         }
@@ -25,8 +25,8 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 192,
-          "backgroundColor": "#211923"
+          "imageWidth": 120,
+          "backgroundColor": "#211B19"
         }
       ],
       [
@@ -64,7 +64,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-background.png",
         "monochromeImage": "./assets/monochrome-icon.png",
-        "backgroundColor": "#211923"
+        "backgroundColor": "#211B19"
       }
     }
   }

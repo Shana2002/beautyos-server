@@ -1,4 +1,4 @@
-# BeautyOS implementation status
+# BeautyLedger implementation status
 
 The latest implementation checkpoint is **18873e8** on main. Read the local documentation commit with `git rev-parse --short HEAD`. This repository is independent and has no configured remote. External deployment is off. No live resources were used.
 

@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 import {
   appName,
+  endorsement,
   connect,
   endSession,
   readAccess,
@@ -55,11 +56,7 @@ const noopSubscribe = () => () => {}
 const zero = () => 0
 
 function DeveloperCredit() {
-  return (
-    <Text style={s.credit}>
-      Developed by <Text style={s.developer}>bytelooptechnologies.com</Text>
-    </Text>
-  )
+  return <Text style={s.credit}>{endorsement}</Text>
 }
 
 export default function App() {
@@ -348,7 +345,7 @@ function Session({
                 active && s.focus,
               ]}
             >
-              <Icon size={21} color={active ? colors.plum : wide ? colors.ivory : colors.muted} />
+              <Icon size={21} color={active ? colors.noir : wide ? colors.ivory : colors.muted} />
             </View>
             <Text style={[s.link, wide && s.light, active && !wide && s.chosen]}>{label}</Text>
           </Pressable>
@@ -539,11 +536,10 @@ const s = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   signInIcon: { width: 60, height: 60, borderRadius: 16 },
   brand: {
-    fontFamily: 'Manrope',
-    color: colors.plum,
+    fontFamily: 'Inter',
+    color: colors.noir,
     fontWeight: '500',
-    letterSpacing: -0.8,
-    fontSize: 25,
+    fontSize: 20,
     marginBottom: 2,
   },
   credit: {
@@ -554,13 +550,13 @@ const s = StyleSheet.create({
     lineHeight: 20,
     marginTop: 20,
   },
-  developer: { fontFamily: 'Inter', color: colors.accent, fontWeight: '600' },
   muted: { fontFamily: 'Inter', color: colors.muted, fontSize: 14 },
   h1: {
-    fontFamily: 'Manrope',
-    color: colors.plum,
+    fontFamily: 'Inter',
+    color: colors.noir,
     fontSize: 30,
-    fontWeight: '700',
+    fontWeight: '600',
+    letterSpacing: -0.66,
     marginTop: 18,
     marginBottom: 12,
   },
@@ -568,14 +564,14 @@ const s = StyleSheet.create({
     fontFamily: 'Inter',
     fontSize: 15,
     fontWeight: '600',
-    color: colors.plum,
+    color: colors.noir,
     marginTop: 16,
     marginBottom: 8,
   },
   field: {
     fontFamily: 'Inter',
     fontSize: 16,
-    color: colors.plum,
+    color: colors.noir,
     borderWidth: 1,
     borderColor: colors.outline,
     borderRadius: 12,
@@ -584,7 +580,7 @@ const s = StyleSheet.create({
   },
   feedback: { fontFamily: 'Inter', marginTop: 12, color: '#902749' },
   primary: {
-    backgroundColor: colors.plum,
+    backgroundColor: colors.noir,
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
@@ -594,13 +590,14 @@ const s = StyleSheet.create({
   dim: { opacity: 0.55 },
   white: { fontFamily: 'Inter', color: 'white', fontSize: 16, fontWeight: '600' },
   tabs: { backgroundColor: 'white', flexDirection: 'row', paddingVertical: 8 },
-  rail: { width: 100, backgroundColor: colors.plum, padding: 10, gap: 8 },
+  rail: { width: 100, backgroundColor: colors.noir, padding: 10, gap: 8 },
   railBrand: { alignItems: 'center', marginVertical: 8 },
   railIcon: { width: 54, height: 54 },
   logo: {
     color: colors.ivory,
-    fontFamily: 'Manrope',
+    fontFamily: 'Inter',
     fontWeight: '500',
+    fontSize: 11,
     textAlign: 'center',
   },
   tab: {
@@ -615,5 +612,5 @@ const s = StyleSheet.create({
   focus: { backgroundColor: colors.gold },
   link: { fontFamily: 'Inter', fontSize: 11, color: colors.muted },
   light: { color: colors.ivory },
-  chosen: { color: colors.plum, fontWeight: '600' },
+  chosen: { color: colors.noir, fontWeight: '600' },
 })

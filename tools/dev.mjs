@@ -1,3 +1,4 @@
+import { appName } from '../packages/shared/src/brand.ts'
 import { writeFileSync } from 'node:fs'
 import { localCluster } from './cluster.mjs'
 import { server } from '../apps/api/server.mjs'
@@ -45,7 +46,7 @@ if (process.argv.includes('--check')) {
   for (const host of ['admin.localhost', 'flash.localhost', 'neshe.localhost']) {
     const r = await app.inject({ url: '/', headers: { host } })
     assert.equal(r.statusCode, 200)
-    assert.match(r.body, /BeautyOS/)
+    assert(r.body.includes(appName))
   }
   await app.close()
   mail.close()
@@ -53,10 +54,9 @@ if (process.argv.includes('--check')) {
   console.log('Two-shop local boot and static entry passed')
 } else {
   const halt = worker(cfg)
-  console.log(
-    'http://admin.localhost:5173 • Local demo or one-time token',
-    await locked(cfg, issueOperator),
-  )
+  const setupToken = await locked(cfg, (c) => issueOperator(c, { initialOnly: true }))
+  console.log('http://admin.localhost:5173 • Operator sign in')
+  if (setupToken) console.log('One-time operator token for initial setup (10 minutes)', setupToken)
   console.log('Shop invitations and password resets are captured under .local/dev/inbox')
   for (const sig of ['SIGINT', 'SIGTERM'])
     process.once(sig, async () => {

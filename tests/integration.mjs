@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { PNG } from 'pngjs'
 import { join } from 'node:path'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { localCluster } from '../tools/cluster.mjs'
 import { bootstrap, provision, issueOperator } from '../apps/worker/provision.mjs'
 import { locked, privileged, manifest, release, verify } from '../apps/worker/migrate.mjs'
 import { catcher, deliver } from '../apps/worker/mail.mjs'
+import { nextMail } from './account-mail.mjs'
 import { server } from '../apps/api/server.mjs'
 import { totp } from '../apps/api/auth.mjs'
 import { one, using, runtime, hash } from '../packages/db/runtime.mjs'
@@ -106,6 +107,7 @@ async function main() {
   await bootstrap(cfg)
   mail = await catcher(cfg)
   app = server(cfg)
+  if (mode === 'db') await (await import('./operator-login.mjs')).checkOperatorLogin(cfg, call)
   if (mode === 'browser') (await import('../tools/local-web.mjs')).staticWeb(app, cfg)
   const operator = await locked(cfg, issueOperator)
   const header = { authorization: 'Bearer ' + operator }
@@ -187,20 +189,28 @@ async function main() {
     )
   await call('unknown.localhost', 'shop-config', undefined, '', 404)
   await call(a.host, 'v1/operations/owner_report', { day: '2024-01-01', monthly: false }, '', 401)
-  const tokenFor = async (s) => {
-    const message = await deliver(cfg, s)
-    assert(message)
-    const raw = readFileSync(join(cfg.root, 'inbox', message + '.eml'), 'utf8')
-    const url = new URL(raw.trim().split('\n').at(-1))
+  const tokenFor = async (s, action) => {
+    const { url, text, headers } = await nextMail(cfg, s, action)
     assert.equal(url.host, s.host + ':5173')
+    assert.equal(url.pathname, '/welcome')
+    assert.match(text, /within one hour/)
+    if (action === 'Reset password') assert.match(headers, /Subject: Your administrator requested/)
     return new URLSearchParams(url.hash.slice(1)).get('token')
   }
+  const checkNotice = async (s, subject) => {
+    const mail = await nextMail(cfg, s, 'Sign in')
+    assert.ok(mail.headers.includes('Subject: ' + subject))
+    assert.equal(mail.url.href, 'http://' + s.host + ':5173/')
+    assert.doesNotMatch(mail.text + mail.html, /token=|welcome#/)
+    assert.equal(await deliver(cfg, s), undefined)
+  }
   async function signIn(s, suffix) {
-    const token = await tokenFor(s)
+    const token = await tokenFor(s, 'Set up my account')
     const invite = await call(s.host, 'v1/auth/link', { token })
     await call(s.host, 'v1/auth/link', { token }, '', 403)
-    const password = '!BeautyOS-Test-' + suffix
+    const password = '!BeautyLedger-Test-' + suffix
     await call(s.host, 'v1/auth/password', { password }, invite.cookie)
+    await checkNotice(s, 'Your BeautyLedger account is ready')
     const { cookie } = await call(s.host, 'v1/auth/login', {
       email: 'owner@example.test',
       password,
@@ -223,7 +233,7 @@ async function main() {
   await call(
     a.host,
     'v1/auth/login',
-    { email: 'owner@example.test', password: '!BeautyOS-Test-b' },
+    { email: 'owner@example.test', password: '!BeautyLedger-Test-b' },
     '',
     401,
   )
@@ -250,9 +260,12 @@ async function main() {
     const employee = await save()
     assert.equal(await save(), employee)
     await call(s.host, 'v1/employees/mail', { employee }, adminCookie)
-    const invite = await call(s.host, 'v1/auth/link', { token: await tokenFor(s) })
+    const invite = await call(s.host, 'v1/auth/link', {
+      token: await tokenFor(s, 'Accept invitation'),
+    })
     const password = 'Anu-Testing!' + s.slug
     await call(s.host, 'v1/auth/password', { password }, invite.cookie)
+    await checkNotice(s, 'Your BeautyLedger account is ready')
     const headers = { 'x-installation': [cfg.env, s.id, s.installation].join('.') }
     const login = await call(
       'api.localhost',
@@ -277,7 +290,7 @@ async function main() {
     await call('api.localhost', 'v1/operations/list_employees', {}, '', 403, auth)
     await call('api.localhost', 'v1/calendar/subscribe', { revision: '' }, '', 200, auth)
     const path = session.user.id + '/' + key
-    const bytes = Buffer.from('%PDF-1.4\nBeautyOS ' + s.slug + '\n%%EOF')
+    const bytes = Buffer.from('%PDF-1.4\nBeautyLedger ' + s.slug + '\n%%EOF')
     await call(
       'api.localhost',
       'v1/evidence/upload?key=' + encodeURIComponent(path),
@@ -319,8 +332,25 @@ async function main() {
     ca,
     429,
   )
-  const reset = await call(a.host, 'v1/auth/link', { token: await tokenFor(a) })
-  await call(a.host, 'v1/auth/password', { password: 'Anu-Recovered!2026' }, reset.cookie)
+  const reset = await call(a.host, 'v1/auth/link', { token: await tokenFor(a, 'Reset password') })
+  const replacement = 'Test!7' + uuid().slice(-2)
+  await call(a.host, 'v1/auth/password', { password: replacement.slice(0, 7) }, reset.cookie, 400)
+  assert.equal(await deliver(cfg, a), undefined)
+  await call(a.host, 'v1/auth/password', { password: replacement }, reset.cookie)
+  await checkNotice(a, 'Your BeautyLedger password was changed')
+  await call(a.host, 'v1/auth/recover', { email: 'owner@example.test' })
+  await call(a.host, 'v1/auth/recover', { email: 'owner@example.test' })
+  await using(privileged(cfg, a.dbname), (c) =>
+    c.query("update identity.links set expires=now()-interval '1 second' where not used"),
+  )
+  assert.equal(await deliver(cfg, a), undefined)
+  const expired = await using(privileged(cfg, a.dbname), (c) =>
+    one(
+      c,
+      "select next_try,envelope,delivered_at from identity.outbox where dedup like 'recover-%'",
+    ),
+  )
+  assert.deepEqual(expired, { next_try: null, envelope: '', delivered_at: null })
   await call('api.localhost', 'v1/operations/my_access', {}, '', 401, alice.auth)
   await call(
     b.host,

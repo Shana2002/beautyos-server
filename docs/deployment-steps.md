@@ -1,4 +1,4 @@
-# Deploy BeautyOS step by step
+# Deploy BeautyLedger step by step
 
 Start with **one staging VPS** and fictional customers. Repeat the host setup on a separate production VPS after the staging tests pass. If both hosts are already configured, jump to [routine changes](#routine-changes).
 
@@ -85,7 +85,7 @@ git push -u origin main
 gh api "repos/$Repo" --jq .id
 ```
 
-4. Save the numeric repository ID. The `gh api` command uses an authenticated GitHub CLI. Protect `main` against force pushes, require review and the `checks` job, and restrict changes to workflows, infrastructure and migrations. Review any failed checks in **Actions → BeautyOS checks and rollout**. Keep deployment off while fixing them.
+4. Save the numeric repository ID. The `gh api` command uses an authenticated GitHub CLI. Protect `main` against force pushes, require review and the `checks` job, and restrict changes to workflows, infrastructure and migrations. Review any failed checks in **Actions → BeautyLedger checks and rollout**. Keep deployment off while fixing them.
 
 **Pass when** the new repository runs checks successfully, including a clean install, browser tests and the disposable Docker rehearsal. Staging and production jobs should be skipped.
 
@@ -109,13 +109,13 @@ pnpm install --prod --frozen-lockfile --ignore-scripts --filter beautyos-server
 
 - Permit inbound TCP 80 and 443 to Caddy. Restrict the configured SSH port to the authorized management and deployment paths. Confirm the hosted runner can reach that port through both the host and upstream firewalls. Check [Docker's firewall guidance](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Keep PostgreSQL, the Docker socket and API port 4810 private.
 - Create wildcard DNS for the new base domain. For example, `*.stage.beautyos.example.com` points to the staging VPS. Only publish IPv6 when routing works. The wildcard covers `admin`, `api` and new salon slugs. Use a separate SSH hostname with a verified host key.
-- Obtain a wildcard TLS certificate via [DNS-01](https://letsencrypt.org/docs/challenge-types/). Configure renewal to refresh the two files in step 4 and reload Caddy. Leave existing BeautyOS hostnames unchanged.
+- Obtain a wildcard TLS certificate via [DNS-01](https://letsencrypt.org/docs/challenge-types/). Configure renewal to refresh the two files in step 4 and reload Caddy. Leave existing hostnames unchanged.
 
 **Pass when** the checkout SHA matches the reviewed revision and the admin, API and a sample shop name all resolve to the intended host.
 
 ## 4. Configure the host and check the files
 
-Use a fresh server directory. If you see an existing `.env`, `.local/current` or BeautyOS data volumes, establish whether this is an existing installation before running first setup.
+Use a fresh server directory. If you see an existing `.env`, `.local/current` or existing data volumes, establish whether this is an existing installation before running first setup.
 
 ```bash
 cd /srv/beautyos
@@ -180,7 +180,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "https://unknown-shop-probe.$BASE/api/
 
 ## 6. Enroll two staging salons
 
-1. Open `https://admin.<BOS_DOMAIN>` and sign in with the operator token.
+1. Open `https://admin.<BOS_DOMAIN>`. Select **Use operator token**, enter the server-issued token and sign in. In **Shops → Set up operator login**, enter and confirm the new credentials, then choose **Create login**. Sign in again with the operator email and password. For recovery, issue a fresh token and select **Reset operator login**. Saving replaces the server’s one operator login and ends existing sessions.
 2. Choose **Shops → Add shop → Create new on this server**. Use Flash Studio, slug `flash`, and a test inbox. Choose **Review setup → Confirm and queue**.
 3. Refresh **Setup queue** until the request completes. Open **View shop**, check the QR and verify that the test inbox received one welcome link. Set a password, sign in and enroll the owner authenticator.
 4. Repeat for Neshe Beauty with slug `neshe`. Use only synthetic records. Before a sample sale, confirm that one shop's session cannot open the other's files or calendar.
@@ -259,7 +259,7 @@ Change `BEAUTYOS_AUTO_DEPLOY` in this order. Changing a switch alone does not de
 | Both environments | `enabled` | `enabled` | `enabled` |
 
 1. Set the staging server switch to `staging`, then run `pnpm deploy:check staging release`. After it passes, set the repository switch to `staging`.
-2. Run **Actions → BeautyOS checks and rollout → Run workflow → main → preview**. This builds an image and records a report. The salon databases remain unchanged. Check active shops, pending migrations, canary and any blocked targets.
+2. Run **Actions → BeautyLedger checks and rollout → Run workflow → main → preview**. This builds an image and records a report. The salon databases remain unchanged. Check active shops, pending migrations, canary and any blocked targets.
 3. Record the two current versions. Merge a reviewed, compatible change into the new `main`. For migration acceptance use a real additive change or an isolated test repository. Keep invented test migrations out of production history.
 4. Open the **push** run, record its URL and commit, then check **Database migrations** and **Releases**. Compare `cat .local/verified` with the push SHA and image digest. Repeat the readiness and status commands from steps 5 and 6.
 5. Add Orchid Salon through the operator panel after the first successful release. Verify it starts at the current version. Check the next additive migration reaches all three active databases without changing the workflow.

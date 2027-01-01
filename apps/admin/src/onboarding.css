@@ -46,7 +46,7 @@
   padding: 12px 14px;
   background: var(--highlight);
   border-radius: 10px;
-  color: var(--plum);
+  color: var(--noir);
 }
 .setup-row {
   width: 100%;
@@ -113,7 +113,7 @@
 .setup-progress progress {
   width: min(100%, 144px);
   height: 12px;
-  accent-color: var(--plum);
+  accent-color: var(--noir);
 }
 .setup-sheet footer {
   margin-top: 24px;

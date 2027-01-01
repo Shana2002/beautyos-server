@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { operatorPaths, salonPaths, staffPaths } from '../packages/shared/src/webRoutes.ts'
 import { totp } from '../apps/api/auth.mjs'
 import { locked, privileged } from '../apps/worker/migrate.mjs'
 import { issueOperator } from '../apps/worker/provision.mjs'
-import { deliver } from '../apps/worker/mail.mjs'
+import { inboxMail, nextMail } from './account-mail.mjs'
 import { using } from '../packages/db/runtime.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -101,7 +101,7 @@ async function checkBrandEditor(page) {
     await editor.getByText(/unsaved.jpg/).waitFor()
     await button(editor, 'Cancel').click()
     await edit.click()
-    await editor.getByAltText('BeautyOS default').waitFor()
+    await editor.getByAltText('BeautyLedger default').waitFor()
     await picker.setInputFiles('apps/admin/public/apple-touch-icon.png')
     await editor.getByText(/Ready to save/).waitFor()
     await editor.getByAltText('Shop logo').evaluate((img) => img.decode())
@@ -130,7 +130,7 @@ async function checkBrandEditor(page) {
       canvas.height = 320
       const ctx = canvas.getContext('2d')
       ctx.fillStyle = '#765432'
-      ctx.font = 'bold 122px Manrope'
+      ctx.font = '600 122px Inter'
       ctx.fillText('Neshe Beauty', 65, 195)
       return canvas.toDataURL('image/webp').split(',')[1]
     })
@@ -155,11 +155,24 @@ async function checkBrandEditor(page) {
     await tab.screenshot({ path: '.local/visual/branding-sign-in.png' })
     await edit.click()
     await button(editor, 'Use default').click()
-    await editor.getByAltText('BeautyOS default').waitFor()
+    await editor.getByAltText('BeautyLedger default').waitFor()
     await save.click()
     await edit.waitFor()
     await tab.reload()
-    await tab.locator('picture.brand').waitFor()
+    await tab.locator('[name=email]').waitFor()
+    const restored = tab.getByAltText('BeautyLedger', { exact: true })
+    await restored.evaluate((img) => img.decode())
+    await tab.evaluate(() => document.fonts.ready)
+    await tab.screenshot({ path: '.local/visual/beautyledger-desktop.png' })
+    await tab.setViewportSize({ width: 390, height: 844 })
+    await tab.waitForFunction(() =>
+      document
+        .querySelector('picture.brand img')
+        ?.currentSrc.endsWith('/BeautyLedger_Wordmark.svg'),
+    )
+    await restored.evaluate((img) => img.decode())
+    assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await tab.screenshot({ path: '.local/visual/beautyledger-phone.png' })
     assert.equal(await identity.count(), 0)
     // Reusing the same artwork should restore the same URL for the salon and receipt checks.
     await edit.click()
@@ -224,6 +237,7 @@ export async function checkOperator(page, cfg) {
   await button(page, 'Sign in').waitFor()
   assert.equal(path(page), operatorPaths['Database migrations'])
   assert.equal(await page.locator('.ops').count(), 0)
+  await button(page, 'Use operator token').click()
   await page.locator('[name=token]').fill(await locked(cfg, issueOperator))
   await button(page, 'Sign in').click()
   await current(page, 'Database migrations', operatorPaths)
@@ -276,6 +290,7 @@ export async function checkDocuments(app, host, cfg) {
     try {
       for (const status of ['disabled', 'suspended', 'incomplete']) {
         await setStatus(status)
+        assert.equal((await get(host, '/api/shop-config')).statusCode, 403)
         assert.equal((await get(host, '/bills')).statusCode, 404)
         assert.equal((await get(host, '/staff')).statusCode, 404)
         assert.equal((await get(host, '/welcome')).statusCode, status === 'incomplete' ? 200 : 404)
@@ -478,8 +493,21 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
   await nav(page, 'Bills & payments').click({ modifiers: ['ControlOrMeta'] })
   const tab = await opened
   try {
-    await tab.locator('[name=email]').waitFor()
-    assert.equal(path(tab), '/bills')
+    await current(tab, 'Bills & payments', salonPaths)
+    assert.equal(path(page), '/expenses')
+    await tab.goto(receipt + '#details')
+    const receiptHeading = tab.getByRole('heading', { name: 'Receipt', exact: true })
+    await receiptHeading.waitFor()
+    const cdp = await tab.context().newCDPSession(tab)
+    await Promise.all([tab.waitForEvent('load'), cdp.send('Page.reload', { ignoreCache: true })])
+    await cdp.detach()
+    await receiptHeading.waitFor()
+    assert.equal(tab.url(), receipt + '#details')
+    await tab.goBack()
+    await current(tab, 'Bills & payments', salonPaths)
+    await tab.goForward()
+    await receiptHeading.waitFor()
+    assert.equal(tab.url(), receipt + '#details')
     assert.equal(path(page), '/expenses')
     const otherUrl = new URL(receipt)
     otherUrl.hostname = other.host
@@ -487,12 +515,11 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await tab.locator('[name=email]').waitFor()
     await tab.locator('picture.brand').waitFor()
     assert.equal(await tab.locator('.shell').count(), 0)
-    assert.equal(await tab.title(), other.name + ' · BeautyOS')
+    assert.equal(await tab.title(), other.name + ' · BeautyLedger')
     const inbox = join(cfg.root, 'inbox')
-    const invitation = readdirSync(inbox)
-      .map((file) => readFileSync(join(inbox, file), 'utf8').trim().split('\n').at(-1))
-      .find((url) => new URL(url).hostname === other.host)
-    const welcome = new URL(invitation)
+    const welcome = readdirSync(inbox)
+      .map((file) => inboxMail(cfg, file).url)
+      .find((url) => url.hostname === other.host && url.hash.startsWith('#type=invite&'))
     welcome.port = otherUrl.port
     await tab.goto(welcome.href)
     const alternate = 'Second-local-' + crypto.randomUUID()
@@ -512,10 +539,33 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await button(tab, 'Sign out').click()
     await tab.locator('[name=email]').waitFor()
     await tab.goto(receipt)
-    await tab.reload()
-    await tab.locator('[name=email]').waitFor()
+    await receiptHeading.waitFor()
     assert.equal(tab.url(), receipt)
-    assert.equal(await tab.locator('.shell').count(), 0)
+    // Hold an already validated reply while the other tab signs out.
+    await page.addInitScript(() => {
+      if (location.pathname !== '/expenses') return
+      const fetch = window.fetch
+      window.fetch = async (...args) => {
+        const response = await fetch(...args)
+        if (!response.url.endsWith('/operations/my_access')) return response
+        window.fetch = fetch
+        await new Promise((resolve) => {
+          window.releaseAccess = resolve
+        })
+        return response
+      }
+    })
+    const validated = page.waitForResponse((r) => r.url().endsWith('/operations/my_access'))
+    await page.reload()
+    assert.equal((await validated).status(), 200)
+    await page.waitForFunction(() => !!window.releaseAccess)
+    await button(tab, 'Sign out').click()
+    await page.locator('[name=email]').waitFor()
+    await tab.locator('[name=email]').waitFor()
+    await page.evaluate(() => window.releaseAccess())
+    await tab.goto(receipt)
+    await tab.locator('[name=email]').waitFor()
+    assert.equal(await page.locator('.shell').count(), 0)
     async function verify() {
       const last = await using(privileged(cfg, shop.dbname), async (c) =>
         Number(
@@ -535,6 +585,10 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await tab.locator('[name=email]').fill('owner@example.test')
     await tab.locator('[name=password]').fill(password)
     await button(tab, 'Sign in').click()
+    await tab.locator('[name=code]').waitFor()
+    await page.goto(receipt)
+    await page.locator('[name=email]').waitFor()
+    assert.equal(await page.locator('.shell').count(), 0)
     await verify()
     await tab.getByRole('heading', { name: 'Receipt', exact: true }).waitFor()
     assert.equal(tab.url(), receipt)
@@ -552,6 +606,7 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     await button(tab, 'Sign out').click()
     await tab.waitForURL((url) => url.pathname === '/')
     await tab.goBack()
+    await tab.reload()
     await tab.locator('[name=email]').waitFor()
     assert.equal(await tab.locator('.shell').count(), 0)
     await tab.goto(new URL('/welcome#type=invalid', receipt).href)
@@ -561,23 +616,26 @@ export async function checkReturn(page, cfg, rows, receipt, password, seed) {
     tab.once('dialog', (d) => d.accept('owner@example.test'))
     await button(tab, 'Forgot password?').click()
     await tab.getByText(/If this account is eligible/).waitFor()
-    const mail = await deliver(cfg, shop)
-    assert(mail)
-    const reset = new URL(
-      readFileSync(join(cfg.root, 'inbox', mail + '.eml'), 'utf8')
-        .trim()
-        .split('\n')
-        .at(-1),
-    )
+    const { url: reset, headers } = await nextMail(cfg, shop, 'Reset password')
+    assert.match(headers, /Subject: Reset your BeautyLedger password/)
     reset.port = new URL(receipt).port
     reset.pathname = '/'
     await tab.goto(reset.href)
     await verify()
     await tab.locator('[name=repeat]').waitFor()
     assert.equal(new URL(tab.url()).hash, '')
-    const replacement = 'Updated-local-' + crypto.randomUUID()
-    await tab.locator('[name=password]').fill(replacement)
-    await tab.locator('[name=repeat]').fill(replacement)
+    assert.equal(
+      await tab.locator('[name=password]').getAttribute('placeholder'),
+      'At least 8 characters',
+    )
+    const replacement = 'Test!7' + crypto.randomUUID().slice(-2)
+    for (const field of ['password', 'repeat']) {
+      const input = tab.locator(`[name=${field}]`)
+      await input.fill(replacement.slice(0, 7))
+      assert(await input.evaluate((el) => el.validity.tooShort))
+      await input.fill(replacement)
+      assert(await input.evaluate((el) => el.validity.valid))
+    }
     await button(tab, 'Save password').click()
     await tab.locator('form .notice [role=status]').waitFor()
   } finally {

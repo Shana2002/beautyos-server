@@ -11,7 +11,7 @@ import {
   Rocket,
   Search,
 } from 'lucide-react'
-import { slug, shopName } from '@beautyos/shared'
+import { appName, slug, shopName } from '@beautyos/shared'
 import { Destination, operatorPaths } from './navigation'
 import {
   message,
@@ -188,8 +188,8 @@ export function AddShop({
             </label>
             <p className="op-note">
               {mode === 'fresh'
-                ? 'Install BeautyOS in an empty approved PostgreSQL database. The worker checks approval and project contents before setup, then invites the owner.'
-                : 'Connect a project that already has BeautyOS. The worker verifies the existing owner, database and approval. No invitation is sent.'}
+                ? `Install ${appName} in an empty approved PostgreSQL database. The worker checks approval and project contents before setup, then invites the owner.`
+                : `Connect a project that already has ${appName}. The worker verifies the existing owner, database and approval. No invitation is sent.`}
             </p>
           </>
         )}

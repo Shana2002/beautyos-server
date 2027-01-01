@@ -1,7 +1,19 @@
 @font-face {
   font-family: Inter;
+  src: url('../../../packages/shared/assets/fonts/Inter-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
   src: url('../../../packages/shared/assets/fonts/Inter-Regular.woff2') format('woff2');
   font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('../../../packages/shared/assets/fonts/Inter-Medium.woff2') format('woff2');
+  font-weight: 500;
   font-display: swap;
 }
 @font-face {
@@ -10,24 +22,12 @@
   font-weight: 600;
   font-display: swap;
 }
-@font-face {
-  font-family: Manrope;
-  src: url('../../../packages/shared/assets/fonts/Manrope-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: Manrope;
-  src: url('../../../packages/shared/assets/fonts/Manrope-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
 :root {
-  --plum: #211923;
+  --noir: #211b19;
   --gold: #c4a47c;
-  --ivory: #f8f6f2;
-  --rose: #c9a6a0;
-  --ink: #121114;
+  --ivory: #faf7f2;
+  --taupe: #b8a99a;
+  --plum: #302331;
   --muted: #685e59;
   --border: #e7e1da;
   --outline: #d6ccc1;
@@ -42,7 +42,7 @@
 body {
   margin: 0;
   background: var(--ivory);
-  color: var(--plum);
+  color: var(--noir);
   font:
     15px/1.45 Inter,
     'Segoe UI',
@@ -84,12 +84,12 @@ button:disabled {
   opacity: 0.6;
 }
 .primary {
-  background: var(--plum);
+  background: var(--noir);
   color: white;
   border-color: transparent;
 }
 .primary:hover:not(:disabled) {
-  background: var(--ink);
+  background: var(--plum);
 }
 button:focus-visible,
 a.destination:focus-visible,
@@ -103,15 +103,21 @@ h2,
 p {
   margin: 0;
 }
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: inherit;
+  font-weight: 600;
+}
 h1 {
-  font-family: Manrope, sans-serif;
   font-size: 30px;
   line-height: 1.25;
-  letter-spacing: -1px;
+  letter-spacing: -0.022em;
 }
 h2 {
-  font-family: Manrope, sans-serif;
-  font-weight: 500;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -134,7 +140,7 @@ small {
   min-height: 100dvh;
 }
 aside {
-  background: var(--plum);
+  background: var(--noir);
   color: white;
   padding: 32px 18px;
   display: flex;
@@ -151,14 +157,23 @@ aside {
   align-items: center;
   gap: 13px;
 }
-.brand {
+.product-mark {
   display: block;
-  width: 166px;
-  margin: 0 8px 36px;
+  width: 40px;
+  height: 40px;
 }
-.brand img {
+.menu-logo {
   display: block;
   width: 100%;
+  height: 50px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.shell > aside > .menu-logo {
+  margin: 0 auto 26px;
+}
+.shell > aside > img.brand {
+  margin: 0 8px 36px;
 }
 img.brand {
   width: auto;
@@ -204,7 +219,7 @@ nav [aria-current],
 nav a.destination:hover,
 .me button:hover:enabled {
   background: var(--gold);
-  color: var(--plum);
+  color: var(--noir);
 }
 .foot {
   margin-top: auto;
@@ -334,7 +349,7 @@ select:disabled {
   width: 18px;
   min-height: auto;
   height: 18px;
-  accent-color: var(--plum);
+  accent-color: var(--noir);
 }
 .times,
 .metrics {
@@ -381,7 +396,7 @@ select:disabled {
   font-size: 32px;
 }
 .login {
-  grid-template-columns: 42% 1fr;
+  grid-template-columns: max(400px, 42%) minmax(0, 1fr);
 }
 .login aside {
   position: relative;
@@ -389,9 +404,20 @@ select:disabled {
   justify-content: center;
   padding: 56px 0;
 }
-.login .brand {
-  width: min(100%, 480px);
-  margin: 0;
+.login picture.brand {
+  width: min(90%, 510px);
+}
+.login picture.brand img {
+  display: block;
+  width: 100%;
+}
+.tagline {
+  color: var(--ivory);
+  margin-top: 20px;
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 300;
+  letter-spacing: 0.088em;
+  text-align: center;
 }
 .login img.brand {
   align-self: center;
@@ -407,6 +433,9 @@ select:disabled {
   color: var(--gold);
   font-size: 13px;
   letter-spacing: 0.04em;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .login section {
   display: grid;
@@ -532,7 +561,7 @@ dialog {
   .mobile-bar > button:hover:enabled,
   .menu-heading button:hover:enabled {
     background: var(--gold);
-    color: var(--plum);
+    color: var(--noir);
   }
   .salon-menu {
     margin: 0 0 0 auto;
@@ -540,7 +569,7 @@ dialog {
     max-width: 100%;
     height: 100dvh;
     max-height: 100dvh;
-    background: var(--plum);
+    background: var(--noir);
     color: white;
     border: 0;
     padding: 0 16px max(16px, env(safe-area-inset-bottom));
@@ -548,18 +577,19 @@ dialog {
     scroll-padding: 80px 0 12px;
   }
   .salon-menu::backdrop {
-    background: #21192380;
+    background: #211b1980;
   }
   .menu-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 0;
-    background: var(--plum);
+    background: var(--noir);
     position: sticky;
     top: 0;
     z-index: 1;
   }
+  .menu-heading .menu-logo,
   .menu-heading .brand {
     margin: 0;
     max-width: 65%;
@@ -583,21 +613,29 @@ dialog {
     flex-direction: column;
   }
   .login aside {
-    padding: 24px;
+    padding: 18px 16px;
+    background: var(--ivory);
+    border-bottom: 1px solid var(--border);
   }
-  .login .brand {
-    width: 182px;
+  .login picture.brand {
+    width: min(100%, 380px);
   }
   .login img.brand {
     max-height: 90px;
     padding: 8px;
   }
-  .login aside p {
+  .login aside p,
+  .tagline {
     display: none;
   }
   .login section {
     display: flex;
     justify-content: center;
+  }
+}
+@media (width < 320px) {
+  .login picture.brand {
+    width: 52px;
   }
 }
 @media (max-width: 740px) {

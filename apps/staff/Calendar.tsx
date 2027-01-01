@@ -502,7 +502,7 @@ const c = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     minHeight: 44,
-    backgroundColor: colors.plum,
+    backgroundColor: colors.noir,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',

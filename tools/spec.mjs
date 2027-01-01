@@ -1,3 +1,4 @@
+import { appName } from '../packages/shared/src/brand.ts'
 import { writeFileSync } from 'node:fs'
 import { z } from 'zod'
 import { smsRequest } from '../apps/api/sms.mjs'
@@ -69,6 +70,32 @@ register('get', '/api/shop-config', 'shopConfig', {}, false)
 register('post', '/api/mobile/resolve', 'resolve', { code: string }, false)
 register('get', '/api/operator', 'directory')
 register('post', '/api/operator', 'operatorCommand')
+register('post', '/api/operator/login', 'operatorLogin', { email: string, password: string }, false)
+register(
+  'post',
+  '/api/operator/account',
+  'saveOperatorLogin',
+  {},
+  true,
+  json({
+    type: 'object',
+    required: ['email', 'password', 'replace'],
+    additionalProperties: false,
+    properties: {
+      email: { type: 'string', format: 'email', maxLength: 254 },
+      password: { type: 'string', format: 'password', minLength: 8, maxLength: 256 },
+      currentPassword: {
+        type: 'string',
+        format: 'password',
+        description: 'Required for a password session.',
+      },
+      replace: { type: 'boolean' },
+    },
+  }),
+)
+paths['/api/operator'].get.security = [{ operator: [] }, { operatorToken: [] }]
+paths['/api/operator'].post.security = [{ operator: [] }]
+paths['/api/operator/account'].post.security = [{ operator: [] }]
 for (const [name, fields] of Object.entries({
   login: ['email', 'password'],
   logout: [],
@@ -120,11 +147,13 @@ writeFileSync(
   JSON.stringify(
     {
       openapi: '3.1.0',
-      info: { title: 'BeautyOS', version: '1.0.0' },
+      info: { title: appName, version: '1.0.0' },
       components: {
         securitySchemes: {
           web: { type: 'apiKey', in: 'cookie', name: '__Host-bos_account' },
           mobile: { type: 'http', scheme: 'bearer' },
+          operator: { type: 'apiKey', in: 'cookie', name: '__Host-bos_operator' },
+          operatorToken: { type: 'http', scheme: 'bearer' },
         },
       },
       paths,

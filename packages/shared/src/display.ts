@@ -1,7 +1,7 @@
 import type { Booking, CatalogItem, Expense, Schedule, Visit } from './index.ts'
 import { localTime } from './visits.ts'
 
-export const appName = 'BeautyOS'
+export { appName, endorsement } from './brand.ts'
 
 export function maskMobile(value: string) {
   const digits = value.replace(/\D/g, '').replace(/^94/, '0')

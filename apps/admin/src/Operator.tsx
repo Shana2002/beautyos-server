@@ -8,7 +8,7 @@ import {
   useSessionBoundary,
 } from './navigation'
 import {
-  ArrowRight,
+  KeyRound,
   Database,
   CircleHelp,
   ListChecks,
@@ -23,6 +23,7 @@ import {
   localDemo,
   message,
   operatorSession,
+  type Credentials,
   type Directory,
   type Session,
   type Update,
@@ -30,6 +31,9 @@ import {
 import { DatabaseMigrations } from './DatabaseMigrations'
 import { ShopDirectory } from './ShopDirectory'
 import { AddShop, SetupQueue, Releases } from './OperatorWorkflows'
+import { appName, endorsement } from '@beautyos/shared'
+import { ProductLogo } from './Brand'
+import { OperatorLoginForm, OperatorSignIn } from './OperatorLogin'
 import './operator.css'
 
 const pages = {
@@ -46,34 +50,43 @@ export function Operator() {
   const location = useLocation()
   const [login, enter] = useState<{ api: Session; data: Directory }>()
   const [busy, setBusy] = useState(false)
-  const [error, showError] = useState('')
-  const [canDemo, allowDemo] = useState(localDemo)
+  const [notice, say] = useState('')
+  const [canDemo, allowDemo] = useState(false)
+  useEffect(() => {
+    if (!localDemo || login) return
+    const controller = new AbortController()
+    void fetch('/api/operator-demo/available', { cache: 'no-store', signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (!controller.signal.aborted) allowDemo(result?.available === true)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [login])
   const changed = useSessionBoundary(!!login, () => enter(undefined))
   useEffect(() => {
     if (!login || login.api.demo) return
     const timer = setTimeout(() => enter(undefined), 20 * 60 * 1000)
     return () => clearTimeout(timer)
   }, [login])
-  async function signIn(token?: string) {
-    const api = operatorSession(token, () => {
+  async function signIn(access?: string | Credentials) {
+    const api = operatorSession(access, () => {
       enter((current) => (current?.api === api ? undefined : current))
     })
     setBusy(true)
-    showError('')
+    say('')
     try {
       const data = await api.read()
+      if (data.operatorEmail) allowDemo(false)
       if (!api.demo) changed()
       enter({ api, data })
     } catch (e) {
       if (api.demo) allowDemo(false)
-      else showError(message(e))
+      throw e
     } finally {
       setBusy(false)
     }
   }
-  useEffect(() => {
-    if (localDemo) setBusy(false)
-  }, [])
   if (login && (!page || location.hash || location.search))
     return <Navigate replace to={operatorPaths[page ?? 'Shops']} />
   if (login && page)
@@ -82,9 +95,12 @@ export function Operator() {
         api={login.api}
         page={page}
         initial={login.data}
-        leave={() => {
+        leave={(saved = false) => {
           changed()
-          void login.api.post({ logout: true }).catch(() => {})
+          if (saved) {
+            allowDemo(false)
+            say('Operator login saved. Sign in with your email and password.')
+          } else void login.api.post({ logout: true }).catch(() => {})
           enter(undefined)
           void navigate('/', { replace: true })
         }}
@@ -93,35 +109,11 @@ export function Operator() {
   return (
     <main className="login op-login">
       <aside>
-        <img width="175" alt="BeautyOS" src="/beautyos-primary.svg" />
+        <ProductLogo welcome />
+        <p>{endorsement}</p>
       </aside>
       <section>
-        <form
-          className="auth"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void signIn(String(new FormData(e.currentTarget).get('token')).trim())
-          }}
-        >
-          <div>
-            <h1>Operator sign in</h1>
-            <p>Manage shops and releases with your BeautyOS operator token.</p>
-          </div>
-          <label>
-            Operator token
-            <input name="token" type="password" autoComplete="off" required />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
-            {busy ? 'Connecting…' : 'Sign in'}
-            {!busy && <ArrowRight size={17} />}
-          </button>
-          {canDemo && (
-            <button type="button" disabled={busy} onClick={() => void signIn()}>
-              Open local demo
-            </button>
-          )}
-        </form>
+        <OperatorSignIn signIn={signIn} busy={busy} demo={canDemo} notice={notice} />
       </section>
     </main>
   )
@@ -136,13 +128,13 @@ function Panel({
   api: Session
   page: Page
   initial: Directory
-  leave: () => void
+  leave: (saved?: boolean) => void
 }) {
   const [data, setData] = useState(initial)
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   const [selected, select] = useState<string>()
-  const [modal, open] = useState<'guide' | 'add'>()
+  const [modal, open] = useState<'guide' | 'add' | 'account'>()
   const [notice, say] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -194,7 +186,7 @@ function Panel({
     <div className="ops">
       <header className="op-bar">
         <div className="op-wrap op-toolbar">
-          <img className="op-logo" src="/beautyos-dark.svg" alt="BeautyOS" />
+          <ProductLogo />
           <nav aria-label="Operator">
             {(Object.keys(pages) as Page[]).map((name) => {
               const Icon = pages[name]
@@ -232,7 +224,17 @@ function Panel({
             >
               <CircleHelp size={19} />
             </button>
-            <button title="Sign out" aria-label="Sign out" onClick={leave}>
+            {!api.demo && (
+              <button
+                title="Operator login"
+                aria-label="Operator login"
+                onClick={() => open('account')}
+                disabled={busy}
+              >
+                <KeyRound size={18} />
+              </button>
+            )}
+            <button title="Sign out" aria-label="Sign out" onClick={() => leave()}>
               <LogOut size={18} />
             </button>
           </div>
@@ -275,6 +277,16 @@ function Panel({
             </button>
           )}
         </div>
+        {data.tokenAccess && page === 'Shops' && (
+          <div className="op-note op-line op-login-prompt">
+            {data.operatorEmail
+              ? 'Signed in with an operator token.'
+              : 'Use an email and password for future sign-ins.'}
+            <button onClick={() => open('account')} disabled={busy}>
+              {data.operatorEmail ? 'Reset operator login' : 'Set up operator login'}
+            </button>
+          </div>
+        )}
         {error && (
           <p className="op-error" role="alert">
             {error}
@@ -307,12 +319,26 @@ function Panel({
       </main>
       {modal && (
         <Dialog
-          title={modal === 'guide' ? 'Operator guide' : 'Add shop'}
+          title={
+            modal === 'guide'
+              ? 'Operator guide'
+              : modal === 'account'
+                ? data.operatorEmail
+                  ? 'Operator login'
+                  : 'Set up operator login'
+                : 'Add shop'
+          }
           close={() => open(undefined)}
           busy={busy}
         >
           {modal === 'guide' ? (
             <Guide local={data.environment === 'local'} />
+          ) : modal === 'account' ? (
+            <OperatorLoginForm
+              {...{ api, data, busy, setBusy }}
+              saved={() => leave(true)}
+              cancel={() => open(undefined)}
+            />
           ) : (
             <AddShop
               {...{ api, data, update, busy }}
@@ -376,6 +402,11 @@ function Guide({ local }: { local: boolean }) {
           Local shops persist across restarts. The local mail catcher holds invitations.
         </p>
       )}
+      <h3>Operator login</h3>
+      <p>
+        Sign in with a one-time server token and choose Operator login to set up or reset your
+        credentials. When signed in by email, enter your current password to make changes.
+      </p>
       <h3>Register a shop</h3>
       <p>
         Choose Add shop. Enter the business details and review the domain, region and cost. Confirm
@@ -383,9 +414,9 @@ function Guide({ local }: { local: boolean }) {
       </p>
       <h3>Update branding</h3>
       <p>
-        Choose a shop and select Edit branding. Upload a salon logo or choose Use default to
-        restore BeautyOS. Check the preview, name, accent color and receipt footer, then choose
-        Save branding. Refresh the website or reconnect the staff app to see the changes.
+        Choose a shop and select Edit branding. Upload a salon logo or choose Use default to restore{' '}
+        {appName}. Check the preview, name, accent color and receipt footer, then choose Save
+        branding. Refresh the website or reconnect the staff app to see the changes.
       </p>
       <h3>Staff sign-in</h3>
       <p>
@@ -393,7 +424,7 @@ function Guide({ local }: { local: boolean }) {
         own email and password at that address.
       </p>
       <p>
-        Download the QR or copy the shop code. In the BeautyOS staff app, scan or enter it. Confirm
+        Download the QR or copy the shop code. In the {appName} staff app, scan or enter it. Confirm
         the shop name and sign in with a staff account.
       </p>
       <h3>Manage releases</h3>

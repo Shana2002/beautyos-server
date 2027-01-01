@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { appName } from './brand.ts'
 
 export const environment = z.enum(['local', 'development', 'staging', 'production'])
 export type Environment = z.infer<typeof environment>
@@ -71,7 +72,7 @@ export function sameShop(old: Shop, next: Shop) {
   )
 }
 export function apiOrigin(value: string | undefined, stage: unknown) {
-  if (!value || !environment.safeParse(stage).success) throw Error('Configure the BeautyOS API.')
+  if (!value || !environment.safeParse(stage).success) throw Error(`Configure the ${appName} API.`)
   const parsed = new URL(value)
   if (
     value !== parsed.origin ||
@@ -81,7 +82,7 @@ export function apiOrigin(value: string | undefined, stage: unknown) {
         )
       : /^https:\/\/api\.[a-z0-9.-]+\.[a-z]{2,}$/.test(value))
   )
-    throw Error('Invalid BeautyOS API origin.')
+    throw Error(`Invalid ${appName} API origin.`)
   return parsed.origin
 }
 export function publicError(status: number) {

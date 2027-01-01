@@ -35,7 +35,7 @@
 .segments [aria-pressed='true'] {
   background: #fff;
   color: var(--accent);
-  box-shadow: 0 1px 3px #21192310;
+  box-shadow: 0 1px 3px #211b1910;
 }
 .catalog-bar {
   margin-bottom: 22px;

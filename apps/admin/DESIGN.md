@@ -1,18 +1,18 @@
 ---
-name: 'BeautyOS Admin'
+name: 'BeautyLedger Admin'
 description: 'Web workspaces for salon owners and platform operators, including reports and shop management.'
 colors:
-  plum: '#211923'
+  noir: '#211b19'
   gold: '#c4a47c'
-  ivory: '#f8f6f2'
+  ivory: '#faf7f2'
   white: '#ffffff'
   accent: '#765432'
   highlight: '#f4eadb'
   muted: '#685e59'
   border: '#e7e1da'
   outline: '#d6ccc1'
-  ink: '#121114'
-  rose: '#c9a6a0'
+  plum: '#302331'
+  taupe: '#b8a99a'
   alert: '#92233d'
   bank: '#83c9b2'
   op-green: '#286147'
@@ -26,46 +26,52 @@ colors:
   cancelled: '#674e9d'
   cancelled-bg: '#f0eafa'
 typography:
+  tagline:
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
+    fontSize: '17px'
+    fontWeight: 300
+    lineHeight: 1.45
+    letterSpacing: '0.088em'
   display:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
     fontSize: '42px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: '-1px'
+    letterSpacing: '-0.022em'
   headline:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
     fontSize: '30px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: '-1.05px'
+    letterSpacing: '-0.022em'
   compact-headline-min:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
     fontSize: '21px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: '-1.05px'
+    letterSpacing: '-0.022em'
   compact-headline-max:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
     fontSize: '25px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: '-1.05px'
+    letterSpacing: '-0.022em'
   title:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, sans-serif'
     fontSize: '19px'
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.45
     letterSpacing: '-0.3px'
   operator-headline:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, "Segoe UI", sans-serif'
     fontSize: '34px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: '-1px'
+    letterSpacing: '-0.022em'
   operator-title:
-    fontFamily: 'Manrope, sans-serif'
+    fontFamily: 'Inter, sans-serif'
     fontSize: '23px'
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
     letterSpacing: '-0.55px'
   body:
@@ -119,26 +125,26 @@ spacing:
   workspace: '36px'
 components:
   button-primary:
-    backgroundColor: '{colors.plum}'
+    backgroundColor: '{colors.noir}'
     textColor: '{colors.white}'
     typography: '{typography.label}'
     rounded: '{rounded.button}'
     padding: '11px 18px'
   button-primary-hover:
-    backgroundColor: '{colors.ink}'
+    backgroundColor: '{colors.plum}'
     textColor: '{colors.white}'
   button-secondary:
     backgroundColor: '{colors.white}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
     typography: '{typography.button}'
     rounded: '{rounded.button}'
     padding: '11px 18px'
   button-secondary-hover:
     backgroundColor: '{colors.highlight}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
   input:
     backgroundColor: '{colors.white}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
     typography: '{typography.input}'
     rounded: '{rounded.field}'
     padding: '12px 15px'
@@ -147,7 +153,7 @@ components:
     textColor: '{colors.muted}'
   nav-selected:
     backgroundColor: '{colors.gold}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
     typography: '{typography.navigation}'
     rounded: '{rounded.button}'
     padding: '13px 18px'
@@ -159,41 +165,41 @@ components:
     padding: '8px 12px'
   panel:
     backgroundColor: '{colors.white}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
     rounded: '{rounded.panel}'
     padding: '{spacing.panel}'
   period-selected:
-    backgroundColor: '{colors.plum}'
+    backgroundColor: '{colors.noir}'
     textColor: '{colors.white}'
     typography: '{typography.label}'
     rounded: '{rounded.button}'
     padding: '9px 15px'
   operator-primary:
-    backgroundColor: '{colors.plum}'
+    backgroundColor: '{colors.noir}'
     textColor: '{colors.white}'
     typography: '{typography.label}'
     rounded: '{rounded.operator-button}'
     padding: '10px 19px'
   operator-panel:
     backgroundColor: '{colors.white}'
-    textColor: '{colors.plum}'
+    textColor: '{colors.noir}'
     rounded: '{rounded.panel}'
     padding: '30px 32px'
 ---
 
-# Design System: BeautyOS Admin
+# Design System: BeautyLedger Admin
 
 ## Overview
 
 **Creative North Star: "The Salon Ledger"**
 
-An owner reading the day's takings should be able to start at the total, move down the column and find the payment that explains it. The page stays warm, calm and precise. A Plum rail frames the workspace, while white panels on Ivory give names, times and amounts room to stand out.
+An owner reading the day's takings should be able to start at the total, move down the column and find the payment that explains it. The page stays warm, calm and precise. An Espresso Noir rail frames the workspace, while white panels on Ivory give names, times and amounts room to stand out.
 
 Operators use the same palette with a horizontal bar. The current destination has a Gold underline, so a selected shop can have its own highlight in the directory below. Fine borders keep those two choices legible without decorative clutter or heavy shadows.
 
 **Key Characteristics:**
 
-- Plum anchors navigation, primary actions and prominent amounts.
+- Espresso Noir anchors navigation, primary actions and prominent amounts.
 - Gold marks the current destination, with a different treatment for each workspace.
 - Names lead rows. Amounts line up at the right edge of report tables.
 - White panels group related records, with fine rules between rows.
@@ -204,15 +210,15 @@ The defaults come from [style.css](src/style.css). [Directory badges](src/Direct
 
 ### Primary
 
-**Plum** carries titles, the main action and the dark navigation surface. **Ink** is the owner primary button's hover color. White labels sit on both.
+**Espresso Noir** carries titles, the main action and the dark navigation surface. **Midnight Plum** is the owner primary button's hover color. White labels sit on both.
 
 ### Secondary
 
-**Gold** fills the active owner destination and underlines the active operator destination. On the Plum rail and menu, keyboard focus stays Gold. **Pale Gold** marks a selected shop, selected report topic or hovered secondary action.
+**Gold** fills the active owner destination and underlines the active operator destination. On the Espresso Noir rail and menu, keyboard focus stays Gold. **Pale Gold** marks a selected shop, selected report topic or hovered secondary action.
 
 **Bronze** is the default for accent text and focus on light surfaces. [Branding](src/branding.ts) checks the salon color separately for each role. Text (`--accent`) needs 4.5:1 against Pale Gold and outlines (`--focus`) need 3:1 against Sand. Each falls back to Bronze when needed. Keep the saved color for the swatch, preview trim and salon monogram. Edit branding previews the selected service label and its focus ring.
 
-**Rose** marks comparison days in the sales chart. The selected or hovered day turns Plum. Negative values have diagonal stripes. In the payment split, Plum represents cash and **Mint** represents verified bank payments. When both amounts are zero, the track is empty.
+**Soft Taupe** marks comparison days in the sales chart. The selected or hovered day turns Espresso Noir. Negative values have diagonal stripes. In the payment split, Espresso Noir represents cash and **Mint** represents verified bank payments. When both amounts are zero, the track is empty.
 
 ### Tertiary
 
@@ -228,17 +234,17 @@ Each badge pairs the text color with a light tint. The same colors rotate throug
 
 ### Neutral
 
-**Ivory** separates the white working surfaces. **Taupe** carries supporting copy. **Linen** divides rows and panel edges. **Sand** gives fields and secondary buttons a stronger outline.
+**Ivory** separates the white working surfaces. **Muted brown** carries supporting copy. **Linen** divides rows and panel edges. **Sand** gives fields and secondary buttons a stronger outline.
 
 **The Selection Rule.** An owner can find the active section by its Gold row. An operator can find it by the Gold line under its name. Both expose `aria-current`.
 
 ## Typography
 
-[Manrope and Inter](../../packages/shared/assets/fonts/) ship locally as WOFF2 with `font-display: swap`. Manrope 500 and 700 fall back to sans-serif. Inter 400 and 600 fall back to Segoe UI and then sans-serif. Preserve the full character set, metrics and OFL files when regenerating the web fonts from the staff app's OTF and TTF originals. The frontmatter records requested CSS weights, including intermediate weights the browser resolves against those faces.
+[Inter](../../packages/shared/assets/fonts/) ships locally as WOFF2 with `font-display: swap`. Use Semibold (600) for every heading, totals and primary actions. Use Light for the tagline, Regular for body copy and Medium for navigation. The files include the [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) license.
 
 ### Hierarchy
 
-- **Display and page titles.** The sign-in heading is the largest. Operator page titles are slightly larger than owner titles. Owner panel headings use the lighter Manrope weight.
+- **Display and page titles.** The sign-in heading is the largest. Operator page titles are slightly larger than owner titles.
 - **Amounts.** The main report figure scales with `clamp(24px, 2.2vw, 34px)`. Its compact tracking and adjacent chevron distinguish a drill-down from a text heading.
 - **Body and labels.** Inter sets the reading rhythm at 1.45 line height. Use the smaller metadata and badge roles for supporting detail. The operator workspace starts at 14px.
 
@@ -255,7 +261,7 @@ The dimensions below reflect the combined styles in [style.css](src/style.css) a
 | Reports             | Sales and payments share a 1.65fr / 1fr grid. The panels below split evenly. Wide tables have sticky headings. | At 1100px the panels stack. Within 840px of table space, wide rows become labelled fields. Keep the bill number and amount together at the top.                                                                                          |
 | Records and editors | A list and detail pair uses 1.85fr / 1fr, with at least 292px for detail.                                      | At 1100px the pair tightens. At 760px it stacks and rows use two content columns plus an 18px chevron slot. Visit editors stack at 1080px and transaction editors at 1100px.                                                             |
 | Operator            | The content width is the lesser of 1180px and 92%. A shop list takes 27% with a 270px minimum.                 | At 1090px the list narrows. At 920px it moves above detail. At 640px type and controls tighten. At 600px navigation uses two columns. At 370px the destination icons disappear.                                                          |
-| Sign-in             | The brand occupies 42% and the form caps at 400px.                                                             | At 820px the brand moves above the form.                                                                                                                                                                                                 |
+| Sign-in             | The brand occupies 42% with a 400px minimum. The form caps at 400px.                                                             | At 820px the brand moves above the form.                                                                                                                                                                                                 |
 
 ## Elevation & Depth
 
@@ -263,7 +269,7 @@ Most depth comes from the change between Ivory and white. The owner panel has a 
 
 ### Shadow Vocabulary
 
-- The selected catalog segment lifts slightly (`0 1px 3px #21192310`).
+- The selected catalog segment lifts slightly (`0 1px 3px #211b1910`).
 - Operator boxes and dialogs use two faint edges (`0 3px 7px #372a1c03, 0 1px 2px #372a1c05`).
 - The operator bar's inset line marks selection. Password confirmations appear inline within the sign-in form and clear before MFA.
 
@@ -275,12 +281,12 @@ The owner shell uses 16px panel corners, 11px buttons and 10px fields. Operator 
 
 ## Components
 
-- **Brand.** [Brand](src/main.tsx) gives a configured salon logo priority. Otherwise the owner rail and operator bar use the [horizontal mark](public/beautyos-dark.svg). The [stacked mark](public/beautyos-primary.svg) appears on operator sign-in and on the owner welcome screen from 821px. Preserve the original proportions of each asset.
+- **Brand.** [Brand](src/Brand.tsx) gives a configured salon logo priority. The desktop sign-in, salon sidebar and mobile menu use the [ivory signature](public/BeautyLedger_Ivory.svg) on Espresso Noir. Center the signature above the sidebar links. The compact sign-in header uses the [primary signature](public/BeautyLedger_Primary.svg) or the [wordmark](public/BeautyLedger_Wordmark.svg) on Warm Ivory. Use the [micro emblem](public/favicon.svg) for the operator toolbar and favicon. Preserve the outlined lettering and proportions. Receipts show the salon's own logo when available.
 - **Primary and secondary buttons.** A solid action leads a task. Owner actions use 11px by 18px padding, with a 46px minimum height for primary actions. The outlined alternative uses a white fill. Disabled buttons drop to 60% opacity. The operator primary uses 10px by 19px padding and a 44px minimum.
-- **Fields.** Labels sit 8px above their controls. Owner inputs use 12px by 15px padding and a 48px minimum height. Disabled fields turn Ivory with Taupe text. Keep alerts next to the affected task. The default focus outline is 3px with a 2px offset.
+- **Fields.** Labels sit 8px above their controls. Owner inputs use 12px by 15px padding and a 48px minimum height. Disabled fields turn Ivory with muted brown text. Keep alerts next to the affected task. The default focus outline is 3px with a 2px offset.
 - **Navigation.** An 18px icon and title share each owner row. The operator bar uses a 72px minimum desktop height and an inset Gold focus outline. Escape closes the salon menu and restores focus to Menu. Dialogs scroll independently and keep the page behind them still.
 - **Records and badges.** A 70px minimum row aligns its contents with the column headings. A 6px dot shares the status label's color. Keep the text visible when the table headings disappear.
-- **Report panels.** The pressed period uses white on Plum. The selected topic uses semibold text, a Pale Gold surface and a 3px Plum underline. Keep both `aria-pressed` and an independent focus ring. Monthly chart days have at least 44px of width, with horizontal panning and a day selector.
+- **Report panels.** The pressed period uses white on Espresso Noir. The selected topic uses semibold text, a Pale Gold surface and a 3px Espresso Noir underline. Keep both `aria-pressed` and an independent focus ring. Monthly chart days have at least 44px of width, with horizontal panning and a day selector.
 - **Sales detail.** Long reports offer shortcuts to daily totals, issued bills and sales lines. At 980px and below, show five detail rows per page with previous, next and direct range selection. Keep summary totals visible. Print all rows on landscape A4 with 12mm margins, omitting navigation, controls and charts. CSV includes the full report.
 - **Returning from details.** Bills, expenses, cash drawers and appointment dates opened from report tables return to the original topic, period, date and row. Preserve the selected range, scroll position and keyboard focus, including when the same bill appears in two tables.
 - **Shop directory.** The selected shop combines a tinted background with a border. The adjacent details retain the shop identity above the operational actions.

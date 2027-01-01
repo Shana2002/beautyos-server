@@ -24,6 +24,8 @@ docker compose --env-file .env -f infra/compose.yaml ps
 
 Store the one-time operator token privately. To issue another, run `docker compose --env-file .env -f infra/compose.yaml run --rm maintenance node tools/manage.mjs operator`. Administrator and operator access are separate. Bootstrap the new instance once. On subsequent restarts preserve the active blue or green selection and image digest. Avoid Compose down with volume removal.
 
+Choose **Use operator token** on the admin host, sign in and open **Shops → Set up operator login**. The email and password work across this server’s operator panel. A fresh token also authorizes **Reset operator login**, so keep maintenance access restricted. Existing deployments receive two nullable control database columns through the normal migration step. Salon databases are unchanged.
+
 ## New GitHub repository
 
 Create an empty private repository. Check the new local repository has no remote before adding the newly approved remote. Protect main with reviews, required checks, disallowed force pushes and CODEOWNERS for workflows, database files, Dockerfile and maintenance code. Restrict deployment environments and Android tag creation. Authorize only trusted maintainers to set environment secrets. GitHub-hosted runners perform the checks. Pull requests receive no deployment credentials.
