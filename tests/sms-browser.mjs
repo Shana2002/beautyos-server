@@ -41,6 +41,7 @@ export async function checkSettings(page, cfg, button, destination, shot) {
   try {
     await operator.setViewportSize({ width: 1366, height: 768 })
     await operator.goto('http://admin.localhost:' + new URL(page.url()).port + '/shops')
+    await operator.getByRole('button', { name: 'Use operator token' }).click()
     await operator.locator('[name=token]').fill(await locked(cfg, issueOperator))
     const op = (name) => operator.getByRole('button', { name, exact: true })
     await op('Sign in').click()

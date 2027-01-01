@@ -107,6 +107,7 @@ async function main() {
   await bootstrap(cfg)
   mail = await catcher(cfg)
   app = server(cfg)
+  if (mode === 'db') await (await import('./operator-login.mjs')).checkOperatorLogin(cfg, call)
   if (mode === 'browser') (await import('../tools/local-web.mjs')).staticWeb(app, cfg)
   const operator = await locked(cfg, issueOperator)
   const header = { authorization: 'Bearer ' + operator }

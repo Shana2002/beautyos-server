@@ -237,6 +237,7 @@ export async function checkOperator(page, cfg) {
   await button(page, 'Sign in').waitFor()
   assert.equal(path(page), operatorPaths['Database migrations'])
   assert.equal(await page.locator('.ops').count(), 0)
+  await button(page, 'Use operator token').click()
   await page.locator('[name=token]').fill(await locked(cfg, issueOperator))
   await button(page, 'Sign in').click()
   await current(page, 'Database migrations', operatorPaths)

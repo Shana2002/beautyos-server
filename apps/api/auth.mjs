@@ -21,7 +21,7 @@ export async function encode(value, salt = token()) {
   }
   return salt + ':' + key.toString('hex')
 }
-async function matches(value, encoded) {
+export async function matches(value, encoded) {
   const result = await encode(value, encoded?.split(':')[0])
   return (
     !!encoded &&

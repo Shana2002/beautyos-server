@@ -26,12 +26,20 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-1. Open [Operator sign in](http://admin.localhost:5173). Choose Open local demo or use the single-use token printed by the local process. The local demo is restricted to the loopback development service. It controls real local fixtures.
+1. Open [Operator sign in](http://admin.localhost:5173). Follow [Operator login](#operator-login) to create the server’s email and password login. Before setup, **Open local demo** manages the local fixtures without access to login settings.
 2. Open the owner invitation from `.local/dev/inbox` in an email reader. Check the salon name and choose **Set up my account**. You can also copy the full welcome URL, including the fragment after `#`, from the plain-text part. Each invitation works once and expires one hour after issue. Set a unique password of at least 8 characters with at least 6 distinct characters, sign in and enroll a TOTP authenticator. The two initial shops are [Flash Studio](http://flash.localhost:5173) and [Neshe Beauty](http://neshe.localhost:5173). Both reserve owner@example.test independently. Never forward an invitation.
 3. In Shops choose Add shop. Enter Orchid Salon and an owner email. Check the slug and select Create new on this server. Review, Confirm and queue, then refresh Setup queue. View shop shows the code and QR. Each new database starts with an owner reservation and reference settings only. Check physical names with `pnpm shops:status` and compare the installation suffixes.
 4. In Employees create a staff profile. Follow the new invitation from the local inbox. In Catalog add services and products, set opening stock and activate items. Set an opening float from Cash. The staff account can now post a bill. Transfers record manual events only.
 5. For Android USB development use `adb reverse tcp:5173 tcp:5173` and `adb reverse tcp:8081 tcp:8081`, then `pnpm staff --localhost`. The development app resolves http://127.0.0.1:5173. Use a compatible Expo development build or the matching Expo SDK. For an iPhone use the [staging preview](#iphone-staging-preview). Keep the public demo off all LAN interfaces.
 6. Stop development with Ctrl+C. The local databases, vault, objects and captured mail persist in .local/dev. Avoid reusing a development profile for production. The Git repository contains no database passwords.
+
+### Operator login
+
+1. With development running, use the token printed at startup or run `node tools/manage.mjs operator` in the project folder. Keep this single-use token private. It expires after ten minutes.
+2. On [Operator sign in](http://admin.localhost:5173), choose **Use operator token**, paste the token and select **Sign in**. Under **Shops**, choose **Set up operator login**.
+3. Enter the operator email and a password of 8–256 characters with at least six different characters. Confirm the password and choose **Create login**. Sign in again with the new credentials.
+
+Each server has one operator login, separate from salon accounts. Choose the key icon (**Operator login**) to change the email or password. Enter your current password to confirm. If you forgot it, use a fresh server token and choose **Reset operator login** under **Shops**. Saving ends all operator sessions, invalidates unused tokens and disables local demo access. Operator sessions last 20 minutes.
 
 ### Account emails
 

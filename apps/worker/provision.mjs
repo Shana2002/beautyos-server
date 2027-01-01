@@ -70,11 +70,13 @@ export async function bootstrap(cfg) {
   })
   await locked(cfg, async (c) => migrate(c, manifest('control'), cfg, null, 'control', true))
 }
-export async function issueOperator(c) {
+export async function issueOperator(c, { initialOnly = false } = {}) {
+  if (initialOnly && (await one(c, "select 1 from operators where kind='account'"))) return null
   const key = token()
-  await c.query("insert into operators values($1,'exchange',now()+interval '10 minutes')", [
-    hash(key),
-  ])
+  await c.query(
+    "insert into operators(digest,kind,expires) values($1,'exchange',now()+interval '10 minutes')",
+    [hash(key)],
+  )
   return key
 }
 export async function provision(cfg, jobId, files = manifest(), hook) {

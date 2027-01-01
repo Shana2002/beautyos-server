@@ -180,7 +180,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "https://unknown-shop-probe.$BASE/api/
 
 ## 6. Enroll two staging salons
 
-1. Open `https://admin.<BOS_DOMAIN>` and sign in with the operator token.
+1. Open `https://admin.<BOS_DOMAIN>`. Select **Use operator token**, enter the server-issued token and sign in. In **Shops → Set up operator login**, enter and confirm the new credentials, then choose **Create login**. Sign in again with the operator email and password. For recovery, issue a fresh token and select **Reset operator login**. Saving replaces the server’s one operator login and ends existing sessions.
 2. Choose **Shops → Add shop → Create new on this server**. Use Flash Studio, slug `flash`, and a test inbox. Choose **Review setup → Confirm and queue**.
 3. Refresh **Setup queue** until the request completes. Open **View shop**, check the QR and verify that the test inbox received one welcome link. Set a password, sign in and enroll the owner authenticator.
 4. Repeat for Neshe Beauty with slug `neshe`. Use only synthetic records. Before a sample sale, confirm that one shop's session cannot open the other's files or calendar.
