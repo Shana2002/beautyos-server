@@ -96,6 +96,36 @@ Run preview again to verify the version. The normal release applies the additive
 
 Before updating Compose on an existing host, run `node tools/keys.mjs` to create any missing secret files, including the empty `.local/keys/sms`. Preserve the existing keys. Keep the keys directory restricted to its owner and use `chmod 444 .local/keys/sms` so the worker can read its mounted secret. Leave `SMS_GATEWAY_URL` empty until a compatible provider is configured. Follow the [SMS operator guide](operations.md#sms-sender-review-and-delivery) and run the host checks before enabling delivery.
 
+### Website API
+
+New control databases and local development install `20270102000001_website.sql` and `20270102000002_affiliates.sql` from `db/control/migrations` during bootstrap. For an existing hosted control database, review each pending file, verify a recent backup and use the maintenance image for the target revision **before switching the API and worker**, even if public signup will stay off. Only the control database changes. Run the commands for pending migrations in order with the SHA-256 of each approved file with LF line endings. Skip the website command if that version is already installed.
+
+```sh
+node tools/manage.mjs apply-website <website-checksum>
+node tools/manage.mjs apply-affiliates <affiliates-checksum>
+```
+
+The command verifies the filename, checksum and migration history. It can be repeated at the same version. Normal releases stop if the migration is still pending.
+
+1. Keep `BOS_WEBSITE_HOST` empty while the website is offline. To enable it, choose the actual hostname, for example `beautyledger.app` in production. Use a different hostname for staging. Within the salon wildcard only `www` is reserved for this purpose.
+2. Set `BOS_CONTACT_EMAIL` and `BOS_AFFILIATE_EMAIL` to the team inboxes and verify the existing SMTP configuration. The worker stores enquiries before notifying the team and retries delivery failures. Missing inboxes leave notifications queued. Run the environment's deployment check.
+3. Provision TLS on the public website host. The existing subdomain wildcard does not serve the apex. Configure the website reverse proxy to forward only the [eleven website routes](beautyledger-website.md#public-api-contract) to the active Fastify service on its private network. Preserve Host, Origin, cookies and Set-Cookie. Keep the public site and salon portals on separate origins. Do not proxy the rest of `/api` or expose port 4810 directly.
+4. Limit traffic at the edge by client IP. The existing API limit of 15 POST requests per minute per peer and path may be shared behind a proxy. A single owner email may register three salons per hour. `BOS_SIGNUP_DAILY_LIMIT` caps new website registrations across the server in a rolling 24-hour period. The default is 20. Set it to 0 to pause new registrations while retaining status and enquiry routes. Each accepted signup queues an isolated database. Monitor disk space and setup queue depth.
+5. Test staging with fictional contacts, the demo terms version and approved test mailboxes. Confirm the pricing response, an isolated status session, one invitation, the operator's subscription record and a verified owner login. Verify a request to `/api/operator` on the public site cannot reach the operator portal. Provide `/contact` for expired subscriptions and `/affiliate/dashboard` for single-use email links. Test the affiliate approval, attribution and payout steps in the build brief. Keep the website host identical on the API and worker.
+
+### Operator payment and affiliate controls
+
+These actions use the existing authenticated operator host. Keep them off the marketing site. No command transfers money. Review the reference, recipient and amount before confirming an entry. Refunds, reversals and automatic billing require a separate workflow.
+
+| Private request | Result |
+| --- | --- |
+| `GET /api/operator` | Read `affiliates.program`, `affiliates.applications` and `affiliates.commissions`. Each shop subscription includes the referral code when present, confirmed payment count and paid-through timestamp. |
+| `POST /api/operator` with `{"affiliateReview":{"application":"<application UUID>","decision":"approved"}}` | In **Affiliates**, choose approved or declined. Approval assigns a referral code and queues the first sign-in email. Only one approval per email is allowed. |
+| `POST /api/operator` with `{"subscriptionPayment":{"shopId":"<shop>","reference":"receipt-001","cycle":1,"amountCents":400000}}` | In **Shops > Subscription**, confirm a full external receipt after owner verification. The next cycle equals the current payment count plus one. Match the subscription's stored price and exclude SMS. Identical retries return the original result. A conflicting reference or cycle returns 409. |
+| `POST /api/operator` with `{"affiliatePayout":{"paymentId":"<payment UUID>","reference":"transfer-001"}}` | In **Affiliates > Commission history**, record an already completed external payout once per commission. A batch transfer can cover multiple commissions. |
+
+The paid period starts at the latest of confirmation time, trial end or the previous paid period's end. It extends access by one calendar month or year in Sri Lanka time. A confirmed payment immediately earns commission on a referred subscription. Existing registrations retain their agreed prices. The 7-day trial and demo checkout remain available for new registrations.
+
 ### First hosted acceptance
 
 Use two designated synthetic staging shops. Record the current versions and financial totals. Review a small additive migration on a new staging-only branch of the test environment, merge to protected main and capture the **push** run URL and SHA. Observe canary order and check the actual public.migration_history of both databases, API readiness, roster access, calendar notifications and private-file isolation. Review every other active database read-only. Add Orchid through the operator and confirm it starts current. Repeat with another additive change and confirm all three advance once. Keep test DDL out of the production branch. Only the disposable test harness may post synthetic invoices automatically. No hosted run URL or hosted before/after results exist yet.

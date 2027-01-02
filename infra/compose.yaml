@@ -16,6 +16,8 @@ x-base: &base
   environment: &env
     BOS_ENV: ${BOS_ENV:?select an environment}
     BOS_DOMAIN: ${BOS_DOMAIN:?set a new domain}
+    BOS_WEBSITE_HOST: ${BOS_WEBSITE_HOST:-}
+    BOS_SIGNUP_DAILY_LIMIT: ${BOS_SIGNUP_DAILY_LIMIT:-20}
     RELEASE_SHA: ${RELEASE_SHA:-local}
     PGHOST: postgres
     CANARY_SHOP_ID: ${CANARY_SHOP_ID:-}
@@ -61,6 +63,8 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_HOST: ${SMTP_HOST:-}
+      BOS_CONTACT_EMAIL: ${BOS_CONTACT_EMAIL:-}
+      BOS_AFFILIATE_EMAIL: ${BOS_AFFILIATE_EMAIL:-}
     volumes: [vault:/data/vault, objects:/data/objects, branding:/data/branding]
     healthcheck:
       test: ["CMD","node","tools/health.mjs","worker"]

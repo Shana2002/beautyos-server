@@ -36,6 +36,16 @@ test('First installation and automatic delivery have separate environment checks
   )
 })
 
+test('Public website hosting requires a dedicated origin and both notification inboxes', () => {
+  const site = env.replace('BOS_WEBSITE_HOST=', 'BOS_WEBSITE_HOST=site.salon-demo.dev')
+  assert.equal(checkConfig(site, 'staging', 'bootstrap').errors.length, 2)
+  const ready = site
+    .replace('BOS_CONTACT_EMAIL=', 'BOS_CONTACT_EMAIL=contact@example.test')
+    .replace('BOS_AFFILIATE_EMAIL=', 'BOS_AFFILIATE_EMAIL=affiliate@example.test')
+  assert.deepEqual(checkConfig(ready, 'staging', 'bootstrap').errors, [])
+  const bad = ready.replace('site.salon-demo.dev', 'admin.stage.salon-demo.dev')
+  assert.ok(checkConfig(bad, 'staging', 'bootstrap').errors.length)
+})
 test('Host inspection never executes or prints values from a malformed environment file', () => {
   const input = env + '\nSMTP_USER=redacted-value\nFOO=$(echo redacted-value)\n'
   const { errors } = checkConfig(input, 'staging', 'bootstrap')

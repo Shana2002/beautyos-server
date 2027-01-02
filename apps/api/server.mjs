@@ -9,6 +9,7 @@ import ops from '../../packages/db/operations.json' with { type: 'json' }
 import { auth, principal, employeeMail } from './auth.mjs'
 import { operator, config } from './operator.mjs'
 import { manageSms } from './sms.mjs'
+import { website } from './website.mjs'
 const max = 5 * 1024 * 1024
 function mime(bytes) {
   if (bytes.length < 10) return ''
@@ -92,6 +93,11 @@ export function server(cfg = settings()) {
             : 500)
     if (cfg.disposable && status >= 500)
       console.error('Fixture failure', err.code, err.message, err.where)
+    if (status === 402)
+      return reply.code(402).send({
+        code: 'TRIAL_EXPIRED',
+        message: 'Salon access has expired. Contact BeautyLedger to activate or renew a plan.',
+      })
     reply.code(Number(status)).send({
       code: sql ? err.code : status === 401 ? 'SESSION' : 'DENIED',
       message: sql && err.code === 'P0001' ? err.message : 'Request unavailable',
@@ -111,9 +117,16 @@ export function server(cfg = settings()) {
     )
     if (req.headers.origin)
       requireThat(req.headers.origin === (cfg.env === 'local' ? 'http://' : 'https://') + host, 403)
+    const publicRoute = req.routeOptions.config?.website === true
+    requireThat(publicRoute === (!!websiteHost && req.hostname === websiteHost), 404)
+    if (publicRoute && req.method === 'POST') {
+      requireThat(req.headers.origin, 403)
+      requireThat(/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''), 400)
+    }
     if (req.method === 'POST' && !req.url.startsWith('/api/mobile/'))
       requireThat(req.headers['x-beautyos'] === '1', 403)
     const sensitive =
+      (publicRoute && req.method === 'POST') ||
       /auth\/(login|link|recover|verify)|mobile\/resolve/.test(req.url) ||
       (req.url.startsWith('/api/operator') &&
         (req.headers.authorization ||
@@ -139,6 +152,7 @@ export function server(cfg = settings()) {
       requireThat(++b.count <= 15, 429)
     }
   })
+  const websiteHost = website(app, cfg, db)
   const api = (req) =>
     req.hostname === 'api.' + cfg.base ||
     (cfg.env === 'local' && /^(127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+)$/.test(req.hostname))
@@ -146,9 +160,10 @@ export function server(cfg = settings()) {
     const selector = req.headers['x-installation']
     const s = await one(
       db.control,
-      mobile
-        ? "select * from registry where environment=$1 and environment||'.'||id||'.'||installation=$2"
-        : 'select * from registry where environment=$1 and host=$2',
+      `select r.*, w.details->'owner'->>'email' as trial_email,w.trial_started_at,
+       w.trial_ends_at, w.paid_until, w.subscription_state='expired' as trial_expired
+       from registry r left join web_subscription_status w on w.shop=r.id where r.environment=$1 and ` +
+        (mobile ? "r.environment||'.'||r.id||'.'||r.installation=$2" : 'r.host=$2'),
       [cfg.env, mobile ? selector : req.hostname],
     )
     requireThat(s, 404)
@@ -215,13 +230,21 @@ export function server(cfg = settings()) {
       },
     })
   async function dispatch(req, reply) {
-    const mobile = api(req),
-      s = await find(req, mobile)
+    const mobile = api(req)
+    let s = await find(req, mobile)
     const [group, op] = req.url.split('?')[0].slice(8).split('/')
+    let verifiedAt
     const run = async () =>
       db.run(s, async (c) => {
-        if (group === 'auth') return auth(c, cfg, s, req, reply, mobile, op)
+        if (group === 'auth')
+          return auth(c, cfg, s, req, reply, mobile, op, (at) => {
+            verifiedAt = at
+          })
         const a = await principal(c, cfg, s, req, mobile)
+        if (s.trial_email && !(group === 'operations' && op === 'my_access')) {
+          requireThat(!s.trial_expired, 402)
+          requireThat(s.trial_started_at, 403)
+        }
         requireThat(a.member.role !== 'mfa' || (group === 'operations' && op === 'my_access'), 403)
         // Receipt uploads use the account ID, not the employee ID returned by my_access.
         if (!mobile && group === 'operations' && op === 'my_access' && a.member.role !== 'mfa')
@@ -249,15 +272,29 @@ export function server(cfg = settings()) {
           'select public.' + op + '(' + keys.map((_, i) => '$' + (i + 1)).join(',') + ') as data',
           params,
         )
+        if (op === 'my_access' && s.trial_started_at && a.member.role !== 'mfa') {
+          return {
+            ...result.data,
+            ...(s.paid_until ? { paidUntil: s.paid_until } : { trialEndsAt: s.trial_ends_at }),
+            trialExpired: s.trial_expired,
+          }
+        }
         return result.data
       })
     let result = await run()
+    // Only a committed owner verification starts the trial. The worker can replay this event.
+    if (verifiedAt)
+      await db.control.query(
+        'update web_subscriptions set trial_started_at=$2 where shop=$1 and trial_started_at is null',
+        [s.id, verifiedAt],
+      )
     if (group === 'calendar') {
       for (let i = 0; i < 5 && result?.revision === req.body.revision; i++) {
         await delay(2000)
         if (reply.raw.destroyed) return
         const fresh = await find(req, mobile)
         requireThat(fresh.epoch === s.epoch, 401)
+        s = fresh
         result = await run()
       }
     }

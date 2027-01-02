@@ -26,6 +26,7 @@ export const staffPaths = {
 export const operatorPaths = {
   Shops: '/shops',
   'Setup queue': '/setup-queue',
+  Affiliates: '/affiliates',
   'Database migrations': '/database-migrations',
   Releases: '/releases',
 } as const

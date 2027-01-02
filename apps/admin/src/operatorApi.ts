@@ -1,5 +1,22 @@
 import { appName, type Shop } from '@beautyos/shared'
 
+export type Subscription = {
+  plan: 'monthly' | 'annual'
+  amountCents: number
+  currency: 'LKR'
+  smsIncluded: boolean
+  status: 'pending' | 'trial' | 'expired' | 'paid'
+  paymentMode: 'demo' | 'manual'
+  paidUntil: string | null
+  payments: number
+  affiliateCode?: string | null
+  registeredAt: string
+  trialStartedAt: string | null
+  trialEndsAt: string | null
+  termsVersion: string
+  owner?: { fullName: string; email: string; mobile: string }
+  billing?: { name: string; email: string }
+}
 export type ShopEntry = Pick<
   Shop,
   'shopId' | 'displayName' | 'installationId' | 'slug' | 'branding' | 'apiOrigin'
@@ -11,6 +28,7 @@ export type ShopEntry = Pick<
   pendingBrand?: Pick<Shop, 'displayName' | 'branding'> & { failed?: boolean }
   schema?: string
   smsPending?: boolean
+  subscription?: Subscription | null
   lastRelease?: string
 }
 export type Setup = {
@@ -68,6 +86,37 @@ export type Release = {
   targets: Record<string, MigrationTarget>
 }
 export type Directory = {
+  affiliates?: {
+    program: {
+      rateBps: number
+      plans: { id: string; amountCents: number; commissionCents: number }[]
+    }
+    applications: {
+      id: string
+      submittedAt: string
+      status: 'pending' | 'approved' | 'declined'
+      code: string | null
+      details: {
+        fullName: string
+        email: string
+        country: string
+        message: string
+        profileUrl?: string
+      }
+    }[]
+    commissions: {
+      id: string
+      code: string
+      shop: string
+      plan: string
+      cycle: number
+      commissionCents: number
+      recordedAt: string
+      reference: string
+      paidOutAt: string | null
+      payoutReference: string | null
+    }[]
+  }
   operatorEmail?: string
   tokenAccess?: boolean
   environment: Shop['environment']

@@ -76,6 +76,8 @@ export async function inspect(c, files) {
 }
 const correctionsFile = '20261230000001_bill_corrections.sql'
 const settingsFile = '20261231000001_shop_settings_sms.sql'
+const websiteFile = '20270102000001_website.sql'
+const affiliateFile = '20270102000002_affiliates.sql'
 export async function migrate(
   c,
   files,
@@ -108,10 +110,12 @@ export async function migrate(
             release,
           ]))))
     for (const m of state.pending) {
-      const reviewed =
-        s &&
-        [correctionsFile, settingsFile].includes(m.filename) &&
-        (installing || reviewedChecksum === hash(m.sql))
+      const reviewed = s
+        ? [correctionsFile, settingsFile].includes(m.filename) &&
+          (installing || reviewedChecksum === hash(m.sql))
+        : [websiteFile, affiliateFile].includes(m.filename) &&
+          ((init && (!state.history.length || cfg.env === 'local')) ||
+            reviewedChecksum === hash(m.sql))
       if (
         (s ? !init || m.version > '20261228000002' : m.version > '20261228000002') &&
         !reviewed &&
@@ -139,6 +143,26 @@ export async function migrate(
   }
 }
 // Privileged maintenance only. Automatic releases still stop for offline review.
+export async function applyWebsite(cfg, checksum) {
+  return applyControl(cfg, checksum, websiteFile)
+}
+export async function applyAffiliates(cfg, checksum) {
+  return applyControl(cfg, checksum, affiliateFile)
+}
+async function applyControl(cfg, checksum, filename) {
+  const files = manifest('control').filter((m) => m.filename <= filename)
+  const target = files.at(-1)
+  requireThat(
+    target.filename === filename && target.checksum === checksum,
+    409,
+    'Check reviewed checksum',
+  )
+  requireThat(cfg.env === 'local' || /^[a-f0-9]{40}$/.test(cfg.sha))
+  return locked(cfg, async (c) => {
+    await migrate(c, files, cfg, null, 'reviewed-' + checksum, false, checksum)
+    return { version: target.version, checksum }
+  })
+}
 export async function applyBillCorrections(cfg, installation, checksum) {
   return applyReviewed(cfg, installation, checksum, correctionsFile)
 }

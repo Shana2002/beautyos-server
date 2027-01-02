@@ -62,13 +62,13 @@ async function database(c, name, owner, login) {
       login,
   )
 }
-export async function bootstrap(cfg) {
+export async function bootstrap(cfg, control = manifest('control')) {
   const pass = vault(cfg, 'control', true)
   await using(privileged(cfg, 'postgres'), async (c) => {
     await roles(c, null, 'bos_control_api', pass, hash(pass))
     await database(c, 'bos_control', 'postgres', 'bos_control_api')
   })
-  await locked(cfg, async (c) => migrate(c, manifest('control'), cfg, null, 'control', true))
+  await locked(cfg, async (c) => migrate(c, control, cfg, null, 'control', true))
 }
 export async function issueOperator(c, { initialOnly = false } = {}) {
   if (initialOnly && (await one(c, "select 1 from operators where kind='account'"))) return null
@@ -87,6 +87,11 @@ export async function provision(cfg, jobId, files = manifest(), hook) {
     if (job.step === 'complete') return s
     requireThat(s.status === 'incomplete' && s.environment === cfg.env)
     const req = registration.parse(job.request)
+    const signup = await one(
+      c,
+      "select details->'owner'->>'fullName' as name from web_subscriptions where shop=$1",
+      [s.id],
+    )
     const { owner, login, db } = names(s)
     const step = async (name, fn) => {
       await c.query('update jobs set step=$2,updated=now(),failure=null where id=$1', [jobId, name])
@@ -192,7 +197,8 @@ export async function provision(cfg, jobId, files = manifest(), hook) {
               requireThat(req.action !== 'adopt')
               const e = await one(
                 d,
-                "insert into salon.employees(name,job,shift_start,shift_end) values('Studio owner','Owner','10:00','19:00') returning id",
+                "insert into salon.employees(name,job,shift_start,shift_end) values($1,'Owner','10:00','19:00') returning id",
+                [signup?.name ?? 'Studio owner'],
               )
               await d.query(
                 "insert into salon.staff_accounts(employee_id,email,role) values($1,$2,'admin')",

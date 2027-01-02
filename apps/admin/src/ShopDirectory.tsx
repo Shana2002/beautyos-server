@@ -9,6 +9,7 @@ import {
   Upload,
   Search,
   Store,
+  CalendarDays,
   Smartphone,
   Shield,
   Ban,
@@ -20,8 +21,16 @@ import { appName, branding, initials, logoFile, shopName } from '@beautyos/share
 import { accentColors, luminance } from './branding'
 import { prepareLogo } from './operatorLogo'
 import { OperatorSms } from './OperatorSms'
+import { ReceiptForm } from './OperatorAffiliates'
 import { Destination, operatorPaths, staffPaths } from './navigation'
-import { message, type Directory, type ShopEntry, type Update, type Session } from './operatorApi'
+import {
+  message,
+  type Directory,
+  type ShopEntry,
+  type Update,
+  type Session,
+  type Subscription,
+} from './operatorApi'
 
 type Props = {
   data: Directory
@@ -41,6 +50,133 @@ const accessActions = {
   ],
   suspended: [['Reactivate', Check]],
 } as const
+
+const trialLabels = {
+  pending: 'Awaiting first sign-in',
+  trial: 'Trial active',
+  expired: 'Expired',
+  paid: 'Paid',
+}
+const trialDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Colombo',
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+})
+function SubscriptionDetails({
+  shop,
+  busy,
+  update,
+}: {
+  shop: ShopEntry
+  busy: boolean
+  update: Update
+}) {
+  const s = shop.subscription
+  if (!s)
+    return (
+      <div className="op-subscription op-line">
+        <h3>
+          <CalendarDays size={18} />
+          Subscription
+        </h3>
+        <p>No website subscription</p>
+      </div>
+    )
+  const state: Record<Subscription['status'], string> = {
+    pending: 'incomplete',
+    trial: 'active',
+    paid: 'active',
+    expired: 'failed',
+  }
+  return (
+    <section className="op-subscription" aria-label="Subscription">
+      <div className="op-line">
+        <h3>
+          <CalendarDays size={18} />
+          Subscription
+        </h3>
+        <span className={'op-badge ' + state[s.status]}>{trialLabels[s.status]}</span>
+      </div>
+      <div className="op-subscription-grid">
+        <dl className="op-facts">
+          <dt>Plan</dt>
+          <dd>
+            <strong>
+              {s.plan === 'annual' ? 'Annual' : 'Monthly'} · {s.currency}{' '}
+              {(s.amountCents / 100).toLocaleString('en-US')}
+            </strong>
+          </dd>
+          <dt>Payment</dt>
+          <dd>{s.paymentMode === 'demo' ? 'Demo · No charge' : s.payments + ' confirmed'}</dd>
+          {s.paidUntil && (
+            <>
+              <dt>Paid until</dt>
+              <dd>{trialDate.format(new Date(s.paidUntil))}</dd>
+            </>
+          )}
+          {s.affiliateCode && (
+            <>
+              <dt>Affiliate</dt>
+              <dd>
+                <code>{s.affiliateCode}</code>
+              </dd>
+            </>
+          )}
+          <dt>SMS charges</dt>
+          <dd>{s.smsIncluded ? 'Included' : 'Separate'}</dd>
+          {s.owner && (
+            <>
+              <dt>Owner</dt>
+              <dd>
+                {s.owner.fullName}
+                <br />
+                {s.owner.email}
+                <br />
+                {s.owner.mobile}
+              </dd>
+            </>
+          )}
+        </dl>
+        <dl className="op-facts">
+          <dt>Registered</dt>
+          <dd>{trialDate.format(new Date(s.registeredAt))}</dd>
+          <dt>Trial start</dt>
+          <dd>
+            {s.trialStartedAt
+              ? trialDate.format(new Date(s.trialStartedAt))
+              : 'After owner verification'}
+          </dd>
+          <dt>Trial end</dt>
+          <dd>
+            {s.trialEndsAt
+              ? trialDate.format(new Date(s.trialEndsAt))
+              : '7 days after verification'}
+          </dd>
+          {s.billing && (
+            <>
+              <dt>Billing contact</dt>
+              <dd>
+                {s.billing.name}
+                <br />
+                {s.billing.email}
+              </dd>
+            </>
+          )}
+        </dl>
+      </div>
+      <p>Times in Sri Lanka · Accepted terms {s.termsVersion}</p>
+      {s.owner && s.trialStartedAt && shop.status === 'active' && (
+        <ReceiptForm
+          key={shop.shopId + '-' + s.payments}
+          {...{ busy, update }}
+          amountCents={s.amountCents}
+          shopId={shop.shopId}
+          cycle={s.payments + 1}
+        />
+      )}
+    </section>
+  )
+}
 
 function Monogram({ shop }: { shop: ShopEntry }) {
   const [failed, setFailed] = useState<string>()
@@ -76,9 +212,13 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
   const [editingId, edit] = useState<string>()
   const shops = data.shops.filter(
     (s) =>
-      (status === 'all' || s.status === status || (status === 'sms' && s.smsPending)) &&
-      [s.displayName, s.host, s.installationId, s.shopId].some((value) =>
-        value.toLowerCase().includes(query.trim().toLowerCase()),
+      (status === 'all' ||
+        s.status === status ||
+        (status === 'sms' && s.smsPending) ||
+        s.subscription?.status === status ||
+        s.subscription?.plan === status) &&
+      [s.displayName, s.host, s.installationId, s.shopId, s.subscription?.owner?.email ?? ''].some(
+        (value) => value.toLowerCase().includes(query.trim().toLowerCase()),
       ),
   )
   const shop = shops.find((s) => s.shopId === selected) ?? shops[0]
@@ -146,6 +286,15 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
               </option>
             ))}
             {!api.demo && <option value="sms">Pending SMS applications</option>}
+            <optgroup label="Subscriptions">
+              {Object.entries(trialLabels).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+              <option value="monthly">Monthly plan</option>
+              <option value="annual">Annual plan</option>
+            </optgroup>
           </select>
         </div>
         <div className="op-choices" aria-label="Shops" role="group">
@@ -161,6 +310,11 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
               <span className="op-choice-name">
                 <strong>{s.displayName}</strong>
                 <span>{s.host}</span>
+                {s.subscription && (
+                  <span className="op-state">
+                    {s.subscription.plan} · {trialLabels[s.subscription.status]}
+                  </span>
+                )}
                 {s.smsPending && !api.demo && <span className="op-state">SMS review pending</span>}
                 {s.status !== 'active' && (
                   <span className={'op-state ' + s.status}>{s.status}</span>
@@ -228,6 +382,7 @@ export function ShopDirectory({ data, api, selected, select, releases, add, busy
                     : 'Branding update queued. Refresh after the worker runs.'}
                 </p>
               )}
+              <SubscriptionDetails {...{ shop, busy, update }} />
               <div className="op-overview">
                 <div className="op-info">
                   <div className="op-line">

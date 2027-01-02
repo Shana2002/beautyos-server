@@ -7,8 +7,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { one, tx, open, requireThat, binding, using, hash } from '../../packages/db/runtime.mjs'
 import { salonOrigin } from '../api/mail.mjs'
+import { websiteOrigin } from '../api/affiliates.mjs'
 import { accountEmail } from './account-email.mjs'
 import { privileged } from './migrate.mjs'
+import { z } from 'zod'
 export async function catcher(cfg) {
   requireThat(cfg.env === 'local', 403)
   const inbox = join(cfg.root, 'inbox')
@@ -177,18 +179,130 @@ export async function deliver(cfg, s) {
     }),
   )
   // Reconcile the control copy even after an acknowledgement was interrupted.
-  if (s.awaiting_invite || result) {
+  if (s.awaiting_invite || s.pending_resend || s.pending_trial || result) {
     const owner = await using(privileged(cfg, s.dbname), async (c) => {
       await binding(c, cfg, s)
-      return one(c, 'select delivered_at from identity.outbox where dedup=$1', ['owner-' + s.id])
-    })
-    if (owner?.delivered_at)
-      await using(privileged(cfg), (c) =>
-        c.query('update jobs set invitation_sent=$2 where shop=$1 and invitation_sent is null', [
-          s.id,
-          owner.delivered_at,
-        ]),
+      const key = 'owner-' + s.id
+      return one(
+        c,
+        `select
+        (select delivered_at from identity.outbox where dedup=$1) as delivered_at,
+        (select delivered_at from identity.outbox where dedup=$2) as resent,
+        case when $3 then (select min(at) from identity.events where action='trial.verified') end as verified`,
+        [key, s.pending_resend ? key + '-' + s.pending_resend : null, !!s.pending_trial],
       )
+    })
+    if (owner.delivered_at || owner.resent || owner.verified)
+      await using(privileged(cfg), async (c) => {
+        if (owner.delivered_at && (s.awaiting_invite || result))
+          await c.query(
+            'update jobs set invitation_sent=$2 where shop=$1 and invitation_sent is null',
+            [s.id, owner.delivered_at],
+          )
+        if (owner.resent)
+          await c.query(
+            'update web_subscriptions set resend_sent_at=$3 where shop=$1 and resend_key=$2 and resend_sent_at is null',
+            [s.id, s.pending_resend, owner.resent],
+          )
+        if (owner.verified)
+          await c.query(
+            'update web_subscriptions set trial_started_at=$2 where shop=$1 and trial_started_at is null',
+            [s.id, owner.verified],
+          )
+      })
   }
   return result
+}
+
+export async function deliverAffiliateLogin(cfg) {
+  return using(privileged(cfg), (c) =>
+    tx(c, async () => {
+      await c.query(
+        'delete from affiliate_logins where expires_at<=now() and (session_expires is null or session_expires<=now())',
+      )
+      const row = await one(
+        c,
+        `select l.*,a.email as recipient from affiliate_logins l
+      join affiliate_reviews a on a.application=l.affiliate where l.envelope is not null
+      and a.decision='approved' and l.next_try<=now() and l.expires_at>now()
+      order by l.next_try limit 1 for update of l skip locked`,
+      )
+      if (!row) return
+      try {
+        const secret = open(cfg, 'affiliate-' + row.affiliate, row.envelope)
+        requireThat(hash(secret) === row.digest && /^[\w-]{43}$/.test(secret))
+        const url = websiteOrigin(cfg) + '/affiliate/dashboard#token=' + secret
+        const notice =
+          'This single-use link expires 15 minutes after the request. If you did not request access, you can ignore this email.'
+        await send(cfg, row, {
+          subject: 'Sign in to your BeautyLedger affiliate dashboard',
+          text: 'Open your affiliate dashboard\n' + url + '\n\n' + notice,
+          html:
+            '<p><a href="' +
+            url +
+            '">Open your BeautyLedger affiliate dashboard</a></p><p>' +
+            notice +
+            '</p>',
+        })
+      } catch {
+        await c.query(
+          "update affiliate_logins set attempts=attempts+1,next_try=now()+interval '1 minute' where id=$1",
+          [row.id],
+        )
+        console.error(JSON.stringify({ event: 'affiliate_login_retry' }))
+        return
+      }
+      await c.query(
+        'update affiliate_logins set sent_at=now(),envelope=null,next_try=null where id=$1',
+        [row.id],
+      )
+      return row.id
+    }),
+  )
+}
+
+export async function deliverEnquiry(cfg) {
+  const inboxes = {
+    contact: cfg.env === 'local' ? 'contact@example.test' : cfg.contactInbox,
+    affiliate: cfg.env === 'local' ? 'affiliate@example.test' : cfg.affiliateInbox,
+  }
+  const kinds = Object.keys(inboxes).filter((k) => z.email().safeParse(inboxes[k]).success)
+  if (!kinds.length) return
+  return using(privileged(cfg), (c) =>
+    tx(c, async () => {
+      const row = await one(
+        c,
+        `select * from web_enquiries where delivered_at is null and next_try<=now()
+      and kind=any($1) order by next_try limit 1 for update skip locked`,
+        [kinds],
+      )
+      if (!row) return
+      const subject =
+        row.kind === 'contact'
+          ? 'BeautyLedger website enquiry'
+          : 'BeautyLedger affiliate application'
+      const text = Object.entries(row.details)
+        .map(([field, value]) => field + '\n' + value)
+        .join('\n\n')
+      const html =
+        '<pre>' +
+        text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+        '</pre>'
+      try {
+        await send(cfg, { id: row.id, recipient: inboxes[row.kind] }, { subject, text, html })
+      } catch {
+        await c.query(
+          `update web_enquiries set attempts=attempts+1,
+       next_try=now()+interval '1 minute'*least(60,attempts+1) where id=$1`,
+          [row.id],
+        )
+        console.error(JSON.stringify({ event: 'website_mail_retry', kind: row.kind }))
+        return
+      }
+      await c.query('update web_enquiries set delivered_at=now(),next_try=null where id=$1', [
+        row.id,
+      ])
+      return row.id
+    }),
+  )
 }

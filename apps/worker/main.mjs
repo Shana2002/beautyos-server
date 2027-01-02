@@ -1,7 +1,7 @@
 import { settings, using, one } from '../../packages/db/runtime.mjs'
 import { manifest, privileged, release, verify, migrate, locked } from './migrate.mjs'
 import { provision } from './provision.mjs'
-import { deliver } from './mail.mjs'
+import { deliver, deliverEnquiry, deliverAffiliateLogin } from './mail.mjs'
 import { deliverSms } from './sms.mjs'
 export async function tick(cfg) {
   const { job, queue, shops } = await using(privileged(cfg), async (c) => {
@@ -17,7 +17,11 @@ export async function tick(cfg) {
       queue: await one(c, 'select * from release_queue where finished is null'),
       shops: (
         await c.query(
-          "select r.*,exists(select from jobs j where j.shop=r.id and j.request->>'action'<>'adopt' and j.invitation_sent is null) awaiting_invite from registry r where status='active' and environment=$1",
+          `select r.*,exists(select from jobs j where j.shop=r.id and j.request->>'action'<>'adopt' and j.invitation_sent is null) awaiting_invite,
+          case when w.resend_sent_at is null then w.resend_key end as pending_resend,
+          w.shop is not null and w.trial_started_at is null as pending_trial,
+          w.subscription_state='expired' as trial_expired
+          from registry r left join web_subscription_status w on w.shop=r.id where status='active' and environment=$1`,
           [cfg.env],
         )
       ).rows,
@@ -59,11 +63,17 @@ export async function tick(cfg) {
     await deliver(cfg, s).catch(() =>
       console.error(JSON.stringify({ event: 'outbox_unavailable', installation: s.installation })),
     )
-    if (s.version >= '20261231000001')
+    if (!s.trial_expired && s.version >= '20261231000001')
       await deliverSms(cfg, s).catch(() =>
         console.error(JSON.stringify({ event: 'sms_unavailable', installation: s.installation })),
       )
   }
+  await deliverEnquiry(cfg).catch(() =>
+    console.error(JSON.stringify({ event: 'website_mail_unavailable' })),
+  )
+  await deliverAffiliateLogin(cfg).catch(() =>
+    console.error(JSON.stringify({ event: 'affiliate_mail_unavailable' })),
+  )
 }
 export function worker(cfg) {
   let active = false

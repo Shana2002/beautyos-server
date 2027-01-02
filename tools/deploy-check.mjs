@@ -37,6 +37,17 @@ export function checkConfig(text, target, phase) {
   requireValue('SMTP_HOST', /^[a-zA-Z0-9.-]+$/)
   requireValue('SMTP_FROM', /^[^@]+@[^@]+$/)
   requireValue('SMTP_USER', /.+/)
+  if (config.BOS_WEBSITE_HOST) {
+    requireValue('BOS_WEBSITE_HOST', /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)
+    if (
+      config.BOS_WEBSITE_HOST.endsWith('.' + domain) &&
+      config.BOS_WEBSITE_HOST !== 'www.' + domain
+    )
+      errors.push('Use a separate website host or the reserved www host')
+    requireValue('BOS_CONTACT_EMAIL', /^[^@]+@[^@]+$/)
+    requireValue('BOS_AFFILIATE_EMAIL', /^[^@]+@[^@]+$/)
+    if (config.BOS_SIGNUP_DAILY_LIMIT) requireValue('BOS_SIGNUP_DAILY_LIMIT', /^\d{1,6}$/)
+  }
   if (config.SMS_GATEWAY_URL && smsMode({ env: target }, config.SMS_GATEWAY_URL) !== 'live')
     errors.push('Use an HTTPS SMS_GATEWAY_URL without credentials, query parameters or fragments')
   requireValue('MIGRATION_BATCH_SIZE', /^1$/)

@@ -64,7 +64,13 @@ export const team = z.array(
 )
 export type Employee = z.infer<typeof team>[number]
 export const summary = z.object({ active: z.int(), accounts: z.int(), pending: z.int() })
-const member = details.extend({ id: z.uuid(), role: z.enum(['staff', 'admin']) })
+const member = details.extend({
+  id: z.uuid(),
+  role: z.enum(['staff', 'admin']),
+  trialEndsAt: z.iso.datetime().optional(),
+  paidUntil: z.iso.datetime().optional(),
+  trialExpired: z.boolean().optional(),
+})
 export type Member = z.infer<typeof member>
 const access = z.union([member, z.object({ role: z.literal('mfa') })])
 
