@@ -153,17 +153,23 @@ export async function checkWebsite(cfg, call, operatorCookie, staff) {
   const password = 'Test-' + uuid()
   await call(s.host, 'v1/auth/password', { password }, setup.cookie)
   await nextMail(cfg, s, 'Sign in')
-  const login = async () =>
-    (await call(s.host, 'v1/auth/login', { email: signup.owner.email, password })).cookie
+  const login = async (shop = s) =>
+    (await call(shop.host, 'v1/auth/login', { email: signup.owner.email, password })).cookie
   const session = await login()
   const factor = (await call(s.host, 'v1/auth/enroll', {}, session)).data.totp
   await call(s.host, 'v1/auth/verify', { code: 'bad' }, session, 403)
+  await call(s.host, 'v1/operations/shop_settings', {}, session, 403)
+  assert.deepEqual((await call(s.host, 'v1/operations/my_access', {}, session)).data, {
+    role: 'mfa',
+  })
   assert.equal((await subscription()).trialStartedAt, null)
   await call(s.host, 'v1/auth/verify', { code: totp(factor.secret) }, session)
   const active = await subscription()
   assert.equal(active.status, 'trial')
   assert(Date.parse(active.trialStartedAt) - Date.parse(active.registeredAt) >= 48 * 3600000)
   const access = (await call(s.host, 'v1/operations/my_access', {}, session)).data
+  assert.deepEqual(access.paymentPlan, { cycle: 'annual', amountCents: 3600000 })
+  assert.equal(access.activation, undefined)
   assert.equal(access.trialEndsAt, active.trialEndsAt)
   assert.equal(access.trialExpired, false)
   assert.equal(Date.parse(active.trialEndsAt) - Date.parse(active.trialStartedAt), 168 * 3600000)
@@ -187,12 +193,25 @@ export async function checkWebsite(cfg, call, operatorCookie, staff) {
   )
   assert.deepEqual(await subscription(), active)
   const mobile = await staff(s, session)
+  const staffAccess = (
+    await call('api.localhost', 'v1/operations/my_access', {}, '', 200, mobile.auth)
+  ).data
+  assert.equal(staffAccess.paymentPlan, undefined)
+  const staffWeb = (await call(s.host, 'v1/auth/login', mobile.credentials)).cookie
+  assert.equal(
+    (await call(s.host, 'v1/operations/my_access', {}, staffWeb)).data.paymentPlan,
+    undefined,
+  )
+  await call(s.host, 'v1/operations/shop_settings', {}, staffWeb, 403)
   await query(
     "update web_subscriptions set trial_started_at=now()-interval '168 hours' where shop=$1",
     [s.id],
   )
   assert.equal((await subscription()).status, 'expired')
-  assert.equal((await call(s.host, 'v1/operations/my_access', {}, session)).data.trialExpired, true)
+  const expired = (await call(s.host, 'v1/operations/my_access', {}, session)).data
+  assert.equal(expired.trialExpired, true)
+  assert.deepEqual(expired.paymentPlan, access.paymentPlan)
+  await call(s.host, 'v1/operations/shop_settings', {}, session, 402)
   await call(s.host, 'v1/operations/list_employees', {}, session, 402)
   await call('api.localhost', 'v1/calendar/subscribe', { revision: '' }, '', 402, mobile.auth)
   assert.equal((await partners.dashboard()).totals.earnedCents, 0)
@@ -209,6 +228,7 @@ export async function checkWebsite(cfg, call, operatorCookie, staff) {
   assert.equal((await subscription()).status, 'paid')
   const restored = (await call(s.host, 'v1/operations/my_access', {}, session)).data
   assert.equal(restored.trialExpired, false)
+  assert.deepEqual(restored.paymentPlan, access.paymentPlan)
   assert.equal(restored.paidUntil, (await subscription()).paidUntil)
   await call(s.host, 'v1/operations/list_employees', {}, session)
   await call('api.localhost', 'v1/calendar/subscribe', { revision: '' }, '', 200, mobile.auth)
@@ -221,8 +241,19 @@ export async function checkWebsite(cfg, call, operatorCookie, staff) {
     "select job from web_subscriptions where details->'company'->>'slug'='lotus-west'",
   )
   const west = await provision(cfg, secondRecord.job)
-  await query('update web_subscriptions set trial_started_at=now() where shop=$1', [west.id])
+  // The same owner has a different plan at the second salon.
+  const westSetup = await call(west.host, 'v1/auth/link', { token: await invite(west) })
+  await call(west.host, 'v1/auth/password', { password }, westSetup.cookie)
+  const westSession = await login(west)
+  const westFactor = (await call(west.host, 'v1/auth/enroll', {}, westSession)).data.totp
+  await call(west.host, 'v1/auth/verify', { code: totp(westFactor.secret) }, westSession)
   await partners.verifyRenewals(west.id, annual.id)
+  const renewed = (await call(west.host, 'v1/operations/my_access', {}, westSession)).data
+  assert.deepEqual(renewed.paymentPlan, { cycle: 'monthly', amountCents: 400000 })
+  assert.equal(
+    renewed.paidUntil,
+    (await readDirectory()).find((r) => r.shopId === west.id).subscription.paidUntil,
+  )
   for (const [path, data, to] of [
     [
       'contact',

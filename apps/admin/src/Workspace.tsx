@@ -63,7 +63,7 @@ import { Brand } from './Brand'
 import { CatalogPage } from './Catalog'
 import { Reports, type ReportLink } from './Reports'
 import { CashPage } from './CashPage'
-import { ShopSettings } from './ShopSettings'
+import { ShopSettings, planDate } from './ShopSettings'
 import { SmsPage } from './SmsPage'
 import { SetupWizard } from './SetupWizard'
 import { readProgress, rememberProgress, setupKey, type Progress } from './setupProgress'
@@ -162,6 +162,7 @@ type Props = {
   me: Member
   client: Client
   logout: () => void
+  refreshAccess: () => void
   firstSignIn?: boolean
 }
 export function Workspace(props: Props) {
@@ -182,6 +183,7 @@ function Salon({
   me,
   client,
   logout,
+  refreshAccess,
   section,
   target,
 }: Props & { section: Section; target: ReportLink }) {
@@ -317,14 +319,12 @@ function Salon({
       <main ref={main} tabIndex={-1}>
         {(me.trialEndsAt || me.paidUntil) &&
           (section === 'Overview' || section === 'Setup & tour') && (
-            <p className="note">
-              {me.paidUntil ? 'Subscription paid until' : 'Free trial ends on'}{' '}
-              {new Date(me.paidUntil ?? me.trialEndsAt!).toLocaleString('en-GB', {
-                timeZone: 'Asia/Colombo',
-                dateStyle: 'medium',
-                timeStyle: 'medium',
-              })}{' '}
-              (Sri Lanka time).
+            <p className="plan-notice">
+              <span>
+                {me.paidUntil ? 'Subscription paid until' : 'Free trial ends on'}{' '}
+                {planDate.format(new Date(me.paidUntil ?? me.trialEndsAt!))} (Sri Lanka time).
+              </span>
+              <Destination to={salonPaths.Settings}>View payment plan</Destination>
             </p>
           )}
         {section === 'Setup & tour' ? (
@@ -369,7 +369,7 @@ function Salon({
         ) : section === 'Catalog' ? (
           <CatalogPage client={client} guide={guide} />
         ) : section === 'Settings' ? (
-          <ShopSettings client={client} />
+          <ShopSettings client={client} me={me} refreshAccess={refreshAccess} />
         ) : section === 'SMS' ? (
           <SmsPage client={client} />
         ) : section === 'Cash & bank' ? (

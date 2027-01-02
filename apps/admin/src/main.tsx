@@ -19,6 +19,7 @@ import {
   appName,
   connect,
   ConnectionError,
+  formatLkr,
   idleMs,
   minPasswordLength,
   readAccess,
@@ -83,6 +84,7 @@ function Portal({
     restore && client && !link ? 'checking' : 'ready',
   )
   const pending = useRef<ReturnType<typeof readAccess> | null>(null)
+  const refreshAccess = useRef<(() => void) | null>(null)
   const [leaving, setLeaving] = useState<string>()
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [firstSignIn, setFirstSignIn] = useState(false)
@@ -158,14 +160,19 @@ function Portal({
     events.forEach((e) => window.addEventListener(e, activity, true))
     document.addEventListener('visibilitychange', check)
     const timer = setInterval(check, 1000)
-    const poll = setInterval(async () => {
+    let accessRequest = 0
+    const checkAccess = async () => {
       if (!member) return
+      const request = ++accessRequest
       try {
         const current = await readAccess(client)
         if (current.role === member.role && current.id === member.id) {
           if (
             alive &&
+            request === accessRequest &&
             (current.trialExpired !== member.trialExpired ||
+              current.paymentPlan?.cycle !== member.paymentPlan?.cycle ||
+              current.paymentPlan?.amountCents !== member.paymentPlan?.amountCents ||
               current.paidUntil !== member.paidUntil ||
               current.trialEndsAt !== member.trialEndsAt)
           )
@@ -175,10 +182,13 @@ function Portal({
       } catch (error) {
         if (error instanceof ConnectionError) return
       }
-      if (alive) reset('Session ended. Sign in again.')
-    }, 30000)
+      if (alive && request === accessRequest) reset('Session ended. Sign in again.')
+    }
+    refreshAccess.current = checkAccess
+    const poll = setInterval(checkAccess, 30000)
     return () => {
       alive = false
+      refreshAccess.current = null
       clearInterval(timer)
       clearInterval(poll)
       document.removeEventListener('visibilitychange', check)
@@ -250,6 +260,14 @@ function Portal({
         <section>
           <div className="auth">
             <h1>{member.paidUntil ? 'Your subscription has ended' : 'Your trial has ended'}</h1>
+            {member.paymentPlan && (
+              <p>
+                <strong>
+                  {member.paymentPlan.cycle === 'annual' ? 'Annual' : 'Monthly'} plan ·{' '}
+                  {formatLkr(member.paymentPlan.amountCents)}
+                </strong>
+              </p>
+            )}
             <p>
               Contact BeautyLedger to {member.paidUntil ? 'renew' : 'activate'} the plan for{' '}
               {shop.displayName}.
@@ -271,7 +289,15 @@ function Portal({
       </Suspense>
     )
   if (member?.role === 'admin' && client)
-    return <Workspace client={client} me={member} logout={logout} firstSignIn={firstSignIn} />
+    return (
+      <Workspace
+        client={client}
+        me={member}
+        logout={logout}
+        firstSignIn={firstSignIn}
+        refreshAccess={() => refreshAccess.current?.()}
+      />
+    )
   function title() {
     if (linkStatus === 'invalid') return 'Link unavailable'
     if (factor?.qr) return 'Set up verification'

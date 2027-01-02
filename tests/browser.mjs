@@ -90,9 +90,9 @@ export async function browser(cfg, app, key) {
     const button = (name) => page.getByRole('button', { name, exact: true }).first()
     const destination = (name) =>
       page.getByRole('navigation').getByRole('link', { name, exact: true })
-    const shot = async (name) => {
-      await page.evaluate(() => document.fonts.ready)
-      const mismatchedHeadings = await page.locator('h1,h2,h3,h4,h5,h6').evaluateAll((headings) =>
+    const shot = async (name, tab = page) => {
+      await tab.evaluate(() => document.fonts.ready)
+      const mismatchedHeadings = await tab.locator('h1,h2,h3,h4,h5,h6').evaluateAll((headings) =>
         headings
           .filter((heading) => {
             const style = getComputedStyle(heading)
@@ -102,12 +102,12 @@ export async function browser(cfg, app, key) {
       )
       assert.deepEqual(mismatchedHeadings, [], name + ' headings should use Inter Semibold')
       const file = proof + '/' + name + '.png'
-      const snap = await page.screenshot({
+      const snap = await tab.screenshot({
         path: file,
         animations: 'disabled',
         mask: [
-          page.locator(
-            '.op-code, img[alt*="activation QR"], input[type=password], form code, img[alt*="Authenticator"]',
+          tab.locator(
+            '.op-code, .shop-code code, img[alt*="activation QR"], input[type=password], form code, img[alt*="Authenticator"]',
           ),
         ],
       })
@@ -446,12 +446,69 @@ export async function browser(cfg, app, key) {
     await page.getByLabel('Shop status').selectOption('expired')
     await page.getByRole('heading', { name: 'No matching shops' }).waitFor()
     await tick(cfg)
+    const owner = await context.newPage()
+    const lotus = await using(
+      privileged(cfg),
+      async (c) =>
+        (await c.query('select * from registry where slug=$1', [signup.company.slug])).rows[0],
+    )
+    const { url } = await nextMail(cfg, lotus, 'Set up my account')
+    url.port = String(port)
+    await owner.goto(url.href)
+    await owner.locator('[name=password]').fill(password)
+    await owner.locator('[name=repeat]').fill(password)
+    await owner.getByRole('button', { name: 'Save password' }).click()
+    await owner.locator('form .notice [role=status]').waitFor()
+    await owner.locator('[name=email]').fill(signup.owner.email)
+    await owner.locator('[name=password]').fill(password)
+    await owner.getByRole('button', { name: 'Sign in' }).click()
+    await owner.locator('[name=code]').fill(totp(await owner.locator('form code').textContent()))
+    await owner.getByRole('button', { name: 'Verify' }).click()
+    await owner.getByRole('link', { name: 'View payment plan' }).click()
+    const plan = owner.getByRole('region', { name: 'Payment plan' })
+    await plan.getByText('Annual', { exact: true }).waitFor()
+    await plan.getByText('LKR 36,000').waitFor()
+    await plan.getByText(/Free trial ends/).waitFor()
+    const android = owner.getByRole('region', { name: 'Android staff app' })
+    await android.getByText(lotus.code).waitFor()
+    const qr = android.getByAltText('Lotus Studio activation QR code')
+    await qr.evaluate((img) => img.decode())
+    for (const width of [1366, 360, 320]) {
+      await owner.setViewportSize({ width, height: 970 })
+      assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await shot('owner-plan-' + width, owner)
+    }
+    await owner.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text) => {
+            window.copied = text
+          },
+        },
+      })
+    })
+    await android.getByRole('button', { name: 'Copy shop code' }).click()
+    await android.getByText('Shop code copied.').waitFor()
+    assert.equal(await owner.evaluate(() => window.copied), lotus.code)
+    const [download] = await Promise.all([
+      owner.waitForEvent('download'),
+      android.getByRole('link', { name: 'Download QR' }).click(),
+    ])
+    assert.equal(download.suggestedFilename(), 'BeautyLedger-lotus-QR.png')
+    assert.equal(
+      readFileSync(await download.path()).toString('base64'),
+      (await qr.getAttribute('src')).split(',')[1],
+    )
     await using(privileged(cfg), (c) =>
       c.query(
         "update web_subscriptions set trial_started_at=now()-interval '8 days' where affiliate_code=$1",
         [referralCode],
       ),
     )
+    await owner.reload()
+    await owner.getByText('Your trial has ended').waitFor()
+    await owner.getByText('Annual plan · LKR 36,000').waitFor()
+    assert.equal(await android.count(), 0)
     await button('Refresh directory').click()
     await details.getByText('Record subscription payment').click()
     await details.getByLabel('Payment reference').fill('test-annual-01')
@@ -460,6 +517,22 @@ export async function browser(cfg, app, key) {
     await page.getByText('Subscription payment recorded.').waitFor()
     await page.getByLabel('Shop status').selectOption('paid')
     await details.getByText('Paid until').waitFor()
+    await owner.reload()
+    await plan.getByText(/Paid until/).waitFor()
+    await Promise.all([
+      owner.waitForResponse((r) => r.url().endsWith('/operations/my_access') && r.ok()),
+      owner.waitForResponse((r) => r.url().endsWith('/operations/shop_settings') && r.ok()),
+      owner.getByRole('button', { name: 'Refresh', exact: true }).click(),
+    ])
+    await android.getByText(lotus.code).waitFor()
+    await owner.evaluate(() => {
+      navigator.clipboard.writeText = async () => {
+        throw Error('Clipboard unavailable')
+      }
+    })
+    await android.getByRole('button', { name: 'Copy shop code' }).click()
+    await android.getByText(/copy it manually/).waitFor()
+    await owner.close()
     await destination('Affiliates').click()
     await page.getByText('Commission history (1)').click()
     await page.getByText('Record payout').click()

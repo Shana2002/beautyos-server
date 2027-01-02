@@ -67,6 +67,9 @@ export const summary = z.object({ active: z.int(), accounts: z.int(), pending: z
 const member = details.extend({
   id: z.uuid(),
   role: z.enum(['staff', 'admin']),
+  paymentPlan: z
+    .object({ cycle: z.enum(['monthly', 'annual']), amountCents: z.int().positive() })
+    .optional(),
   trialEndsAt: z.iso.datetime().optional(),
   paidUntil: z.iso.datetime().optional(),
   trialExpired: z.boolean().optional(),

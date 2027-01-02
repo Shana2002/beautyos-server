@@ -8,10 +8,13 @@ export async function checkSettings(page, cfg, button, destination, shot) {
   const fits = async () =>
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await destination('Settings').click()
+  await page.getByText(/This salon has no website subscription/).waitFor()
+  await page.getByAltText(/activation QR code/).waitFor()
   const permission = toggle('Allow staff to record deposits')
   assert.equal(await permission.isChecked(), false)
   await permission.click()
   await page.getByText(/Staff deposits enabled/).waitFor()
+  await page.getByAltText(/activation QR code/).waitFor()
   await shot('shop-settings')
   await destination('SMS').click()
   assert.equal(await toggle('Set up SMS').isChecked(), false)

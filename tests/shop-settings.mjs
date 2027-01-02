@@ -25,15 +25,25 @@ export async function shopSettings(cfg, call, a, b, ca, cb, staff, cookie) {
   }
   await mobile('dispatch_deposit', deposit, 403)
   await mobile('shop_settings', {}, 403)
+  await call(a.host, 'v1/operations/shop_settings', {}, cb, 401)
+  assert.equal((await owner('my_access')).paymentPlan, undefined)
+  const { activation } = await owner('shop_settings')
+  const operator = (await call('admin.localhost', 'operator', { activation: a.id }, cookie)).data
+  assert.deepEqual(activation, operator)
+  const resolved = (await call('api.localhost', 'mobile/resolve', { code: activation.code })).data
+  assert.equal(resolved.installationId, a.installation)
+  assert.equal(resolved.activation, undefined)
+  assert.equal(resolved.code, undefined)
+  assert.equal((await call(a.host, 'shop-config')).data.activation, undefined)
   const change = settings(true, 1)
   await mobile('save_shop_settings', change, 403)
   assert.equal(await owner('save_shop_settings', change), await owner('save_shop_settings', change))
   await owner('save_shop_settings', settings(false, 1), 422)
   assert.equal((await current()).staff_deposits, true)
-  assert.equal(
-    (await call(b.host, 'v1/operations/shop_settings', {}, cb)).data.staff_deposits,
-    false,
-  )
+  const otherShop = (await call(b.host, 'v1/operations/shop_settings', {}, cb)).data
+  assert.equal(otherShop.staff_deposits, false)
+  assert.notEqual(otherShop.activation.code, activation.code)
+  assert.notEqual(otherShop.activation.qr, activation.qr)
   const id = await mobile('dispatch_deposit', deposit)
   assert.equal((await current()).expected_cents, start.expected_cents - 100000)
   const confirm = {

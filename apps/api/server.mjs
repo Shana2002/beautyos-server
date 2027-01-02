@@ -7,7 +7,7 @@ import { one, pools, settings, requireThat, hash, id } from '../../packages/db/r
 import { logoFile, selector } from '../../packages/shared/src/shop.ts'
 import ops from '../../packages/db/operations.json' with { type: 'json' }
 import { auth, principal, employeeMail } from './auth.mjs'
-import { operator, config } from './operator.mjs'
+import { operator, config, shopActivation } from './operator.mjs'
 import { manageSms } from './sms.mjs'
 import { website } from './website.mjs'
 const max = 5 * 1024 * 1024
@@ -161,7 +161,8 @@ export function server(cfg = settings()) {
     const s = await one(
       db.control,
       `select r.*, w.details->'owner'->>'email' as trial_email,w.trial_started_at,
-       w.trial_ends_at, w.paid_until, w.subscription_state='expired' as trial_expired
+       w.trial_ends_at, w.paid_until, w.subscription_state='expired' as trial_expired,
+       w.plan, w.amount_cents
        from registry r left join web_subscription_status w on w.shop=r.id where r.environment=$1 and ` +
         (mobile ? "r.environment||'.'||r.id||'.'||r.installation=$2" : 'r.host=$2'),
       [cfg.env, mobile ? selector : req.hostname],
@@ -272,9 +273,13 @@ export function server(cfg = settings()) {
           'select public.' + op + '(' + keys.map((_, i) => '$' + (i + 1)).join(',') + ') as data',
           params,
         )
+        const webAdmin = !mobile && a.member.role === 'admin'
+        if (op === 'shop_settings' && webAdmin)
+          return { ...result.data, activation: await shopActivation(s.code) }
         if (op === 'my_access' && s.trial_started_at && a.member.role !== 'mfa') {
           return {
             ...result.data,
+            ...(webAdmin && { paymentPlan: { cycle: s.plan, amountCents: s.amount_cents } }),
             ...(s.paid_until ? { paidUntil: s.paid_until } : { trialEndsAt: s.trial_ends_at }),
             trialExpired: s.trial_expired,
           }

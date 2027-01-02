@@ -268,14 +268,8 @@ async function main() {
     await call(s.host, 'v1/auth/password', { password }, invite.cookie)
     await checkNotice(s, 'Your BeautyLedger account is ready')
     const headers = { 'x-installation': [cfg.env, s.id, s.installation].join('.') }
-    const login = await call(
-      'api.localhost',
-      'v1/auth/login',
-      { email: profile.email, password },
-      '',
-      200,
-      headers,
-    )
+    const credentials = { email: profile.email, password }
+    const login = await call('api.localhost', 'v1/auth/login', credentials, '', 200, headers)
     const refresh_token = login.data.session.refresh_token
     const refreshed = await call(
       'api.localhost',
@@ -304,7 +298,7 @@ async function main() {
       (await call(s.host, 'v1/evidence/download', { key: path }, adminCookie)).data,
       bytes,
     )
-    return { employee, path, auth }
+    return { employee, path, auth, credentials }
   }
   const alice = await staff(a, ca),
     bob = await staff(b, cb)

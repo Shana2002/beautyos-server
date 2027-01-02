@@ -87,6 +87,12 @@ After an administrator enrolls an authenticator and verifies the first sign-in, 
 
 **Take a tour** highlights the live catalog, booking calendar and reports. **Show me** moves focus to the relevant control. Try **View report**, **Monthly** and **Sales** to trace a total to the bills behind it. Use **Back**, **Next** or Escape at any time. The tour creates no sample records.
 
+## Payment plan and Android setup
+
+Sign in to the salon as an administrator and open **Settings**. Under **Payment plan**, website registrations show the monthly or annual price in LKR and the trial end or paid-through date in Sri Lanka time. The plan is read-only. Contact BeautyLedger to activate or renew it. Operator-created salons have no website subscription.
+
+Under **Android staff app**, choose **Copy shop code** or **Download QR**. In the BeautyLedger staff app, tap **Scan QR code** or enter the code and tap **Find shop**. Check the salon name, tap **Confirm shop** and sign in with your own staff account. The code identifies the salon and grants no account access.
+
 ## Staff access on the web
 
 1. In **Employees**, an administrator invites an active employee with **Staff** access. The employee sets a password from the invitation. Existing staff can use their current credentials.

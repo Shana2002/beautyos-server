@@ -50,6 +50,9 @@ export function config(cfg, s) {
     apiOrigin: apiOrigin(cfg),
   }
 }
+export async function shopActivation(code) {
+  return { code, qr: await QRCode.toDataURL(code, { scale: 12 }) }
+}
 async function directory(c, cfg, demo) {
   const shops = (
     await c.query(
@@ -168,7 +171,7 @@ export async function operator(cfg, pool, req, reply) {
           [b.activation, cfg.env],
         )
         requireThat(s, 404)
-        return { code: s.code, qr: await QRCode.toDataURL(s.code) }
+        return shopActivation(s.code)
       }
       await c.query('select pg_advisory_xact_lock(280012)')
       if (b.request) {
