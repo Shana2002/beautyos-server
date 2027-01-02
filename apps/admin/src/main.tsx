@@ -162,7 +162,16 @@ function Portal({
       if (!member) return
       try {
         const current = await readAccess(client)
-        if (current.role === member.role && current.id === member.id) return
+        if (current.role === member.role && current.id === member.id) {
+          if (
+            alive &&
+            (current.trialExpired !== member.trialExpired ||
+              current.paidUntil !== member.paidUntil ||
+              current.trialEndsAt !== member.trialEndsAt)
+          )
+            setMember(current)
+          return
+        }
       } catch (error) {
         if (error instanceof ConnectionError) return
       }
@@ -231,6 +240,29 @@ function Portal({
         error={boot === 'retry' ? publicError(503) : ''}
         retry={() => setBoot('checking')}
       />
+    )
+  if (member?.trialExpired)
+    return (
+      <main className="login">
+        <aside>
+          <Brand placement="welcome" />
+        </aside>
+        <section>
+          <div className="auth">
+            <h1>{member.paidUntil ? 'Your subscription has ended' : 'Your trial has ended'}</h1>
+            <p>
+              Contact BeautyLedger to {member.paidUntil ? 'renew' : 'activate'} the plan for{' '}
+              {shop.displayName}.
+            </p>
+            <a href="https://beautyledger.app/contact" rel="noreferrer">
+              Contact BeautyLedger
+            </a>
+            <button className="primary" onClick={() => logout()}>
+              Sign out
+            </button>
+          </div>
+        </section>
+      </main>
     )
   if (member?.role === 'staff' && client)
     return (

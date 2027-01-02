@@ -13,6 +13,7 @@ import { checkOwnerScroll, checkShopDialog } from './admin-scroll.mjs'
 import { checkSetup } from './admin-setup.mjs'
 import { inviteStaff, checkStaff } from './staff-web.mjs'
 import { checkRestore } from './session-restore.mjs'
+import { signup } from './website.mjs'
 import {
   checkDocuments,
   checkOperator,
@@ -371,6 +372,105 @@ export async function browser(cfg, app, key) {
     const staffInvite = await inviteStaff(page, cfg, rows)
     await checkReturn(page, cfg, rows, receipt, password, seed)
     await checkStaff(page, staffInvite, shot, app, checkReceipt, cfg, salon)
+    await page.goto('http://admin.localhost:' + port)
+    await page.locator('[name=email]').fill(operatorEmail)
+    await page.locator('[name=password]').fill(operatorPassword)
+    await button('Sign in').click()
+    const applied = await app.inject({
+      method: 'POST',
+      url: '/api/affiliate-applications',
+      headers: {
+        host: 'www.localhost',
+        origin: 'http://www.localhost',
+        'x-beautyos': '1',
+        'idempotency-key': crypto.randomUUID(),
+      },
+      payload: {
+        fullName: 'Anu Perera',
+        email: 'partner@example.test',
+        country: 'Sri Lanka',
+        message: 'I run training workshops for salon owners.',
+      },
+    })
+    assert.equal(applied.statusCode, 202)
+    await destination('Affiliates').click()
+    await button('Refresh status').click()
+    await page.getByText('Anu Perera').waitFor()
+    await page.getByText('LKR 4,500', { exact: true }).waitFor()
+    await button('Dismiss').click()
+    for (const width of [1366, 360]) {
+      await page.setViewportSize({ width, height: 920 })
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      assert(
+        await page
+          .locator('.op-commission-summary')
+          .evaluate((el) =>
+            [...el.querySelectorAll('h2,span,strong')].every(
+              (node) => getComputedStyle(node).color !== getComputedStyle(el).backgroundColor,
+            ),
+          ),
+      )
+      await shot('affiliates-' + width)
+    }
+    await button('Approve').click()
+    await button('Approve and invite').click()
+    await page.getByText(/Affiliate approved/).waitFor()
+    await page.locator('article code').filter({ hasText: /^BL-/ }).waitFor()
+    const referralCode = await page.locator('article code').textContent()
+    const submitted = await app.inject({
+      method: 'POST',
+      url: '/api/registrations',
+      payload: { ...signup, referralCode },
+      headers: {
+        host: 'www.localhost',
+        origin: 'http://www.localhost',
+        'x-beautyos': '1',
+        'idempotency-key': crypto.randomUUID(),
+      },
+    })
+    assert.equal(submitted.statusCode, 202)
+    await destination('Shops').click()
+    await button('Refresh directory').click()
+    await page.getByLabel('Shop status').selectOption('annual')
+    const details = page.getByRole('region', { name: 'Subscription' })
+    await details.getByText('Annual · LKR 36,000').waitFor()
+    await details.getByText('Awaiting first sign-in').waitFor()
+    await details.getByText(referralCode).waitFor()
+    await page.getByLabel('Search shops').fill(signup.owner.email)
+    await details.getByText(/accounts@example.test/).waitFor()
+    for (const width of [1366, 360]) {
+      await page.setViewportSize({ width, height: 920 })
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await shot('subscription-' + width)
+    }
+    await page.getByLabel('Shop status').selectOption('expired')
+    await page.getByRole('heading', { name: 'No matching shops' }).waitFor()
+    await tick(cfg)
+    await using(privileged(cfg), (c) =>
+      c.query(
+        "update web_subscriptions set trial_started_at=now()-interval '8 days' where affiliate_code=$1",
+        [referralCode],
+      ),
+    )
+    await button('Refresh directory').click()
+    await details.getByText('Record subscription payment').click()
+    await details.getByLabel('Payment reference').fill('test-annual-01')
+    await details.getByRole('checkbox').check()
+    await button('Confirm payment').click()
+    await page.getByText('Subscription payment recorded.').waitFor()
+    await page.getByLabel('Shop status').selectOption('paid')
+    await details.getByText('Paid until').waitFor()
+    await destination('Affiliates').click()
+    await page.getByText('Commission history (1)').click()
+    await page.getByText('Record payout').click()
+    await page.getByLabel('Payout reference').fill('transfer-annual-01')
+    await page.getByRole('checkbox').check()
+    await button('Confirm payout').click()
+    await page.getByText('Commission payout recorded.').waitFor()
+    await page.getByText(/transfer-annual-01/).waitFor()
+    await page.setViewportSize({ width: 1366, height: 920 })
+    await shot('affiliate-payout')
+    console.log('Operator approval, referred signup, confirmed annual payment and payout passed')
     assert.deepEqual(errors, [])
     console.log(
       'Browser provisioned two salons, enrolled owner MFA and tested setup, tour, corrections, touch scrolling, report returns and keyboard focus',

@@ -23,7 +23,10 @@ export async function checkOperatorLogin(cfg, call) {
   await call(host, 'operator/login', input, '', 403, { origin: 'http://flash.localhost' })
   await call(host, 'operator/login', input, '', 403, { 'x-beautyos': '' })
   await save(setup, '', 403)
-  await call(host, 'operator-demo', undefined, '', 200, demo)
+  const preview = await call(host, 'operator-demo', undefined, '', 200, demo)
+  assert(!Object.hasOwn(preview.data, 'affiliates'))
+  for (const action of ['affiliateReview', 'subscriptionPayment', 'affiliatePayout'])
+    await call(host, 'operator-demo', { [action]: {} }, '', 403, demo)
   assert.equal((await call(host, 'operator-demo/available')).data.available, true)
   await call(host, 'operator/account', setup, '', 403, demo)
   const first = (

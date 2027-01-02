@@ -22,6 +22,10 @@ export function settings() {
   return {
     env,
     base,
+    websiteHost: process.env.BOS_WEBSITE_HOST || undefined,
+    signupDailyLimit: Number(process.env.BOS_SIGNUP_DAILY_LIMIT || 20),
+    contactInbox: process.env.BOS_CONTACT_EMAIL || undefined,
+    affiliateInbox: process.env.BOS_AFFILIATE_EMAIL || undefined,
     root,
     readSecret,
     sha: process.env.RELEASE_SHA || 'local',

@@ -315,6 +315,18 @@ function Salon({
         </nav>
       </SalonMenu>
       <main ref={main} tabIndex={-1}>
+        {(me.trialEndsAt || me.paidUntil) &&
+          (section === 'Overview' || section === 'Setup & tour') && (
+            <p className="note">
+              {me.paidUntil ? 'Subscription paid until' : 'Free trial ends on'}{' '}
+              {new Date(me.paidUntil ?? me.trialEndsAt!).toLocaleString('en-GB', {
+                timeZone: 'Asia/Colombo',
+                dateStyle: 'medium',
+                timeStyle: 'medium',
+              })}{' '}
+              (Sri Lanka time).
+            </p>
+          )}
         {section === 'Setup & tour' ? (
           <SetupWizard
             client={client}

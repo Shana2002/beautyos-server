@@ -104,6 +104,7 @@ async function checkBranding(a, b, cookie) {
   )
 }
 async function main() {
+  if (mode === 'db') await (await import('./website.mjs')).checkWebsiteUpgrade(cfg)
   await bootstrap(cfg)
   mail = await catcher(cfg)
   app = server(cfg)
@@ -397,6 +398,7 @@ async function main() {
       c.query("update salon.staff_accounts set email='replace-with-owner@example.invalid'"),
     )
     await business(cfg, fixture)
+    if (mode === 'db') await (await import('./website.mjs')).checkWebsite(cfg, call, cookie, staff)
     if (mode === 'restore') {
       await (await import('../tools/backup.mjs')).drill(cfg, fixture, a)
       await (await import('./import.mjs')).legacy(cfg, a)

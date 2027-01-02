@@ -16,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Rocket,
+  Handshake,
   Store,
   X,
 } from 'lucide-react'
@@ -30,6 +31,7 @@ import {
 } from './operatorApi'
 import { DatabaseMigrations } from './DatabaseMigrations'
 import { ShopDirectory } from './ShopDirectory'
+import { OperatorAffiliates } from './OperatorAffiliates'
 import { AddShop, SetupQueue, Releases } from './OperatorWorkflows'
 import { appName, endorsement } from '@beautyos/shared'
 import { ProductLogo } from './Brand'
@@ -39,6 +41,7 @@ import './operator.css'
 const pages = {
   Shops: Store,
   'Setup queue': ListChecks,
+  Affiliates: Handshake,
   'Database migrations': Database,
   Releases: Rocket,
 }
@@ -255,12 +258,14 @@ function Panel({
                   (count ? ' · ' + count + ' in setup' : '')
                 : page === 'Setup queue'
                   ? 'Track new shops and retry failed setup steps.'
-                  : page === 'Database migrations'
-                    ? 'Check schema versions and review migration history across shops.'
-                    : 'Check web, mobile and database updates across shops.'}
+                  : page === 'Affiliates'
+                    ? 'Review applications, track referrals and record commission payouts.'
+                    : page === 'Database migrations'
+                      ? 'Check schema versions and review migration history across shops.'
+                      : 'Check web, mobile and database updates across shops.'}
             </p>
           </div>
-          {page === 'Database migrations' ? (
+          {page === 'Database migrations' || page === 'Affiliates' ? (
             <button disabled={busy} onClick={refresh}>
               <RefreshCw size={16} />
               Refresh status
@@ -311,6 +316,8 @@ function Panel({
           />
         ) : page === 'Setup queue' ? (
           <SetupQueue {...{ data, showShop, update, busy }} />
+        ) : page === 'Affiliates' ? (
+          <OperatorAffiliates {...{ data, busy, update }} />
         ) : page === 'Database migrations' ? (
           <DatabaseMigrations {...{ data, busy, update }} />
         ) : (

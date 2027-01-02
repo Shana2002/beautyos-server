@@ -6,6 +6,16 @@ Self-hosted BeautyLedger for a salon operator, salon owners and staff. The web p
 
 **[Deploy BeautyLedger step by step](docs/deployment-steps.md)** walks through the first staging installation, the three-salon check, backups, production and rollback. For an existing deployment, go to [routine changes](docs/deployment-steps.md#routine-changes).
 
+## Website API and subscriptions
+
+The separate marketing website uses [eleven same-origin API endpoints](docs/beautyledger-website.md#public-api-contract). With `pnpm dev`, open [local plans](http://www.localhost:5173/api/plans). Hosted sites require the [website migration and routing configuration](docs/deployment.md#website-api).
+
+In the operator portal, open **Shops**, select a salon and review **Subscription**. The status filter includes plan and trial states. Search accepts the owner's email. Use **Refresh directory** to load new registrations and changes. Operator-created salons keep their current access.
+
+Registration uses demo checkout. New plans cost LKR 4,000 a month or LKR 36,000 a year, excluding SMS. A website trial starts when the first owner signs in and verifies the authenticator code. After 168 hours, business requests return HTTP 402 unless a confirmed payment covers the subscription. The portal still supports sign-in, account recovery and contacting support. Use **Shops > Subscription** to record an externally verified full payment.
+
+Use **Affiliates** to approve applications, invite partners and record external payouts. Each confirmed payment on a referred subscription earns 12.5%, including renewals. That gives LKR 500 monthly or LKR 4,500 annually. See the [affiliate dashboard plan](docs/beautyledger-website.md#affiliate-program-and-dashboard). The server does not collect money or transfer payouts.
+
 ## Deployment SSH settings
 
 In GitHub **Settings → Environments**, set these variables separately for `staging` and `production`. Use the hostname alone in `DEPLOY_HOST`.

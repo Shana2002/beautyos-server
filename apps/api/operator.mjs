@@ -11,6 +11,7 @@ import { cookie } from './auth.mjs'
 import { operatorAccess } from './operatorAuth.mjs'
 import { reserve, code } from './registration.mjs'
 import { reviewSms } from './sms.mjs'
+import { affiliateDirectory, reviewAffiliate, recordPayment, recordPayout } from './affiliates.mjs'
 export const apiOrigin = (cfg) =>
   cfg.env === 'local' ? 'http://api.localhost:' + cfg.webPort : 'https://api.' + cfg.base
 
@@ -49,12 +50,15 @@ export function config(cfg, s) {
     apiOrigin: apiOrigin(cfg),
   }
 }
-async function directory(c, cfg) {
+async function directory(c, cfg, demo) {
   const shops = (
-    await c.query('select * from registry where environment=$1 and status<>$2 order by created', [
-      cfg.env,
-      'deleted',
-    ])
+    await c.query(
+      `select r.*,w.plan,w.amount_cents,w.details,w.payment_mode,w.accepted_at,w.trial_started_at,
+      w.trial_ends_at,w.subscription_state,w.affiliate_code,w.payments,w.paid_until
+      from registry r left join web_subscription_status w on w.shop=r.id
+      where r.environment=$1 and r.status<>$2 order by r.created`,
+      [cfg.env, 'deleted'],
+    )
   ).rows
   const releases = (await c.query('select report from releases order by started')).rows.map(
     (x) => x.report,
@@ -67,11 +71,33 @@ async function directory(c, cfg) {
   return {
     base: cfg.base,
     environment: cfg.env,
+    ...(!demo && { affiliates: await affiliateDirectory(c) }),
     shops: shops.map((s) => ({
       ...config(cfg, s),
       region: s.region,
       host: s.host,
       status: s.status,
+      subscription: s.plan
+        ? {
+            plan: s.plan,
+            amountCents: s.amount_cents,
+            currency: 'LKR',
+            smsIncluded: false,
+            status: s.subscription_state,
+            paymentMode: s.payments ? 'manual' : s.payment_mode,
+            paidUntil: s.paid_until,
+            payments: s.payments,
+            registeredAt: s.accepted_at,
+            trialStartedAt: s.trial_started_at,
+            trialEndsAt: s.trial_ends_at,
+            termsVersion: s.details.acceptedTermsVersion,
+            ...(!demo && {
+              affiliateCode: s.affiliate_code,
+              owner: s.details.owner,
+              billing: { name: s.details.billing.name, email: s.details.billing.email },
+            }),
+          }
+        : null,
       schema: s.version,
       smsPending: s.status === 'active' && !!s.sms_pending,
       version: s.revision,
@@ -113,9 +139,19 @@ export async function operator(cfg, pool, req, reply) {
       if (editing) return { ok: true }
       if (req.method === 'GET' || signingIn) {
         const account = await one(c, "select login_email from operators where kind='account'")
-        return { ...(await directory(c, cfg)), operatorEmail: account?.login_email, tokenAccess }
+        return {
+          ...(await directory(c, cfg, demo)),
+          operatorEmail: account?.login_email,
+          tokenAccess,
+        }
       }
       const b = req.body
+      if (b.affiliateReview || b.subscriptionPayment || b.affiliatePayout) {
+        requireThat(!demo, 403)
+        if (b.affiliateReview) return reviewAffiliate(c, cfg, b.affiliateReview)
+        if (b.subscriptionPayment) return recordPayment(c, cfg, b.subscriptionPayment)
+        return recordPayout(c, b.affiliatePayout)
+      }
       if (b.smsReview) {
         requireThat(!demo, 403)
         return reviewSms(cfg, c, b.smsReview)

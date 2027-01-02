@@ -128,7 +128,7 @@ const audit = (c, action, actor, subject) =>
     actor,
     subject,
   ])
-export async function auth(c, cfg, s, req, reply, mobile, action) {
+export async function auth(c, cfg, s, req, reply, mobile, action, onTrial) {
   const body = req.body
   if (action === 'login') {
     const input = z
@@ -242,6 +242,20 @@ export async function auth(c, cfg, s, req, reply, mobile, action) {
       a.id,
     ])
     await audit(c, 'totp.verified', a.user_id)
+    if (
+      !a.purpose &&
+      !a.totp &&
+      a.member?.role === 'mfa' &&
+      a.email === s.trial_email &&
+      !s.trial_started_at
+    ) {
+      const { at } = await one(c, 'select clock_timestamp() as at')
+      await c.query("insert into identity.events(at,action,actor) values($1,'trial.verified',$2)", [
+        at,
+        a.user_id,
+      ])
+      onTrial(at)
+    }
     return { ok: true }
   }
   requireThat(false, 404)
