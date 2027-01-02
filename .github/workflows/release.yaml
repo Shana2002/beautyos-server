@@ -37,7 +37,7 @@ jobs:
           echo "PG_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"
           pnpm exec playwright install --with-deps chromium
       - run: pnpm lint && pnpm scan && pnpm typecheck && pnpm test
-      - run: bash tests/deploy-ssh.sh
+      - run: bash tests/deploy-ssh.sh && bash tests/deploy-recovery.sh
       - run: pnpm test:db && pnpm test:release && pnpm test:restore
       - run: pnpm build && pnpm test:e2e && pnpm build:mobile
       - run: docker compose --env-file .env.example -f infra/compose.yaml config --quiet

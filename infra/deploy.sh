@@ -50,29 +50,39 @@ old=$(awk '/^reverse_proxy/{split($2,a,":");print a[1]}' .local/edge/active.cadd
 [[ $old == blue || $old == green ]]
 next=green
 if [[ $old == green ]]; then next=blue; fi
-previous_image=$(docker inspect -f '{{.Config.Image}}' "$(dc ps -q worker)")
-previous_sha=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(dc ps -q worker)" | sed -n 's/^RELEASE_SHA=//p')
-[[ -n $previous_sha ]]
+worker_id=$(dc ps -q worker)
+if [[ -z $worker_id || $worker_id == *$'\n'* ]]; then
+  echo 'Expected one running worker. Check Compose ps -a worker and restore the verified worker before retrying.' >&2
+  exit 1
+fi
+previous_image=$(docker inspect -f '{{.Config.Image}}' "$worker_id")
+previous_sha=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$worker_id" | sed -n 's/^RELEASE_SHA=//p')
+[[ -n $previous_image && -n $previous_sha ]]
 source infra/switch.sh
+switch_attempted=false
 recover(){
- trap - ERR
+ trap - EXIT
  result=restored
- switch "$old" || result=required
- BOS_IMAGE="$previous_image" RELEASE_SHA="$previous_sha" dc up -d --no-deps --wait worker || result=required
+ if [[ $switch_attempted == true ]]; then switch "$old" || result=required; fi
+ BOS_IMAGE="$previous_image" RELEASE_SHA="$previous_sha" dc up -d --no-deps --wait --wait-timeout 120 worker || result=required
+ dc exec -T worker node tools/health.mjs worker || result=required
  dc exec -T "$old" node tools/health.mjs || result=required
  dc run --rm --no-deps maintenance node tools/result.mjs "$result" || echo 'Review the release report manually' >&2
  echo "Previous application recovery $result" >&2
  exit 1
 }
+# A failure inside dc can exit the shell without firing a caller's ERR trap.
+# Arm recovery before the stop, and disarm it only after the new slot passes smoke.
+trap recover EXIT
 dc stop -t 90 worker
-trap recover ERR
 dc run --rm --no-deps maintenance node tools/manage.mjs apply
 dc up -d --no-deps --wait --wait-timeout 120 "$next" worker
 dc exec -T "$next" node tools/health.mjs
+switch_attempted=true
 switch "$next"
 curl --fail --max-time 10 -sS "https://api.$BOS_DOMAIN/api/ready" | grep -F "$sha" >/dev/null
 dc run --rm --no-deps maintenance node tools/smoke.mjs
-trap - ERR
+trap - EXIT
 printf '%s\n' "$image" >.local/current
 printf '%s %s\n' "$sha" "$digest" >.local/verified.next
 mv .local/verified.next .local/verified

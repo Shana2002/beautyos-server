@@ -312,7 +312,24 @@ dc run --rm --no-deps maintenance node tools/manage.mjs status
 | Wrong host, TLS error or 404 | Verify wildcard DNS, certificate chain and shop status. Confirm the host belongs to this environment. |
 | Invitation pending | Check the worker, TLS welcome page, SMTP configuration and test inbox. Retry the existing job after correcting the cause. |
 | Migration stopped | Compare actual database history with the report. Correct credentials, binding or reviewed SQL. Leave applied history intact. |
+| Expected one running worker or empty container ID | Follow [worker recovery](#worker-recovery) before retrying the release. |
 | Candidate health check failed | Check whether the previous slot and worker recovered. Verify the live SHA and read-only routes. Stop if the report says rollback required. |
 | Interrupted release | Restore only the intended gates, preview again and use **retry** or **resume** for the same desired SHA. If main has advanced, review the successor before releasing. |
 
 Do not rerun `infra/start.sh` to repair a release, delete volumes or force a database rollback. An application rollback can leave compatible schema additions in place. See [operations and recovery](operations.md) and [outstanding validation](implementation-status.md).
+
+### Worker recovery
+
+On the affected VPS, pause automatic deployments, wait for any running release to finish, and use the administrator terminal in `/srv/beautyos`. Check the Compose project, active slot and last verified revision. Inspect stopped containers too.
+
+```bash
+dc(){ docker compose --env-file .env -f infra/compose.yaml "$@"; }
+dc ps -a worker blue green
+cat .local/edge/active.caddy .local/current .local/verified
+```
+
+If the stopped worker and active API both use the verified image, run `dc start worker`. Wait for its health check and run `dc exec -T worker node tools/health.mjs worker`. If the worker is absent, confirm the project and active image, then recreate only the worker with `BOS_IMAGE` set to the verified image from `.local/current` and `RELEASE_SHA` set to the first field of `.local/verified`. Stop if the records disagree. Confirm the API and worker SHAs match at `/api/ready`.
+
+Review the [salon](deployment.md#shop-settings-and-sms) and [control](deployment.md#website-api) upgrades against the intended maintenance image, with a recent backup and a verified restore. Preview lists the salon upgrades. Check the control database history independently. Start with the canary and verify each installation before continuing.
+
+Install the reviewed [receiver](#8-connect-github-actions-to-staging) on the host before the next release. It restores the previous worker if the deployment exits during a stop, migration, slot change or smoke test. A failure before switching leaves the existing proxy route alone. If the log says `Previous application recovery required`, inspect both the active slot and worker before retrying. A host crash or forced kill can still require manual recovery.
